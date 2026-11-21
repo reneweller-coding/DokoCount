@@ -15,8 +15,10 @@
 namespace trainer
 {
 
-/** The course in the order a learner meets it (the lessons of phase 3). */
-inline const std::vector<std::string> CourseOrder = { "A1", "A2", "A3", "K1", "A4", "A5" };
+/** @brief The lessons in the order a simulated learner takes them: the first open and unmastered one.
+ *  @return the ids (all lessons but the placement)
+ */
+const std::vector<std::string> &courseOrder();
 
 /** What one simulated learner did. */
 struct SimReportT
@@ -37,9 +39,10 @@ struct SimReportT
  *  @param[in] rules the deck
  *  @param[in] maxDays the most days to practise
  *  @param[in] tasksPerDay tasks per day
+ *  @param[in] only the lessons to take, in this order (empty: courseOrder())
  *  @return what happened
  */
 SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, const doko::RulesT &rules, int maxDays,
-                           int tasksPerDay );
+                           int tasksPerDay, const std::vector<std::string> &only = {} );
 
 } // namespace trainer

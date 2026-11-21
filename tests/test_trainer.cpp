@@ -4,6 +4,7 @@
  */
 #include "doctest.h"
 
+#include "trainer_core/Play.h"
 #include "trainer_core/Simulation.h"
 
 #include <numeric>
@@ -12,6 +13,9 @@ using namespace trainer;
 
 namespace
 {
+
+/** The lessons of phase 3, in their order: the ones measured for the target band. */
+const std::vector<std::string> FirstLessons = { "A1", "A2", "A3", "K1", "A4", "A5" };
 
 /** @brief The right answers of a task.
  *  @param[in] task the task
@@ -49,10 +53,16 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
         rules.m_nines = nines;
         for ( const LessonT &lesson : lessons() )
             for ( int rung = 0; rung < static_cast<int>( lesson.m_rungs.size() ); ++rung )
-                for ( std::uint64_t seed = 1; seed <= 30; ++seed )
+                for ( std::uint64_t seed = 1; seed <= ( lesson.m_type == TaskTypeE::HAND_JUDGE ? 4u : 30u ); ++seed )
                 {
-                    const TaskT task = makeTask( lesson, rung, false, rules, seed );
-                    const TaskT same = makeTask( lesson, rung, false, rules, seed );
+                    INFO( lesson.m_id << " rung " << rung << " seed " << seed );
+                    TaskT task = makeTask( lesson, rung, false, rules, seed );
+                    TaskT same = makeTask( lesson, rung, false, rules, seed );
+                    if ( task.m_play )
+                    {
+                        playWithBot( task );
+                        playWithBot( same );
+                    }
                     REQUIRE_FALSE( task.m_questions.empty() );
                     CHECK( rightAnswers( task ) == rightAnswers( same ) );
                     for ( const QuestionT &q : task.m_questions )
@@ -74,8 +84,15 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
                             CHECK( s.m_counted == task.m_countedSeats[ s.m_winner ] );
                             sum += s.m_counted ? doko::points( s.m_cards ) : 0;
                         }
-                        CHECK( task.m_questions.back().m_answer == sum );
-                        CHECK( task.m_questions.back().m_afterStep == static_cast<int>( task.m_steps.size() ) - 1 );
+                        // The last count question (stage 9 asks for both parties, the technique T6 asks more).
+                        const QuestionT *count = nullptr;
+                        for ( const QuestionT &q : task.m_questions )
+                            if ( q.m_kind == AnswerE::NUMBER && q.m_prompt != "q.watch_now" &&
+                                 ( q.m_param == task.m_counted || q.m_prompt != "q.watch" ) )
+                                count = &q;
+                        REQUIRE( count != nullptr );
+                        CHECK( count->m_answer == sum );
+                        CHECK( count->m_afterStep == static_cast<int>( task.m_steps.size() ) - 1 );
                     }
                 }
     }
@@ -105,9 +122,9 @@ TEST_CASE( "mistakes are sorted by the difference to the right total" )
     TaskT task;
     task.m_type = TaskTypeE::SIDE_SUM;
     // Ours: 25 (ace, ten, king), 21 (ace, ten); theirs: 30 (ace, ace, queen, queen, jack ... as cards).
-    task.m_steps.push_back( { doko::parseCards( "CA CT CK" ), 0, 0, true } );
-    task.m_steps.push_back( { doko::parseCards( "SQ SQ HA DK" ), 0, 1, false } ); // 21 for them
-    task.m_steps.push_back( { doko::parseCards( "SA ST" ), 0, 2, true } );
+    task.m_steps.push_back( { StepKindE::TRICK, doko::parseCards( "CA CT CK" ), 0, 0, true } );
+    task.m_steps.push_back( { StepKindE::TRICK, doko::parseCards( "SQ SQ HA DK" ), 0, 1, false } ); // 21 for them
+    task.m_steps.push_back( { StepKindE::TRICK, doko::parseCards( "SA ST" ), 0, 2, true } );
     QuestionT q;
     q.m_afterStep = 2;
     q.m_answer    = 25 + 21;
@@ -244,8 +261,8 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
     std::map<std::string, int> right;
     for ( int n = 0; n < 20; ++n )
     {
-        const SimReportT r = simulateCourse( randomProfile( rng ), rng.next(), doko::RulesT(), 60, 30 );
-        for ( const std::string &id : CourseOrder )
+        const SimReportT r = simulateCourse( randomProfile( rng ), rng.next(), doko::RulesT(), 60, 30, FirstLessons );
+        for ( const std::string &id : FirstLessons )
         {
             CHECK( r.m_masteredDay.at( id ) >= 0 );
             if ( r.m_tasks.count( id ) )
@@ -259,7 +276,7 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
     }
     // Over all learners each lesson (but the last, which they reach well practised) stays near the band; a single
     // quick learner may go through without a mistake.
-    for ( const std::string &id : CourseOrder )
+    for ( const std::string &id : FirstLessons )
         if ( id != "A5" )
         {
             const double share = static_cast<double>( right[ id ] ) / tasks[ id ];
@@ -267,4 +284,48 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
             CHECK( share < 0.97 );
         }
     CHECK( sorted > 0.85 * made );
+}
+
+/** @brief Test: a good simulated learner masters every lesson on its own, and play tasks get their answers. */
+TEST_CASE( "a good simulated learner masters every lesson on its own, and play tasks get their answers" )
+{
+    LearnerProfileT good;
+    good.m_value   = 0.95;
+    good.m_pattern = 0.92;
+    good.m_memory  = 0.95;
+    good.m_side    = 0.95;
+    good.m_deck    = 0.93;
+    good.m_learn   = 0.05;
+    good.m_speed   = 0.5;
+    for ( const std::string &id : courseOrder() )
+    {
+        const SimReportT r = simulateCourse( good, 5, doko::RulesT(), 30, 20, { id } );
+        INFO( id );
+        CHECK( r.m_masteredDay.at( id ) >= 0 );
+    }
+    // A played game: the other party's points are read from the game.
+    TaskT task = makeTask( *findLesson( "A7" ), 3, false, doko::RulesT(), 9 );
+    REQUIRE( task.m_play );
+    const doko::Game game = playWithBot( task );
+    CHECK( task.m_questions.back().m_answer == game.pointsOf( doko::other( game.partyOf( 0 ) ) ) );
+    CHECK( static_cast<int>( task.m_steps.size() ) == task.m_rules.trickCount() );
+}
+
+/** @brief Test: grids count copies of a card alike; bets are right on the right side. */
+TEST_CASE( "grids count copies of a card alike; bets are right on the right side" )
+{
+    QuestionT q;
+    q.m_kind    = AnswerE::GRID;
+    q.m_choices = { "HT", "HT", "CQ", "CQ" };
+    q.m_answer  = 0b0101; // one Dulle, one Alte out
+    CHECK( isRight( q, 0b0101 ) );
+    CHECK( isRight( q, 0b1010 ) ); // the other copies marked
+    CHECK_FALSE( isRight( q, 0b0111 ) );
+    QuestionT bet;
+    bet.m_grade  = GradeE::BET;
+    bet.m_answer = 4;
+    CHECK( isRight( bet, 3 ) );
+    CHECK_FALSE( isRight( bet, 2 ) );
+    CHECK( betScore( 4, true ) > betScore( 3, true ) );
+    CHECK( betScore( 2, true ) > betScore( 0, true ) );
 }

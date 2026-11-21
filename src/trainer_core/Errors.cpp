@@ -37,7 +37,14 @@ ErrorE classify( const TaskT &task, int question, int given )
         return ErrorE::CARD_VALUE;
 
     // The steps this question covers: from the start (running totals) or the one step (single tricks).
-    const bool running = q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch";
+    if ( q.m_kind == AnswerE::GRID )
+        return ErrorE::WRONG_CHOICE;
+    if ( task.m_play || task.m_steps.empty() || q.m_afterStep >= static_cast<int>( task.m_steps.size() ) )
+        return ErrorE::TRICK_VALUE; // a played game: its tricks are known only afterwards
+    const bool running = q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
+                         q.m_prompt == "q.watch_now";
+    if ( !running && q.m_prompt != "q.trick_sum" )
+        return ErrorE::WRONG_CHOICE; // not a count of tricks: no cause to read from the difference
     const int  first   = running ? 0 : q.m_afterStep;
     int        aces    = 0;
     std::vector<int> counted;

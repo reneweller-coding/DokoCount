@@ -59,7 +59,7 @@ TaskT Course::next( const std::string &id, std::uint64_t seed ) const
     if ( lesson == nullptr )
         return TaskT();
     const LessonStateT s = state( id );
-    if ( s.m_testing )
+    if ( s.m_testing || ( lesson->m_directTest && !s.m_mastered ) )
         return makeTask( *lesson, lesson->m_mastery.m_rung, true, m_progress.m_rules, seed );
     return makeTask( *lesson, s.m_rung, false, m_progress.m_rules, seed );
 }
@@ -70,19 +70,21 @@ FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, do
     const LessonT *lesson = findLesson( task.m_lesson );
     if ( lesson == nullptr )
         return feedback;
-    feedback.m_correct = true;
+    int right = 0;
     for ( size_t i = 0; i < task.m_questions.size(); ++i )
     {
-        const int    given = i < answers.size() ? answers[ i ] : -1;
-        const ErrorE error = classify( task, static_cast<int>( i ), given );
-        feedback.m_right.push_back( error == ErrorE::NONE );
+        const QuestionT &q     = task.m_questions[ i ];
+        const int        given = i < answers.size() ? answers[ i ] : -1;
+        const bool       ok    = isRight( q, given );
+        const ErrorE     error = ok ? ErrorE::NONE : classify( task, static_cast<int>( i ), given );
+        feedback.m_right.push_back( ok );
         feedback.m_errors.push_back( error );
-        if ( error != ErrorE::NONE )
-        {
-            feedback.m_correct = false;
+        right += ok ? 1 : 0;
+        if ( !ok )
             ++m_progress.m_errors[ errorKey( error ) ];
-        }
     }
+    feedback.m_correct = !task.m_questions.empty() &&
+                         right >= task.m_passShare * static_cast<double>( task.m_questions.size() ) - 1e-9;
 
     // Repetition: the cards and patterns seen, and what the mistakes point to.
     for ( size_t i = 0; i < task.m_questions.size(); ++i )
@@ -114,6 +116,14 @@ FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, do
         m_progress.m_days.push_back( day );
 
     LessonStateT &s = m_progress.m_lessons[ task.m_lesson ];
+    if ( lesson->m_directTest && !s.m_testing && !s.m_mastered )
+    {
+        // The tournament evening: every game counts for the test.
+        s.m_testing     = true;
+        s.m_testDone    = 0;
+        s.m_testRight   = 0;
+        s.m_testSeconds = 0.0;
+    }
     ++s.m_tasks;
     s.m_right += feedback.m_correct ? 1 : 0;
 

@@ -4,14 +4,27 @@
  */
 #include "trainer_core/Simulation.h"
 
+#include "trainer_core/Play.h"
+
 namespace trainer
 {
 
-SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, const doko::RulesT &rules, int maxDays,
-                           int tasksPerDay )
+const std::vector<std::string> &courseOrder()
 {
-    SimReportT report;
-    for ( const std::string &id : CourseOrder )
+    static std::vector<std::string> order;
+    if ( order.empty() )
+        for ( const LessonT &l : lessons() )
+            if ( l.m_id != "A0" )
+                order.push_back( l.m_id );
+    return order;
+}
+
+SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, const doko::RulesT &rules, int maxDays,
+                           int tasksPerDay, const std::vector<std::string> &only )
+{
+    const std::vector<std::string> &order = only.empty() ? courseOrder() : only;
+    SimReportT                      report;
+    for ( const std::string &id : order )
         report.m_masteredDay[ id ] = -1;
     ProgressT progress;
     progress.m_rules = rules;
@@ -22,8 +35,8 @@ SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, c
     for ( int day = 0; day < maxDays; ++day )
     {
         std::string lesson;
-        for ( const std::string &id : CourseOrder )
-            if ( course.unlocked( id ) && !course.mastered( id ) )
+        for ( const std::string &id : order )
+            if ( ( course.unlocked( id ) || !only.empty() ) && !course.mastered( id ) )
             {
                 lesson = id;
                 break;
@@ -33,7 +46,9 @@ SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, c
         report.m_days = day + 1;
         for ( int t = 0; t < tasksPerDay && !course.mastered( lesson ); ++t )
         {
-            const TaskT         task = course.next( lesson, rng.next() );
+            TaskT task = course.next( lesson, rng.next() );
+            if ( task.m_play )
+                playWithBot( task );
             double              seconds = 0.0;
             std::vector<ErrorE> made;
             const std::vector<int> answers  = learner.answer( task, seconds, made );

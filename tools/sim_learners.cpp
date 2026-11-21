@@ -37,7 +37,7 @@ int main( int argc, char **argv )
     {
         const LearnerProfileT profile = randomProfile( rng );
         const SimReportT      r       = simulateCourse( profile, rng.next(), rules, days, perDay );
-        for ( const std::string &id : CourseOrder )
+        for ( const std::string &id : courseOrder() )
         {
             const int day = r.m_masteredDay.at( id );
             if ( day >= 0 )
@@ -60,7 +60,7 @@ int main( int argc, char **argv )
     std::printf( "%d learners, %d days, %d tasks a day, %s nines\n\n", count, days, perDay, rules.m_nines ? "with" : "without" );
     std::printf( "lesson  right %%  tests/learner  mastered  median day  never\n" );
     int stuck = 0;
-    for ( const std::string &id : CourseOrder )
+    for ( const std::string &id : courseOrder() )
     {
         std::vector<int> &d = mastered[ id ];
         std::sort( d.begin(), d.end() );

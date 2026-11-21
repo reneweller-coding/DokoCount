@@ -35,11 +35,42 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
     for ( size_t qi = 0; qi < task.m_questions.size(); ++qi )
     {
         const QuestionT &q     = task.m_questions[ qi ];
-        const StepT     &shown = task.m_steps[ q.m_afterStep ];
-        const bool running     = q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch";
+        const StepT     &shown = task.m_steps[ std::min<int>( q.m_afterStep, static_cast<int>( task.m_steps.size() ) - 1 ) ];
+        const bool running     = q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
+                             q.m_prompt == "q.watch_now" || q.m_prompt == "q.opp_points";
         double     chance      = 1.0;
         double     time        = 1.0;
 
+        // The kinds beyond counting: a skill per course, one chance per question.
+        const bool judge = task.m_type == TaskTypeE::PARTY_SIGNS || task.m_type == TaskTypeE::PARTY_BETS ||
+                           task.m_type == TaskTypeE::HAND_JUDGE || task.m_type == TaskTypeE::CARD_TRACK ||
+                           task.m_type == TaskTypeE::DECISION || q.m_kind == AnswerE::GRID ||
+                           ( task.m_play && q.m_compute != "opp_points" );
+        if ( judge )
+        {
+            const bool ok = m_rng.chance( p.m_deck );
+            int        given = q.m_answer;
+            if ( !ok )
+            {
+                if ( q.m_kind == AnswerE::GRID )
+                    given = q.m_answer ^ ( 1 << m_rng.below( std::max<int>( 1, static_cast<int>( q.m_choices.size() ) ) ) );
+                else if ( q.m_kind == AnswerE::CHOICE && q.m_choices.size() > 1 )
+                {
+                    // Off by a step at least, or on the other side of a bet.
+                    given = q.m_grade == GradeE::BET ? 4 - q.m_answer
+                                                     : ( q.m_answer + 1 + q.m_tolerance +
+                                                         m_rng.below( static_cast<int>( q.m_choices.size() ) - 1 - q.m_tolerance ) ) %
+                                                           static_cast<int>( q.m_choices.size() );
+                }
+                else
+                    given = q.m_answer + q.m_tolerance + 1 + m_rng.below( 3 );
+            }
+            answers.push_back( given );
+            made.push_back( isRight( q, given ) ? ErrorE::NONE : ErrorE::WRONG_CHOICE );
+            learn( p.m_deck );
+            seconds += 3.0 * p.m_speed;
+            continue;
+        }
         if ( q.m_kind == AnswerE::CHOICE )
         {
             const bool deck = task.m_type == TaskTypeE::TRUMP_HIGHER || task.m_type == TaskTypeE::WHO_TAKES;

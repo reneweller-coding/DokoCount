@@ -1,8 +1,10 @@
 /** @file Lessons.h
- *  @brief The lessons of the courses, their difficulty ladders and stage tests, and the making of tasks.
+ *  @brief The lessons of the four courses and the memory techniques, their difficulty ladders and stage tests,
+ *         and the making of tasks.
  *
- *  PLAN 4 (Augen course, stages 0 to 5 here) and 4a (K1). Each lesson has a ladder of rungs; one rung differs from
- *  the next in one knob only (length, how often it asks, aids, tempo). Its test is played at one rung.
+ *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K8), 4b (Partner P1 to P5, Blatt B1 to B6) and 4c (techniques T1
+ *  to T8). Each lesson has a ladder of rungs; one rung differs from the next in one knob only. Its test is played
+ *  at one rung.
  *
  *  @author DokoCount
  */
@@ -22,8 +24,10 @@ struct RungT
     int  m_length     = 1;     ///< cards or tricks per task; -1 for all tricks of a game
     int  m_queryEvery = 0;     ///< ask after every so many tricks; 0: only at the end
     int  m_aids       = 0;     ///< how much help is visible (0 none; meaning per lesson)
-    int  m_tempo      = 0;     ///< 0 slow, 1 medium, 2 fast (cards played out)
-    bool m_estimate   = false; ///< estimate in ranges instead of exact points
+    int  m_tempo      = 0;     ///< 0 by tap, 1 slow, 2 medium, 3 fast (tricks run by themselves)
+    bool m_estimate   = false; ///< estimate in ranges; for some lessons: the wider variant
+    int  m_variant    = 0;     ///< which kinds of question the lesson's maker uses
+    int  m_tolerance  = 0;     ///< how far off a number may be
 };
 
 /** The stage test that finishes a lesson. */
@@ -38,11 +42,16 @@ struct MasteryT
 /** One lesson. */
 struct LessonT
 {
-    std::string              m_id;       ///< "A0" to "A5", "K1"
-    TaskTypeE                m_type;     ///< its main kind of task
-    std::vector<RungT>       m_rungs;    ///< the ladder, easiest first
-    MasteryT                 m_mastery;  ///< its test
-    std::vector<std::string> m_requires; ///< lessons that must be mastered first
+    std::string              m_id;                 ///< "A0" to "A10", "K1" to "K8", "P1" ..., "B1" ..., "T1" ...
+    TaskTypeE                m_type;               ///< its main kind of task
+    std::vector<RungT>       m_rungs;              ///< the ladder, easiest first
+    MasteryT                 m_mastery;            ///< its test
+    std::vector<std::string> m_requires;           ///< lessons that must be mastered first
+    char                     m_course     = 'A';   ///< 'A' Augen, 'K' Karten, 'P' Partner, 'B' Blatt, 'T' techniques
+    int                      m_session    = 12;    ///< tasks in one session
+    bool                     m_directTest = false; ///< every task is part of the test (the tournament evening)
+    std::string              m_widget;             ///< techniques: the widget the tasks show
+    std::string              m_base;               ///< techniques: the lesson whose tasks they use
 };
 
 /** @brief All lessons in the order of the course map.
@@ -82,5 +91,19 @@ int estimateRange( int points );
  *  @return 0 to 3: A1 to A(n) count as mastered
  */
 int placementResult( const TaskT &task, const std::vector<int> &answers, const std::vector<double> &seconds );
+
+/** @brief The probe (PLAN 6, Zählprobe): three games watched, three played, the points of the other party each.
+ *  @param[in] rules the deck
+ *  @param[in] seed the seed
+ *  @return six tasks
+ */
+std::vector<TaskT> makeProbe( const doko::RulesT &rules, std::uint64_t seed );
+
+/** @brief The game of the day (PLAN 5): the same game for everyone on a day, both parties to count.
+ *  @param[in] rules the deck
+ *  @param[in] day the day number
+ *  @return the task
+ */
+TaskT makeDailyGame( const doko::RulesT &rules, int day );
 
 } // namespace trainer

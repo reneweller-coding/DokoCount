@@ -1,8 +1,10 @@
 /** @file Task.h
  *  @brief One exercise of the trainer: what is shown, step by step, and what is asked.
  *
- *  A task is independent of the screen: the app shows the steps (a card, a trick, a trick taken by a side) in turn
- *  and asks the questions where they fall. The texts are keys; the German words are in assets/text.
+ *  A task is independent of the screen: the app shows the steps (a card, a trick, the own hand, a situation in
+ *  words) in turn and asks the questions where they fall. Tasks in which the player plays a game himself
+ *  (m_play) get their answers while the game runs: computeAnswer() reads them from the game at the moment of the
+ *  question. The texts are keys; the German words are in assets/text.
  *
  *  @author DokoCount
  */
@@ -22,62 +24,125 @@ namespace trainer
 /** The kinds of exercise. */
 enum class TaskTypeE : std::uint8_t
 {
-    CARD_VALUE,     ///< one card: its points (stage 1)
-    CARD_COMPARE,   ///< two cards: which counts more (stage 1)
-    TRICK_ESTIMATE, ///< a trick: roughly how much, four ranges (stage 2)
-    TRICK_SUM,      ///< two to four cards: exactly how much (stage 2)
-    RUNNING_SUM,    ///< tricks that are all mine: the running total (stage 3)
-    SIDE_SUM,       ///< tricks for two sides: the total of one side (stage 4)
-    WATCH_GAME,     ///< a whole bot game: the points of one party (stage 5)
+    CARD_VALUE,     ///< one card: its points (A1)
+    CARD_COMPARE,   ///< two cards: which counts more (A1)
+    TRICK_ESTIMATE, ///< a trick: roughly how much, four ranges (A2)
+    TRICK_SUM,      ///< two to four cards: exactly how much (A2)
+    RUNNING_SUM,    ///< tricks that are all mine: the running total (A3)
+    SIDE_SUM,       ///< tricks for two sides: the total of one side (A4)
+    WATCH_GAME,     ///< a whole bot game: the points of one party (A5, A8 to A10)
     TRUMP_HIGHER,   ///< two trumps: which is higher (K1)
     WHO_TAKES,      ///< a trick: which card takes it (K1)
     GROUP_COUNT,    ///< how many trumps or cards of a suit the deck has (K1)
-    PLACEMENT       ///< the placement test: a mix (stage 0)
+    PLACEMENT,      ///< the placement test: a mix (A0)
+    DECISION,       ///< thresholds, absagen, endgame, solo (A6)
+    PLAY,           ///< the player plays a game against three bots (A7, K8, P5, probe)
+    CARD_TRACK,     ///< tricks watched, then: which cards are still out, how many, who is void (K2 to K7)
+    PARTY_SIGNS,    ///< what the play tells about the parties (P1 to P3)
+    PARTY_BETS,     ///< a game watched, bets on each player's party after every trick (P4)
+    HAND_JUDGE      ///< a hand to judge: read it, its tricks, its chances, announce or not (B1 to B6)
+};
+
+/** What a step shows. */
+enum class StepKindE : std::uint8_t
+{
+    CARDS,    ///< loose cards (a card, a pair, a part of a trick)
+    TRICK,    ///< a trick as it was played at the table
+    HAND,     ///< the own hand (seat 0)
+    SITUATION ///< a situation in words (and maybe cards)
 };
 
 /** How a question is answered. */
 enum class AnswerE : std::uint8_t
 {
     NUMBER, ///< a number on the keypad
-    CHOICE  ///< one of the choices; the answer is its index
+    CHOICE, ///< one of the choices; the answer is its index
+    GRID    ///< several of the choices (cards or seats); the answer is a bit mask
 };
 
-/** One thing shown: a card, a pair, or a trick. */
+/** How an answer is graded. */
+enum class GradeE : std::uint8_t
+{
+    EXACT,     ///< only the right answer
+    TOLERANCE, ///< a number within m_tolerance, or a choice within m_tolerance places
+    BET        ///< a bet of five steps (sure Kontra ... sure Re): right on the right side
+};
+
+/** One thing shown. */
 struct StepT
 {
-    std::vector<doko::Card> m_cards;            ///< the cards, a trick in the order played
-    int                     m_leader   = 0;     ///< the seat that led (tricks)
-    int                     m_winner   = -1;    ///< the seat that took it (tricks), -1 for none
-    bool                    m_counted  = false; ///< the trick goes to the side that is counted
-    bool                    m_showSide = true;  ///< the side is marked on the table (an aid)
+    StepKindE                m_kind     = StepKindE::CARDS; ///< what it shows
+    std::vector<doko::Card>  m_cards;                       ///< the cards, a trick in the order played
+    int                      m_leader   = 0;                ///< the seat that led (tricks)
+    int                      m_winner   = -1;               ///< the seat that took it (tricks), -1 for none
+    bool                     m_counted  = false;            ///< the trick goes to the side that is counted
+    bool                     m_showSide = true;             ///< the side is marked on the table (an aid)
+    bool                     m_reveal   = false;            ///< the parties are shown from this step on
+    std::string              m_text;                        ///< SITUATION: the text key
+    std::vector<std::string> m_args;                        ///< SITUATION: values for the text
 };
 
 /** One question. */
 struct QuestionT
 {
     int                      m_afterStep = 0;               ///< asked when this step has been shown
-    AnswerE                  m_kind      = AnswerE::NUMBER; ///< number or choice
-    int                      m_answer    = 0;               ///< the right number, or the index of the right choice
-    std::vector<std::string> m_choices;                     ///< the choices (text keys or card codes)
+    AnswerE                  m_kind      = AnswerE::NUMBER; ///< number, choice or grid
+    GradeE                   m_grade     = GradeE::EXACT;   ///< how it is graded
+    int                      m_tolerance = 0;               ///< TOLERANCE: how far off still counts
+    int                      m_answer    = 0;               ///< the right number, choice index or bit mask
+    std::vector<std::string> m_choices;                     ///< the choices (text keys, card codes, "seat.N")
     std::string              m_prompt;                      ///< the question's text key
-    int                      m_param     = 0;               ///< a value for the text (a suit, a party ...)
+    int                      m_param     = 0;               ///< a value for the text (a suit, a party, a seat ...)
+    std::vector<std::string> m_promptArgs;                  ///< values for the text ({0}, {1} ...); m_param if empty
+    std::string              m_compute;                     ///< PLAY: what computeAnswer() reads from the game
+    std::string              m_explain;                     ///< a text key that explains the answer
+    std::vector<std::string> m_explainArgs;                 ///< values for that text
 };
 
 /** One exercise. */
 struct TaskT
 {
-    TaskTypeE              m_type   = TaskTypeE::CARD_VALUE; ///< its kind
-    std::string            m_lesson;                         ///< the lesson it belongs to ("A1" ...)
-    std::uint64_t          m_seed   = 0;                     ///< made from this seed
-    int                    m_rung   = 0;                     ///< the difficulty it was made at
-    bool                   m_test   = false;                 ///< part of a stage test
-    doko::RulesT           m_rules;                          ///< the deck
-    std::vector<StepT>     m_steps;                          ///< what is shown
-    std::vector<QuestionT> m_questions;                      ///< what is asked, in the order of m_afterStep
-    bool                   m_showTable = false;              ///< the table of card values is visible (an aid)
-    int                    m_tempoMs   = 0;                  ///< milliseconds per card when cards are played out
-    int                    m_counted   = 0;                  ///< WATCH_GAME: the party counted (doko::PartyE as int)
-    std::array<bool, 4>    m_countedSeats = {};              ///< the seats whose tricks are counted
+    TaskTypeE              m_type        = TaskTypeE::CARD_VALUE; ///< its kind
+    std::string            m_lesson;                              ///< the lesson it belongs to ("A1" ...)
+    std::uint64_t          m_seed        = 0;                     ///< made from this seed
+    int                    m_rung        = 0;                     ///< the difficulty it was made at
+    bool                   m_test        = false;                 ///< part of a stage test
+    doko::RulesT           m_rules;                               ///< the deck
+    std::vector<StepT>     m_steps;                               ///< what is shown
+    std::vector<QuestionT> m_questions;                           ///< what is asked, in the order of m_afterStep
+    bool                   m_showTable   = false;                 ///< the table of card values or trumps is visible
+    int                    m_tempoMs     = 0;                     ///< ms per trick when tricks run by themselves (0: tap)
+    int                    m_counted     = 0;                     ///< the party counted (doko::PartyE as int)
+    std::array<bool, 4>    m_countedSeats = {};                   ///< the seats whose tricks are counted
+    std::array<int, 4>     m_parties     = {};                    ///< each seat's party (doko::PartyE as int)
+    bool                   m_partiesShown = true;                 ///< the parties are shown from the start
+    std::vector<doko::Card> m_hand;                               ///< the own hand (seat 0), if shown
+    int                    m_aids        = 0;                     ///< the level of the visible aids
+    std::string            m_widget;                              ///< a memory technique's widget ("waage" ...)
+    double                 m_passShare   = 1.0;                   ///< the share of questions that makes it right
+    bool                   m_play        = false;                 ///< the player plays the game himself
+    std::uint64_t          m_dealSeed    = 0;                     ///< PLAY: the deal
+    std::vector<int>       m_histogram;                           ///< HAND_JUDGE: the outcomes of the rollouts
 };
+
+/** @brief Whether an answer is right as the question grades it.
+ *  @param[in] question the question
+ *  @param[in] given the answer
+ *  @return true when right
+ */
+bool isRight( const QuestionT &question, int given );
+
+/** @brief The score of a bet against the truth, quadratic (1 best, 0 worst).
+ *  @param[in] choice 0 (sure Kontra) to 4 (sure Re)
+ *  @param[in] re the player is Re
+ *  @return the score
+ */
+double betScore( int choice, bool re );
+
+/** @brief The number of set bits of a grid answer.
+ *  @param[in] mask the answer
+ *  @return the count
+ */
+int bitCount( int mask );
 
 } // namespace trainer

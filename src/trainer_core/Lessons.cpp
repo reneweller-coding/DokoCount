@@ -1,12 +1,11 @@
 /** @file Lessons.cpp
- *  @brief The lessons and the making of their tasks.
+ *  @brief The lessons, the shared pieces of the task makers, and the makers of A0 to A5 and K1.
  *  @author DokoCount
  */
-#include "trainer_core/Lessons.h"
-
-#include "doko_core/Bot.h"
+#include "trainer_core/Generators.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace trainer
 {
@@ -16,94 +15,6 @@ using doko::RulesT;
 
 namespace
 {
-
-constexpr int TempoMs[ 3 ] = { 900, 600, 350 }; ///< milliseconds per card at the three tempos
-
-/** @brief A random card of the deck in use.
- *  @param[in] rules the deck
- *  @param[in,out] rng random numbers
- *  @return the card
- */
-Card randomCard( const RulesT &rules, doko::Rng &rng )
-{
-    const std::vector<Card> deck = doko::makeDeck( rules.m_nines );
-    return deck[ rng.below( static_cast<int>( deck.size() ) ) ];
-}
-
-/** @brief The questions of a sequence of tricks: after every queryEvery steps and after the last.
- *  @param[in,out] task the task; its steps are made
- *  @param[in] queryEvery ask after every so many tricks; 0: only at the end
- *  @param[in] prompt the text key
- *  @param[in] param the value for the text
- */
-void askRunning( TaskT &task, int queryEvery, const char *prompt, int param )
-{
-    int       sum  = 0;
-    const int last = static_cast<int>( task.m_steps.size() ) - 1;
-    for ( int i = 0; i <= last; ++i )
-    {
-        const StepT &s = task.m_steps[ i ];
-        if ( s.m_counted )
-            sum += doko::points( s.m_cards );
-        if ( i == last || ( queryEvery > 0 && ( i + 1 ) % queryEvery == 0 ) )
-        {
-            QuestionT q;
-            q.m_afterStep = i;
-            q.m_answer    = sum;
-            q.m_prompt    = prompt;
-            q.m_param     = param;
-            task.m_questions.push_back( q );
-        }
-    }
-}
-
-/** @brief A step showing a trick of a game.
- *  @param[in] trick the trick
- *  @return the step
- */
-StepT trickStep( const doko::TrickT &trick )
-{
-    StepT s;
-    s.m_cards.assign( trick.m_cards.begin(), trick.m_cards.end() );
-    s.m_leader = trick.m_leader;
-    s.m_winner = trick.m_winner;
-    return s;
-}
-
-/** @brief A question asking for a number.
- *  @param[in] after the step it follows
- *  @param[in] answer the right number
- *  @param[in] prompt the text key
- *  @param[in] param the value for the text
- *  @return the question
- */
-QuestionT numberQuestion( int after, int answer, const char *prompt, int param = 0 )
-{
-    QuestionT q;
-    q.m_afterStep = after;
-    q.m_answer    = answer;
-    q.m_prompt    = prompt;
-    q.m_param     = param;
-    return q;
-}
-
-/** @brief A question with choices.
- *  @param[in] after the step it follows
- *  @param[in] choices the choices
- *  @param[in] answer the index of the right one
- *  @param[in] prompt the text key
- *  @return the question
- */
-QuestionT choiceQuestion( int after, std::vector<std::string> choices, int answer, const char *prompt )
-{
-    QuestionT q;
-    q.m_afterStep = after;
-    q.m_kind      = AnswerE::CHOICE;
-    q.m_choices   = std::move( choices );
-    q.m_answer    = answer;
-    q.m_prompt    = prompt;
-    return q;
-}
 
 /** @brief Stage 1: one card's value, or which of two counts more.
  *  @param[in,out] task the task
@@ -116,19 +27,19 @@ void makeCardTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     if ( rung.m_length >= 2 && rng.chance( 0.4 ) )
     {
         task.m_type = TaskTypeE::CARD_COMPARE;
-        Card a      = randomCard( task.m_rules, rng );
-        Card b      = randomCard( task.m_rules, rng );
+        Card a      = detail::randomCard( task.m_rules, rng );
+        Card b      = detail::randomCard( task.m_rules, rng );
         while ( doko::points( a ) == doko::points( b ) )
-            b = randomCard( task.m_rules, rng );
-        task.m_steps.push_back( { { a, b } } );
-        task.m_questions.push_back( choiceQuestion( 0, { doko::code( a ), doko::code( b ) },
-                                                    doko::points( a ) > doko::points( b ) ? 0 : 1, "q.card_compare" ) );
+            b = detail::randomCard( task.m_rules, rng );
+        task.m_steps.push_back( { StepKindE::CARDS, { a, b } } );
+        task.m_questions.push_back( detail::choiceQuestion(
+            0, { doko::code( a ), doko::code( b ) }, doko::points( a ) > doko::points( b ) ? 0 : 1, "q.card_compare" ) );
         return;
     }
     task.m_type  = TaskTypeE::CARD_VALUE;
-    const Card c = randomCard( task.m_rules, rng );
-    task.m_steps.push_back( { { c } } );
-    task.m_questions.push_back( numberQuestion( 0, doko::points( c ), "q.card_value" ) );
+    const Card c = detail::randomCard( task.m_rules, rng );
+    task.m_steps.push_back( { StepKindE::CARDS, { c } } );
+    task.m_questions.push_back( detail::numberQuestion( 0, doko::points( c ), "q.card_value" ) );
 }
 
 /** @brief Stage 2: the points of two to four cards of a real trick, estimated or exact.
@@ -143,18 +54,18 @@ void makeTrickTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     std::vector<Card>  cards( trick.m_cards.begin(), trick.m_cards.end() );
     rng.shuffle( cards );
     cards.resize( std::clamp( rung.m_length, 2, 4 ) );
-    task.m_steps.push_back( { cards } );
+    task.m_steps.push_back( { StepKindE::CARDS, cards } );
     const int sum = doko::points( cards );
     if ( rung.m_estimate )
     {
         task.m_type = TaskTypeE::TRICK_ESTIMATE;
-        task.m_questions.push_back(
-            choiceQuestion( 0, { "est.0", "est.1", "est.2", "est.3" }, estimateRange( sum ), "q.trick_estimate" ) );
+        task.m_questions.push_back( detail::choiceQuestion( 0, { "est.0", "est.1", "est.2", "est.3" },
+                                                            estimateRange( sum ), "q.trick_estimate" ) );
     }
     else
     {
         task.m_type = TaskTypeE::TRICK_SUM;
-        task.m_questions.push_back( numberQuestion( 0, sum, "q.trick_sum" ) );
+        task.m_questions.push_back( detail::numberQuestion( 0, sum, "q.trick_sum" ) );
     }
 }
 
@@ -165,10 +76,10 @@ void makeTrickTask( TaskT &task, const RungT &rung, doko::Rng &rng )
  */
 void makeSequenceTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {
-    const doko::Game game   = doko::playBotGame( task.m_rules, rng.next() );
+    const doko::Game game   = detail::botGame( task.m_rules, rng );
     const int        tricks = static_cast<int>( game.tricks().size() );
     const int        length = rung.m_length < 0 ? tricks : std::min( rung.m_length, tricks );
-    task.m_tempoMs          = TempoMs[ std::clamp( rung.m_tempo, 0, 2 ) ];
+    task.m_tempoMs          = detail::TempoMs[ std::clamp( rung.m_tempo, 0, 3 ) ];
 
     if ( task.m_type == TaskTypeE::RUNNING_SUM )
     {
@@ -181,41 +92,43 @@ void makeSequenceTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         std::sort( index.begin(), index.end() );
         for ( const int i : index )
         {
-            StepT s     = trickStep( game.tricks()[ i ] );
+            StepT s     = detail::trickStep( game.tricks()[ i ] );
             s.m_counted = true;
             task.m_steps.push_back( s );
         }
         task.m_countedSeats = { true, true, true, true };
-        askRunning( task, rung.m_queryEvery, "q.running_sum", 0 );
+        detail::askRunning( task, rung.m_queryEvery, "q.running_sum", 0 );
         return;
     }
     if ( task.m_type == TaskTypeE::SIDE_SUM )
     {
         // We are seats 0 and 2; the side marker is the aid.
         task.m_countedSeats = { true, false, true, false };
+        task.m_parties      = { 0, 1, 0, 1 };
         for ( int i = 0; i < length; ++i )
         {
-            StepT s      = trickStep( game.tricks()[ i ] );
+            StepT s      = detail::trickStep( game.tricks()[ i ] );
             s.m_counted  = task.m_countedSeats[ s.m_winner ];
             s.m_showSide = rung.m_aids > 0;
             task.m_steps.push_back( s );
         }
-        askRunning( task, rung.m_queryEvery, "q.side_sum", 0 );
+        detail::askRunning( task, rung.m_queryEvery, "q.side_sum", 0 );
         return;
     }
     // WATCH_GAME: behind seat 0, the parties are known; count the other party.
+    detail::setParties( task, game );
     const doko::PartyE counted = doko::other( game.partyOf( 0 ) );
     task.m_counted             = static_cast<int>( counted );
     for ( int p = 0; p < doko::PlayerCount; ++p )
         task.m_countedSeats[ p ] = game.partyOf( p ) == counted;
     for ( int i = 0; i < length; ++i )
     {
-        StepT s      = trickStep( game.tricks()[ i ] );
+        StepT s      = detail::trickStep( game.tricks()[ i ] );
         s.m_counted  = task.m_countedSeats[ s.m_winner ];
         s.m_showSide = rung.m_aids > 0;
         task.m_steps.push_back( s );
     }
-    askRunning( task, rung.m_queryEvery, "q.watch", task.m_counted );
+    detail::askRunning( task, rung.m_queryEvery, "q.watch", task.m_counted );
 }
 
 /** @brief K1: the order of the trumps, who takes a trick, how many cards a group has.
@@ -235,31 +148,31 @@ void makeDeckTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         int                     b      = rng.below( static_cast<int>( trumps.size() ) - 1 );
         if ( b >= a )
             ++b;
-        task.m_steps.push_back( { { trumps[ a ], trumps[ b ] } } );
-        task.m_questions.push_back( choiceQuestion( 0, { doko::code( trumps[ a ] ), doko::code( trumps[ b ] ) },
-                                                    a < b ? 0 : 1, "q.trump_higher" ) );
+        task.m_steps.push_back( { StepKindE::CARDS, { trumps[ a ], trumps[ b ] } } );
+        task.m_questions.push_back( detail::choiceQuestion(
+            0, { doko::code( trumps[ a ] ), doko::code( trumps[ b ] ) }, a < b ? 0 : 1, "q.trump_higher" ) );
     }
     else if ( pick < 8 )
     {
-        task.m_type                = TaskTypeE::WHO_TAKES;
-        const doko::Game   game    = doko::playBotGame( task.m_rules, rng.next() );
-        const doko::TrickT trick   = game.tricks()[ rng.below( static_cast<int>( game.tricks().size() ) ) ];
-        StepT              s       = trickStep( trick );
-        s.m_winner                 = -1; // the question is who takes it
-        const int position         = doko::trickWinner( trick.m_cards, doko::GameTypeE::NORMAL, task.m_rules );
+        task.m_type              = TaskTypeE::WHO_TAKES;
+        const doko::Game   game  = doko::playBotGame( task.m_rules, rng.next() );
+        const doko::TrickT trick = game.tricks()[ rng.below( static_cast<int>( game.tricks().size() ) ) ];
+        StepT              s     = detail::trickStep( trick );
+        s.m_kind                 = StepKindE::CARDS; // shown in a row: the question is which card
+        s.m_winner               = -1;
+        const int position       = doko::trickWinner( trick.m_cards, doko::GameTypeE::NORMAL, task.m_rules );
         std::vector<std::string> choices;
         for ( const Card &c : trick.m_cards )
             choices.push_back( doko::code( c ) );
         task.m_steps.push_back( s );
-        task.m_questions.push_back( choiceQuestion( 0, choices, position, "q.who_takes" ) );
+        task.m_questions.push_back( detail::choiceQuestion( 0, choices, position, "q.who_takes" ) );
     }
     else
     {
         task.m_type     = TaskTypeE::GROUP_COUNT;
-        const int group = rng.below( doko::TrumpGroup + 1 ) == doko::TrumpGroup ? doko::TrumpGroup
-                                                                                : rng.below( 3 ); // Kreuz, Pik, Herz
+        const int group = rng.below( doko::TrumpGroup + 1 ) == doko::TrumpGroup ? doko::TrumpGroup : rng.below( 3 );
         task.m_steps.push_back( {} );
-        task.m_questions.push_back( numberQuestion(
+        task.m_questions.push_back( detail::numberQuestion(
             0, doko::groupSize( group, doko::GameTypeE::NORMAL, task.m_rules ), "q.group_count", group ) );
     }
 }
@@ -272,70 +185,391 @@ void makePlacement( TaskT &task, doko::Rng &rng )
 {
     for ( int i = 0; i < 5; ++i )
     {
-        const Card c = randomCard( task.m_rules, rng );
-        task.m_steps.push_back( { { c } } );
-        task.m_questions.push_back( numberQuestion( i, doko::points( c ), "q.card_value" ) );
+        const Card c = detail::randomCard( task.m_rules, rng );
+        task.m_steps.push_back( { StepKindE::CARDS, { c } } );
+        task.m_questions.push_back( detail::numberQuestion( i, doko::points( c ), "q.card_value" ) );
     }
     const doko::Game game = doko::playBotGame( task.m_rules, rng.next() );
     for ( int i = 0; i < 3; ++i )
     {
         const doko::TrickT &t = game.tricks()[ i * 2 ];
-        StepT               s = trickStep( t );
+        StepT               s = detail::trickStep( t );
+        s.m_kind              = StepKindE::CARDS;
         s.m_winner            = -1;
         task.m_steps.push_back( s );
         task.m_questions.push_back(
-            numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, t.points(), "q.trick_sum" ) );
+            detail::numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, t.points(), "q.trick_sum" ) );
     }
     int sum = 0;
     for ( int i = 0; i < 4; ++i )
     {
-        StepT s     = trickStep( game.tricks()[ i * 2 + 1 ] );
+        StepT s     = detail::trickStep( game.tricks()[ i * 2 + 1 ] );
         s.m_counted = true;
         sum += doko::points( s.m_cards );
         task.m_steps.push_back( s );
     }
     task.m_questions.push_back(
-        numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, sum, "q.running_sum" ) );
+        detail::numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, sum, "q.running_sum" ) );
 }
 
 } // namespace
 
+namespace detail
+{
+
+Card randomCard( const RulesT &rules, doko::Rng &rng )
+{
+    const std::vector<Card> deck = doko::makeDeck( rules.m_nines );
+    return deck[ rng.below( static_cast<int>( deck.size() ) ) ];
+}
+
+void askRunning( TaskT &task, int queryEvery, const char *prompt, int param, int first )
+{
+    int       sum  = 0;
+    const int last = static_cast<int>( task.m_steps.size() ) - 1;
+    for ( int i = first; i <= last; ++i )
+    {
+        const StepT &s = task.m_steps[ i ];
+        if ( s.m_counted )
+            sum += doko::points( s.m_cards );
+        if ( i == last || ( queryEvery > 0 && ( i - first + 1 ) % queryEvery == 0 ) )
+        {
+            QuestionT q;
+            q.m_afterStep = i;
+            q.m_answer    = sum;
+            q.m_prompt    = prompt;
+            q.m_param     = param;
+            task.m_questions.push_back( q );
+        }
+    }
+}
+
+StepT trickStep( const doko::TrickT &trick )
+{
+    StepT s;
+    s.m_kind = StepKindE::TRICK;
+    s.m_cards.assign( trick.m_cards.begin(), trick.m_cards.end() );
+    s.m_leader = trick.m_leader;
+    s.m_winner = trick.m_winner;
+    return s;
+}
+
+StepT handStep( const std::vector<Card> &cards )
+{
+    StepT s;
+    s.m_kind  = StepKindE::HAND;
+    s.m_cards = cards;
+    return s;
+}
+
+StepT situationStep( const std::string &text, const std::vector<std::string> &args, const std::vector<Card> &cards )
+{
+    StepT s;
+    s.m_kind  = StepKindE::SITUATION;
+    s.m_text  = text;
+    s.m_args  = args;
+    s.m_cards = cards;
+    return s;
+}
+
+QuestionT numberQuestion( int after, int answer, const char *prompt, int param )
+{
+    QuestionT q;
+    q.m_afterStep = after;
+    q.m_answer    = answer;
+    q.m_prompt    = prompt;
+    q.m_param     = param;
+    return q;
+}
+
+QuestionT choiceQuestion( int after, std::vector<std::string> choices, int answer, const char *prompt, int param )
+{
+    QuestionT q;
+    q.m_afterStep = after;
+    q.m_kind      = AnswerE::CHOICE;
+    q.m_choices   = std::move( choices );
+    q.m_answer    = answer;
+    q.m_prompt    = prompt;
+    q.m_param     = param;
+    return q;
+}
+
+QuestionT yesNo( int after, bool yes, const char *prompt, int param )
+{
+    return choiceQuestion( after, { "ui.no", "ui.yes" }, yes ? 1 : 0, prompt, param );
+}
+
+doko::Game botGame( const RulesT &rules, doko::Rng &rng, bool normal, double soloChance )
+{
+    for ( ;; )
+    {
+        const std::uint64_t seed = rng.next();
+        if ( soloChance > 0.0 && rng.chance( soloChance ) )
+        {
+            doko::Rng  deal( seed );
+            const auto hands   = doko::dealHands( rules, deal );
+            const int  soloist = rng.below( doko::PlayerCount );
+            static const doko::GameTypeE kinds[] = { doko::GameTypeE::SOLO_CLUBS, doko::GameTypeE::SOLO_HEARTS,
+                                                     doko::GameTypeE::SOLO_DIAMONDS, doko::GameTypeE::SOLO_QUEENS,
+                                                     doko::GameTypeE::SOLO_JACKS };
+            doko::Game game = doko::Game::solo( rules, hands, static_cast<int>( seed % doko::PlayerCount ), soloist,
+                                                kinds[ rng.below( 5 ) ] );
+            while ( !game.isOver() )
+                game.play( doko::botCard( game, doko::BotStyleT(), deal ) );
+            return game;
+        }
+        doko::Game game = doko::playBotGame( rules, seed );
+        if ( !normal || game.contract() == doko::ContractE::NORMAL )
+            return game;
+    }
+}
+
+doko::Game replayPrefix( const doko::Game &game, int tricks )
+{
+    const std::array<std::vector<Card>, doko::PlayerCount> hands = { game.dealt( 0 ), game.dealt( 1 ), game.dealt( 2 ),
+                                                                     game.dealt( 3 ) };
+    const int  leader = game.tricks().empty() ? game.current().m_leader : game.tricks()[ 0 ].m_leader;
+    const Card queen  = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    // A solo stays a solo; a wedding (both Kreuz-Damen in one hand) is dealt again as one and settles the same way.
+    const bool bride = game.declarer() >= 0 &&
+                       std::count( hands[ game.declarer() ].begin(), hands[ game.declarer() ].end(), queen ) == 2;
+    doko::Game copy = game.contract() == doko::ContractE::SOLO && !bride
+                          ? doko::Game::solo( game.rules(), hands, leader, game.declarer(), game.type() )
+                          : doko::Game( game.rules(), hands, leader, game.contract() == doko::ContractE::SILENT_WEDDING );
+    size_t event = 0;
+    for ( int t = 0; t < tricks && t < static_cast<int>( game.tricks().size() ); ++t )
+    {
+        const doko::TrickT &trick = game.tricks()[ t ];
+        for ( int i = 0; i < doko::PlayerCount; ++i )
+        {
+            const auto &events = game.callEvents();
+            while ( event < events.size() && events[ event ].m_trick == t &&
+                    static_cast<int>( copy.hand( events[ event ].m_player ).size() ) ==
+                        events[ event ].m_cardsInHand )
+            {
+                const doko::CallEventT &e = events[ event++ ];
+                copy.call( e.m_player, e.m_level );
+            }
+            copy.play( trick.m_cards[ i ] );
+        }
+    }
+    return copy;
+}
+
+void setParties( TaskT &task, const doko::Game &game )
+{
+    for ( int p = 0; p < doko::PlayerCount; ++p )
+        task.m_parties[ p ] = static_cast<int>( game.partyOf( p ) );
+}
+
+std::uint64_t normalDeal( const RulesT &rules, doko::Rng &rng )
+{
+    const Card queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    for ( ;; )
+    {
+        const std::uint64_t seed = rng.next();
+        doko::Rng           deal( seed );
+        const auto          hands = doko::dealHands( rules, deal );
+        bool                ok    = true;
+        for ( const auto &h : hands )
+            ok = ok && std::count( h.begin(), h.end(), queen ) < 2;
+        if ( ok )
+            return seed;
+    }
+}
+
+} // namespace detail
+
+bool isRight( const QuestionT &question, int given )
+{
+    if ( question.m_kind == AnswerE::GRID )
+    {
+        // Copies of a card are alike: count the marks per card, not which copy was marked.
+        for ( size_t i = 0; i < question.m_choices.size(); ++i )
+        {
+            int want = 0;
+            int got  = 0;
+            for ( size_t j = 0; j < question.m_choices.size(); ++j )
+                if ( question.m_choices[ j ] == question.m_choices[ i ] )
+                {
+                    want += ( question.m_answer >> j ) & 1;
+                    got += ( given >> j ) & 1;
+                }
+            if ( want != got )
+                return false;
+        }
+        return true;
+    }
+    switch ( question.m_grade )
+    {
+    case GradeE::EXACT: return given == question.m_answer;
+    case GradeE::TOLERANCE: return std::abs( given - question.m_answer ) <= question.m_tolerance;
+    case GradeE::BET: return question.m_answer >= 3 ? given >= 3 : given <= 1;
+    }
+    return false;
+}
+
+double betScore( int choice, bool re )
+{
+    static const double chance[ 5 ] = { 0.05, 0.25, 0.5, 0.75, 0.95 };
+    const double        p           = chance[ std::clamp( choice, 0, 4 ) ];
+    const double        truth       = re ? 1.0 : 0.0;
+    return 1.0 - ( p - truth ) * ( p - truth );
+}
+
+int bitCount( int mask )
+{
+    int n = 0;
+    for ( unsigned m = static_cast<unsigned>( mask ); m; m &= m - 1 )
+        ++n;
+    return n;
+}
+
 const std::vector<LessonT> &lessons()
 {
-    // PLAN 4 and 4a; the tests' numbers are the plan's starting values.
+    using T = TaskTypeE;
+    // PLAN 4, 4a, 4b and 4c; the tests' numbers are the plan's starting values.
     static const std::vector<LessonT> all = {
-        { "A0", TaskTypeE::PLACEMENT, { RungT() }, { 0, 1, 0, 0.0 }, {} },
-        { "A1",
-          TaskTypeE::CARD_VALUE,
-          { { 1, 0, 2 }, { 1, 0, 1 }, { 1, 0, 0 }, { 2, 0, 0 } },
-          { 3, 20, 19, 1.5 },
-          {} },
+        // The Augen course.
+        { "A0", T::PLACEMENT, { RungT() }, { 0, 1, 0, 0.0 }, {}, 'A', 1 },
+        { "A1", T::CARD_VALUE, { { 1, 0, 2 }, { 1, 0, 1 }, { 1, 0, 0 }, { 2, 0, 0 } }, { 3, 20, 19, 1.5 }, {}, 'A', 12 },
         { "A2",
-          TaskTypeE::TRICK_SUM,
-          { { 2, 0, 0, 0, true }, { 2, 0, 0, 0, false }, { 3, 0, 0, 0, false }, { 4, 0, 0, 0, true },
-            { 4, 0, 0, 0, false } },
+          T::TRICK_SUM,
+          { { 2, 0, 0, 0, true }, { 2 }, { 3 }, { 4, 0, 0, 0, true }, { 4 } },
           { 4, 20, 18, 4.0 },
-          { "A1" } },
+          { "A1" },
+          'A',
+          12 },
         { "A3",
-          TaskTypeE::RUNNING_SUM,
+          T::RUNNING_SUM,
           { { 2, 1 }, { 3, 1 }, { 4, 1 }, { 4, 2 }, { 6, 2 }, { 6, 0 }, { 8, 0 }, { -1, 0 } },
           { 7, 10, 8, 0.0 },
-          { "A2" } },
-        { "K1",
-          TaskTypeE::WHO_TAKES,
-          { { 1, 0, 1 }, { 1, 0, 0 } },
-          { 1, 20, 19, 0.0 },
-          {} },
+          { "A2" },
+          'A',
+          6 },
         { "A4",
-          TaskTypeE::SIDE_SUM,
+          T::SIDE_SUM,
           { { 4, 2, 1 }, { 6, 2, 1 }, { 6, 0, 1 }, { 6, 0, 0 }, { -1, 0, 0 } },
           { 4, 10, 8, 0.0 },
-          { "A3", "K1" } },
+          { "A3", "K1" },
+          'A',
+          6 },
         { "A5",
-          TaskTypeE::WATCH_GAME,
-          { { -1, 3, 1, 0 }, { -1, 0, 1, 0 }, { -1, 0, 1, 1 }, { -1, 0, 1, 2 } },
+          T::WATCH_GAME,
+          { { -1, 3, 1, 1 }, { -1, 0, 1, 1 }, { -1, 0, 1, 2 }, { -1, 0, 1, 3 } },
           { 2, 10, 8, 0.0 },
-          { "A4" } },
+          { "A4" },
+          'A',
+          4 },
+        { "A6",
+          T::DECISION,
+          { { 4, 0, 1, 0, false, 0 }, { 6, 0, 0, 0, false, 1 }, { 6, 0, 0, 0, false, 2 }, { 6, 0, 0, 0, false, 3 } },
+          { 3, 20, 17, 0.0 },
+          { "A5" },
+          'A',
+          10 },
+        { "A7",
+          T::PLAY,
+          { { -1, 0, 2, 0, false, 0, 5 }, { -1, 0, 1, 0, false, 0, 5 }, { -1, 0, 0, 0, false, 0, 5 },
+            { -1, 0, 0, 0, false, 0, 0 } },
+          { 3, 10, 8, 0.0 },
+          { "A6" },
+          'A',
+          2 },
+        { "A8",
+          T::WATCH_GAME,
+          { { -1, 0, 1, 1, false, 1 }, { -1, 0, 1, 1, false, 2 }, { -1, 0, 1, 1, false, 3 },
+            { -1, 0, 1, 1, false, 4 }, { -1, 0, 0, 1, false, 4 }, { -1, 0, 0, 1, false, 99 } },
+          { 4, 10, 7, 0.0 },
+          { "A7" },
+          'A',
+          4 },
+        { "A9",
+          T::WATCH_GAME,
+          { { -1, 0, 1, 1, false, 100 }, { -1, 0, 0, 1, false, 100 }, { -1, 0, 0, 2, false, 100 },
+            { -1, 0, 0, 3, false, 100 } },
+          { 2, 10, 7, 0.0 },
+          { "A8" },
+          'A',
+          4 },
+        { "A10", T::WATCH_GAME, { { -1, 0, 0, 2, false, 101 } }, { 0, 24, 20, 0.0 }, { "A9" }, 'A', 24, true },
+
+        // The Karten course.
+        { "K1", T::WHO_TAKES, { { 1, 0, 1 }, { 1, 0, 0 } }, { 1, 20, 19, 0.0 }, {}, 'K', 12 },
+        { "K2",
+          T::CARD_TRACK,
+          { { 3, 0, 1, 0, false, 2 }, { 5, 0, 0, 0, false, 2 }, { 7, 0, 0, 0, false, 2 } },
+          { 2, 10, 9, 0.0 },
+          { "K1" },
+          'K',
+          8 },
+        { "K3",
+          T::CARD_TRACK,
+          { { 3, 0, 1, 0, false, 3 }, { 5, 0, 0, 0, false, 3 }, { 5, 0, 0, 0, true, 3 }, { 7, 0, 0, 0, true, 3 } },
+          { 3, 10, 8, 0.0 },
+          { "K2" },
+          'K',
+          8 },
+        { "K4",
+          T::CARD_TRACK,
+          { { 4, 0, 0, 0, false, 4 }, { 6, 0, 0, 0, false, 4 }, { 8, 0, 0, 0, false, 4 } },
+          { 2, 20, 17, 0.0 },
+          { "K3" },
+          'K',
+          10 },
+        { "K5",
+          T::CARD_TRACK,
+          { { 4, 0, 0, 0, false, 5 }, { 6, 0, 0, 0, false, 5 }, { 6, 0, 0, 0, true, 5 }, { 8, 0, 0, 0, true, 5 } },
+          { 3, 10, 8, 0.0 },
+          { "K4" },
+          'K',
+          8 },
+        { "K6",
+          T::CARD_TRACK,
+          { { 3, 0, 1, 0, false, 6 }, { 5, 0, 0, 0, false, 6 }, { 7, 0, 0, 0, false, 6 } },
+          { 2, 10, 8, 0.0 },
+          { "K5" },
+          'K',
+          8 },
+        { "K7",
+          T::CARD_TRACK,
+          { { 3, 0, 0, 0, false, 7 }, { 5, 0, 0, 0, false, 7 }, { 7, 0, 0, 0, false, 7 } },
+          { 2, 20, 17, 0.0 },
+          { "K6" },
+          'K',
+          10 },
+        { "K8", T::PLAY, { { -1, 0, 1, 0, false, 8 }, { -1, 0, 0, 0, false, 8 } }, { 1, 10, 7, 0.0 }, { "A7", "K6" }, 'K', 2 },
+
+        // Partner finden.
+        { "P1",
+          T::PARTY_SIGNS,
+          { { 2, 0, 0, 0, false, 1 }, { 3, 0, 0, 0, false, 1 }, { 4, 0, 0, 0, false, 1 } },
+          { 2, 20, 19, 0.0 },
+          { "A5" },
+          'P',
+          10 },
+        { "P2", T::PARTY_SIGNS, { { 4, 0, 1, 0, false, 2 }, { 4, 0, 0, 0, false, 2 } }, { 1, 20, 17, 0.0 }, { "P1" }, 'P', 10 },
+        { "P3", T::PARTY_SIGNS, { { 4, 0, 1, 0, false, 3 }, { 4, 0, 0, 0, false, 3 } }, { 1, 20, 17, 0.0 }, { "P2" }, 'P', 10 },
+        { "P4", T::PARTY_BETS, { { 4, 0, 1 }, { 6, 0, 0 }, { -1, 0, 0 } }, { 2, 10, 8, 0.0 }, { "P3" }, 'P', 4 },
+        { "P5", T::PLAY, { { -1, 0, 0, 0, false, 5 } }, { 0, 10, 8, 0.0 }, { "P4", "A7" }, 'P', 2 },
+
+        // Blatt einschätzen.
+        { "B1", T::HAND_JUDGE, { { 1, 0, 1, 0, false, 1 }, { 1, 0, 0, 0, false, 1 } }, { 1, 20, 19, 25.0 }, { "K1" }, 'B', 10 },
+        { "B2", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 2, 1 } }, { 0, 20, 16, 0.0 }, { "B1" }, 'B', 10 },
+        { "B3", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 3, 1 } }, { 0, 20, 17, 0.0 }, { "B2" }, 'B', 10 },
+        { "B4", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 4 } }, { 0, 20, 17, 0.0 }, { "B3" }, 'B', 10 },
+        { "B5", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 5 } }, { 0, 20, 16, 0.0 }, { "B4" }, 'B', 10 },
+        { "B6", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 6 } }, { 0, 20, 16, 0.0 }, { "B5" }, 'B', 10 },
+
+        // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
+        { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },
+        { "T4", T::RUNNING_SUM, { { 4, 0, 2 }, { 6, 0, 1 }, { 6, 0, 0 } }, { 2, 10, 8, 0.0 }, { "A3" }, 'T', 6, false, "waage", "A3" },
+        { "T8", T::WATCH_GAME, { { -1, 0, 2, 1, false, 100 }, { -1, 0, 1, 1, false, 100 }, { -1, 0, 0, 1, false, 100 } }, { 2, 6, 5, 0.0 }, { "A8" }, 'T', 4, false, "kassensturz", "A9" },
+        { "T6", T::WATCH_GAME, { { 6, 0, 2, 1 }, { -1, 0, 1, 1 }, { -1, 0, 0, 1 } }, { 2, 6, 5, 0.0 }, { "A5" }, 'T', 4, false, "nachlese", "A5" },
+        { "T1", T::CARD_TRACK, { { 4, 0, 2, 0, true, 5 }, { 6, 0, 1, 0, true, 5 }, { 6, 0, 0, 0, true, 5 } }, { 2, 10, 8, 0.0 }, { "K4" }, 'T', 8, false, "zaehlwerk", "K5" },
+        { "T2", T::CARD_TRACK, { { 4, 0, 2, 0, true, 3 }, { 6, 0, 1, 0, true, 3 }, { 6, 0, 0, 0, true, 3 } }, { 2, 10, 8, 0.0 }, { "K2" }, 'T', 8, false, "fehlt", "K3" },
+        { "T5", T::CARD_TRACK, { { 4, 0, 2, 0, false, 2 }, { 6, 0, 1, 0, false, 2 }, { 6, 0, 0, 0, false, 2 } }, { 2, 10, 8, 0.0 }, { "K1" }, 'T', 8, false, "porzellan", "K2" },
+        { "T3", T::PLAY, { { -1, 0, 2, 0, false, 8 }, { -1, 0, 0, 0, false, 8 } }, { 1, 4, 3, 0.0 }, { "A7", "K6" }, 'T', 2, false, "umstecken", "K8" },
     };
     return all;
 }
@@ -365,8 +599,12 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     task.m_rung   = std::clamp( rung, 0, static_cast<int>( lesson.m_rungs.size() ) - 1 );
     task.m_test   = test;
     task.m_rules  = rules;
+    task.m_widget = lesson.m_widget;
     doko::Rng    rng( seed );
     const RungT &r = lesson.m_rungs[ task.m_rung ];
+    task.m_aids    = r.m_aids;
+    // A technique uses its base lesson's maker; its own ladder sets the widget's level.
+    const std::string base = lesson.m_base.empty() ? lesson.m_id : lesson.m_base;
     switch ( lesson.m_type )
     {
     case TaskTypeE::CARD_VALUE:
@@ -374,13 +612,26 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     case TaskTypeE::TRICK_ESTIMATE:
     case TaskTypeE::TRICK_SUM: makeTrickTask( task, r, rng ); break;
     case TaskTypeE::RUNNING_SUM:
-    case TaskTypeE::SIDE_SUM:
-    case TaskTypeE::WATCH_GAME: makeSequenceTask( task, r, rng ); break;
+    case TaskTypeE::SIDE_SUM: makeSequenceTask( task, r, rng ); break;
+    case TaskTypeE::WATCH_GAME:
+        if ( base == "A5" && lesson.m_widget.empty() )
+            makeSequenceTask( task, r, rng );
+        else
+            detail::makeCountTask( task, r, rng );
+        break;
     case TaskTypeE::TRUMP_HIGHER:
     case TaskTypeE::WHO_TAKES:
     case TaskTypeE::GROUP_COUNT: makeDeckTask( task, r, rng ); break;
     case TaskTypeE::PLACEMENT: makePlacement( task, rng ); break;
+    case TaskTypeE::DECISION:
+    case TaskTypeE::PLAY: detail::makeCountTask( task, r, rng ); break;
+    case TaskTypeE::CARD_TRACK: detail::makeCardTrackTask( task, r, rng ); break;
+    case TaskTypeE::PARTY_SIGNS:
+    case TaskTypeE::PARTY_BETS: detail::makePartyTask( task, r, rng ); break;
+    case TaskTypeE::HAND_JUDGE: detail::makeHandTask( task, r, rng ); break;
     }
+    if ( lesson.m_type == TaskTypeE::PLAY && lesson.m_id == "P5" )
+        task.m_passShare = 0.7;
     return task;
 }
 
@@ -402,6 +653,35 @@ int placementResult( const TaskT &task, const std::vector<int> &answers, const s
     if ( !( right( 5 ) && right( 6 ) && right( 7 ) ) )
         return 1;
     return right( 8 ) ? 3 : 2;
+}
+
+std::vector<TaskT> makeProbe( const RulesT &rules, std::uint64_t seed )
+{
+    std::vector<TaskT> tasks;
+    const LessonT     *watch = findLesson( "A9" );
+    const LessonT     *play  = findLesson( "A7" );
+    for ( int i = 0; i < 3; ++i )
+    {
+        TaskT t    = makeTask( *watch, 1, false, rules, seed + i );
+        t.m_lesson = "probe";
+        // Only the other party's points, as in the success measure of PLAN 1.
+        t.m_questions.erase( t.m_questions.begin(), t.m_questions.end() - 1 );
+        tasks.push_back( t );
+    }
+    for ( int i = 0; i < 3; ++i )
+    {
+        TaskT t    = makeTask( *play, 3, false, rules, seed + 10 + i );
+        t.m_lesson = "probe";
+        tasks.push_back( t );
+    }
+    return tasks;
+}
+
+TaskT makeDailyGame( const RulesT &rules, int day )
+{
+    TaskT t    = makeTask( *findLesson( "A9" ), 2, false, rules, 0xD0C0ull * 1000003ull + static_cast<std::uint64_t>( day ) );
+    t.m_lesson = "daily";
+    return t;
 }
 
 } // namespace trainer
