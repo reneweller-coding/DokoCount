@@ -178,9 +178,24 @@ void Ui::draw( const std::string &text, float x, float y, float size, Color colo
     DrawTextEx( m_font, text.c_str(), { left, y }, size, 0.0f, colour );
 }
 
+void Ui::setLook( int felt, int back, float textScale, bool bigIndex )
+{
+    m_felt      = felt;
+    m_backKind  = back;
+    m_textScale = textScale;
+    m_bigIndex  = bigIndex;
+}
+
+Color Ui::felt() const
+{
+    static const Color felts[] = { colours::Felt, { 24, 62, 104, 255 }, { 104, 30, 42, 255 } };
+    return felts[ std::clamp( m_felt, 0, 2 ) ];
+}
+
 float Ui::drawWrapped( const std::string &text, float x, float y, float width, float size, Color colour,
                        AlignE align ) const
 {
+    size *= m_textScale;
     std::vector<std::string> lines;
     std::string              line;
     size_t                   at = 0;
@@ -231,6 +246,14 @@ void Ui::drawCard( doko::Card card, Rectangle box, Color tint ) const
     DrawRectangleRounded( { box.x + 4, box.y + 6, box.width, box.height }, 0.08f, 6, Fade( BLACK, 0.28f ) );
     DrawTexturePro( t, { 0, 0, static_cast<float>( t.width ), static_cast<float>( t.height ) }, box, { 0, 0 }, 0.0f,
                     tint );
+    if ( m_bigIndex && box.width >= 60.0f )
+    {
+        // The index field enlarged over the corner, for poor eyes.
+        const Rectangle source = { 0.0f, 0.0f, t.width * 0.23f, t.height * 0.25f };
+        const Rectangle big    = { box.x + 2, box.y + 2, box.width * 0.36f, box.width * 0.36f * 0.25f / 0.23f * 728.0f / 472.0f };
+        DrawRectangleRounded( big, 0.2f, 6, colours::Paper );
+        DrawTexturePro( t, source, big, { 0, 0 }, 0.0f, tint );
+    }
 }
 
 void Ui::drawCorner( doko::Card card, Rectangle box ) const
@@ -248,8 +271,9 @@ void Ui::drawCorner( doko::Card card, Rectangle box ) const
 void Ui::drawBack( Rectangle box ) const
 {
     DrawRectangleRounded( { box.x + 4, box.y + 6, box.width, box.height }, 0.08f, 6, Fade( BLACK, 0.28f ) );
+    const Color tint = m_backKind == 1 ? Color{ 255, 150, 150, 255 } : WHITE;
     DrawTexturePro( m_back, { 0, 0, static_cast<float>( m_back.width ), static_cast<float>( m_back.height ) }, box,
-                    { 0, 0 }, 0.0f, WHITE );
+                    { 0, 0 }, 0.0f, tint );
 }
 
 void Ui::soundRight() const

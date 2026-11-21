@@ -1,5 +1,6 @@
 /** @file App.h
- *  @brief The screens of the trainer: the course map, a lesson's session, its result, the settings.
+ *  @brief The screens of the trainer: the first start, the course map, a session (watching, playing, answering),
+ *         its result, the notebook (Kladde), the evening log, the settings.
  *  @author DokoCount
  */
 #pragma once
@@ -9,6 +10,10 @@
 #include "trainer_core/Course.h"
 #include "trainer_core/Learner.h"
 
+#include "doko_core/Game.h"
+
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,7 +28,8 @@ struct OptionsT
     std::string m_shot;             ///< write the last frame here as a PNG
     std::string m_profile;          ///< the progress file (empty: the user's folder)
     bool        m_autoplay = false; ///< a simulated learner plays through the course
-    std::string m_lesson;           ///< start straight in this lesson
+    std::string m_lesson;           ///< start straight in this lesson ("probe", "daily" too)
+    std::string m_screen;           ///< start on this screen ("kladde", "log", "settings", "intro")
     int         m_width    = 540;   ///< the window's width on Windows
     int         m_height   = 960;   ///< the window's height on Windows
 };
@@ -31,42 +37,83 @@ struct OptionsT
 /** The screens. */
 enum class ScreenE
 {
+    INTRO,    ///< the first start
     HOME,     ///< the course map
     SETTINGS, ///< the settings
-    SESSION,  ///< a lesson's tasks
-    RESULT    ///< a session's result
+    SESSION,  ///< a session's tasks
+    RESULT,   ///< a session's result
+    KLADDE,   ///< the notebook: statistics, badges
+    LOG       ///< the evening log
 };
 
 /** Where a task stands. */
 enum class PhaseE
 {
-    SHOW,     ///< a step is shown; a trick waits to be turned
+    INTRO,    ///< a technique's introduction
+    SHOW,     ///< a step is shown; a trick waits to be turned or runs by itself
+    PLAY,     ///< the player plays a game
     ASK,      ///< a question waits for its answer
-    FEEDBACK  ///< right or wrong is shown
+    FEEDBACK, ///< right or wrong is shown
+    RECOUNT   ///< "Nachzählen": the tricks again with their values
 };
 
-/** One session: a row of tasks of one lesson. */
+/** What a session is. */
+enum class KindE
+{
+    LESSON, ///< tasks of one lesson
+    PROBE,  ///< the probe: six fixed tasks
+    DAILY   ///< the game of the day
+};
+
+/** The state of a memory technique's widget during a task. */
+struct WidgetT
+{
+    int                        m_balance = 0;     ///< Waage: the deviation entered so far
+    std::map<std::string, int> m_counters;        ///< Zählwerk: the wheels (card code to copies still out)
+    std::array<int, 3>         m_bars    = {};    ///< Was fehlt mir: plain cards still out per suit
+    std::array<bool, 6>        m_broken  = {};    ///< Porzellanladen: which of the six pieces are broken
+    std::vector<bool>          m_raised;          ///< Umstecken: the raised cards of the hand
+    bool                       m_markMode = false; ///< Umstecken: taps raise cards instead of playing them
+};
+
+/** One session: a row of tasks. */
 struct SessionT
 {
-    std::string              m_lesson;              ///< the lesson
-    int                      m_total    = 0;        ///< tasks in the session
-    int                      m_done     = 0;        ///< tasks finished
-    int                      m_right    = 0;        ///< of them right
-    trainer::TaskT           m_task;                ///< the task running
-    int                      m_step     = 0;        ///< the step shown
-    int                      m_question = 0;        ///< the next question
-    PhaseE                   m_phase    = PhaseE::SHOW; ///< where the task stands
-    std::string              m_entry;               ///< the number typed so far
-    std::vector<int>         m_answers;             ///< the answers given in this task
-    std::vector<double>      m_seconds;             ///< the time per answer
-    double                   m_taskStart = 0.0;     ///< when the task began
-    double                   m_askedAt   = 0.0;     ///< when the question was asked
-    double                   m_shownAt   = 0.0;     ///< when the phase began
-    bool                     m_lastRight = false;   ///< the last answer was right
-    std::string              m_explain;             ///< what was wrong
-    int                      m_pile      = 0;       ///< tricks turned onto the pile
-    std::vector<std::string> m_messages;            ///< what the course said (test started, passed ...)
-    std::vector<int>         m_autoAnswers;         ///< autoplay: the simulated learner's answers
+    KindE                    m_kind      = KindE::LESSON; ///< lesson, probe or game of the day
+    std::string              m_lesson;                    ///< the lesson
+    std::vector<trainer::TaskT> m_queue;                  ///< probe: the tasks still to come
+    int                      m_total     = 0;             ///< tasks in the session
+    int                      m_done      = 0;             ///< tasks finished
+    int                      m_right     = 0;             ///< of them right
+    trainer::TaskT           m_task;                      ///< the task running
+    int                      m_step      = 0;             ///< the step shown
+    int                      m_question  = 0;             ///< the next question
+    PhaseE                   m_phase     = PhaseE::SHOW;  ///< where the task stands
+    PhaseE                   m_resume    = PhaseE::SHOW;  ///< where to go after feedback in a played game
+    std::string              m_entry;                     ///< the number typed so far
+    int                      m_mask      = 0;             ///< the grid's marks so far
+    std::vector<int>         m_answers;                   ///< the answers given in this task
+    std::vector<double>      m_seconds;                   ///< the time per answer
+    double                   m_taskStart = 0.0;           ///< when the task began
+    double                   m_askedAt   = 0.0;           ///< when the question was asked
+    double                   m_shownAt   = 0.0;           ///< when the phase began
+    bool                     m_lastRight = false;         ///< the last answer was right
+    std::string              m_explain;                   ///< why
+    int                      m_pile      = 0;             ///< tricks turned onto the pile
+    bool                     m_revealed  = false;         ///< hidden parties have been shown
+    std::vector<std::string> m_messages;                  ///< what the course said (test started, passed ...)
+    std::vector<int>         m_autoAnswers;               ///< autoplay: the simulated learner's answers
+    std::optional<doko::Game> m_game;                     ///< a played game
+    double                   m_botAt     = 0.0;           ///< when the next bot plays
+    std::optional<doko::TrickT> m_lastTrick;              ///< the trick just finished, shown a moment
+    double                   m_lastUntil = 0.0;           ///< until when
+    WidgetT                  m_widget;                    ///< the technique's widget
+    double                   m_betScore  = 0.0;           ///< P4: the sum of the bets' scores
+    int                      m_bets      = 0;             ///< P4: the bets made
+    std::vector<int>         m_dailyAnswers;              ///< the game of the day: the two counts
+    std::map<std::string, int> m_errorsBefore;            ///< the mistakes counted before the session (badge Fuchs)
+    bool                     m_doppelkopf = false;        ///< a trick of 40 or more was counted right
+    bool                     m_passed     = false;        ///< the stage test was passed in this session
 };
 
 /** The app. */
@@ -90,92 +137,163 @@ public:
     bool autoplayDone() const { return m_autoDone; }
 
 private:
+    // Screens (App.cpp, Screens.cpp).
+    /** @brief The first start: three pages, then the placement or the first lesson. */
+    void intro();
     /** @brief The course map. */
     void home();
-
     /** @brief The settings screen. */
     void settings();
-
     /** @brief A session's screen. */
     void session();
-
     /** @brief The result of a session. */
     void result();
+    /** @brief The notebook: rates, mistakes, probes, the real table, badges. */
+    void kladde();
+    /** @brief The evening log. */
+    void logScreen();
 
+    // The flow of a session (App.cpp).
     /** @brief Starts a session.
      *  @param[in] lesson the lesson
      */
     void startSession( const std::string &lesson );
-
+    /** @brief Starts the probe. */
+    void startProbe();
+    /** @brief Starts the game of the day. */
+    void startDaily();
     /** @brief Starts the next task of the session. */
     void startTask();
-
     /** @brief Moves on after a step was shown or a question answered. */
     void advance();
-
     /** @brief Records an answer.
-     *  @param[in] value the number or the choice
+     *  @param[in] value the number, the choice or the grid mask
      */
     void answer( int value );
-
     /** @brief Finishes the task: scores it, steers the course, saves. */
     void finishTask();
-
-    /** @brief Whether the steps of the running task are turned one by one (a running total).
-     *  @return true for sums over tricks
+    /** @brief Whether the current step waits to be turned (a trick of a running total).
+     *  @return true for tricks that are counted one by one
      */
-    bool sequenceStep() const;
-
-    /** @brief Draws the table with the current step.
-     *  @param[in] tapToTurn the trick can be tapped to turn it
-     *  @return true when the trick was tapped
+    bool turnableStep() const;
+    /** @brief Checks and awards badges after a session.
+     *  @param[in] points the session's points
      */
-    bool drawTable( bool tapToTurn );
+    void checkBadges( int points );
+    /** @brief Awards a badge once.
+     *  @param[in] key the badge
+     */
+    void award( const std::string &key );
 
-    /** @brief Draws and handles the input of the current question: the number pad, choice buttons, or the cards on
-     *         the table as choices. */
-    void drawInput();
-
-    /** @brief The cards of a step laid out on the table.
+    // The table (Table.cpp).
+    /** @brief Draws the table with the current step and returns a tapped card or trick.
+     *  @return the index of a tapped card in the step, PlayerCount for the whole trick, -1 for none
+     */
+    int drawTable();
+    /** @brief Draws a trick in its four places around the table.
+     *  @param[in] trick the cards in playing order
+     *  @param[in] leader the seat that led
+     *  @param[in] count the cards to draw
+     *  @param[in] winner the seat that took it (-1 none)
+     *  @param[in] counted the trick goes to the counted side (a mark when shown)
+     */
+    void drawTrick( const std::vector<doko::Card> &trick, int leader, int count, int winner, bool counted );
+    /** @brief Draws the names of the seats, with their parties when known.
+     *  @param[in] parties show the parties
+     */
+    void drawSeats( bool parties );
+    /** @brief Draws a hand as a fan and returns a tapped card.
+     *  @param[in] cards the cards
+     *  @param[in] y the top
+     *  @param[in] width the card width
+     *  @param[in] legal the cards that may be tapped (empty: none)
+     *  @param[in] raised cards drawn raised
+     *  @return the index of the tapped card, -1 for none
+     */
+    int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
+                  const std::vector<bool> &raised = {} );
+    /** @brief The cards of a step laid out in a row.
      *  @param[in] count how many
      *  @return their boxes
      */
     std::vector<Rectangle> cardBoxes( int count ) const;
+    /** @brief One frame of a played game: bots, the player's card, announcements, questions at their tricks. */
+    void playFrame();
+    /** @brief Draws and handles the input of the current question. */
+    void drawInput();
+    /** @brief "Nachzählen": the tricks of the task with their values and the running total. */
+    void drawRecount();
 
-    /** @brief The answer as the player would read it (a number, a card, a range).
+    // The memory techniques' widgets (Widgets.cpp).
+    /** @brief Prepares the widget of a new task. */
+    void widgetStart();
+    /** @brief Updates the widget when a trick has been shown or turned.
+     *  @param[in] step the trick's step
+     */
+    void widgetTrick( const trainer::StepT &step );
+    /** @brief Draws and handles the widget. */
+    void drawWidget();
+
+    // Texts.
+    /** @brief A value for a text: keys of names ("party.0", "seat.2", "card.HT") become their names.
+     *  @param[in] arg the value
+     *  @return the text
+     */
+    std::string argText( const std::string &arg ) const;
+    /** @brief The question's text with its values.
+     *  @param[in] q the question
+     *  @return the text
+     */
+    std::string promptText( const trainer::QuestionT &q ) const;
+    /** @brief A card's German name ("Kreuz-Dame").
+     *  @param[in] card the card
+     *  @return the name
+     */
+    std::string cardName( doko::Card card ) const;
+    /** @brief The answer as the player would read it (a number, a card, a range, the marked cards).
      *  @param[in] q the question
      *  @param[in] value the answer
      *  @return the text
      */
     std::string answerText( const trainer::QuestionT &q, int value ) const;
-
     /** @brief The status line of a lesson on the course map.
      *  @param[in] id the lesson
      *  @return the text
      */
     std::string status( const std::string &id ) const;
+    /** @brief The place of the story the player has reached (PLAN 5): 0 kitchen table to 3 tournament.
+     *  @return the place
+     */
+    int place() const;
 
     /** @brief Saves the progress. */
     void save() const;
-
     /** @brief Today's day number.
      *  @return days since 1970
      */
     static int today();
 
-    Ui                &m_ui;              ///< the shared parts
-    OptionsT           m_options;         ///< the command line
-    std::string        m_path;            ///< the progress file
-    trainer::ProgressT m_progress;        ///< the player's progress
-    trainer::Course    m_course;          ///< the course on it
-    ScreenE            m_screen = ScreenE::HOME; ///< the screen shown
-    SessionT           m_session;         ///< the session running
-    std::uint64_t      m_seed   = 1;      ///< the next task's seed
-    double             m_now    = 0.0;    ///< the time of this frame
-    trainer::SimLearner m_auto;           ///< autoplay: the simulated learner
-    double             m_autoAt = 0.0;    ///< autoplay: when to act next
-    bool               m_autoDone = false; ///< autoplay: nothing left to play
-    bool               m_quit   = false;  ///< close the app
+    Ui                 &m_ui;              ///< the shared parts
+    OptionsT            m_options;         ///< the command line
+    std::string         m_path;            ///< the progress file
+    trainer::ProgressT  m_progress;        ///< the player's progress
+    trainer::Course     m_course;          ///< the course on it
+    ScreenE             m_screen = ScreenE::HOME; ///< the screen shown
+    char                m_tab    = 'A';    ///< the course shown on the map
+    int                 m_introPage = 0;   ///< the page of the first start
+    SessionT            m_session;         ///< the session running
+    std::uint64_t       m_seed   = 1;      ///< the next task's seed
+    double              m_now    = 0.0;    ///< the time of this frame
+    float               m_scroll = 0.0f;   ///< the course map's scroll
+    std::string         m_logOwn;          ///< the evening log: the count being typed
+    std::string         m_logActual;       ///< the evening log: the result being typed
+    bool                m_logActualField = false; ///< the evening log: typing into the result
+    std::string         m_toast;           ///< a short message over the screen
+    double              m_toastUntil = 0.0; ///< until when
+    trainer::SimLearner m_auto;            ///< autoplay: the simulated learner
+    double              m_autoAt = 0.0;    ///< autoplay: when to act next
+    bool                m_autoDone = false; ///< autoplay: nothing left to play
+    bool                m_quit   = false;  ///< close the app
 };
 
 } // namespace app

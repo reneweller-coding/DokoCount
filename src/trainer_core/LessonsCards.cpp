@@ -151,7 +151,7 @@ void makeCardTrackTask( TaskT &task, const RungT &rung, doko::Rng &rng )
                      doko::strength( c, now.type() ) > doko::strength( pick, now.type() ) )
                     highest = false;
         QuestionT q    = yesNo( last, highest, "q.standing" );
-        q.m_promptArgs = { doko::code( pick ) };
+        q.m_promptArgs = { "card." + doko::code( pick ) };
         task.m_questions.push_back( q );
         break;
     }

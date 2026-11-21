@@ -54,7 +54,7 @@ enum class CallE : std::uint8_t
     NO90,  ///< "keine 90"
     NO60,  ///< "keine 60"
     NO30,  ///< "keine 30"
-    BLACK  ///< "schwarz"
+    NO_TRICK ///< "schwarz": the other party takes no trick
 };
 
 /** One trick: the cards in the order they were played. */

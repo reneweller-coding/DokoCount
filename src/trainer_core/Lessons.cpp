@@ -254,7 +254,7 @@ StepT trickStep( const doko::TrickT &trick )
     return s;
 }
 
-StepT handStep( const std::vector<Card> &cards )
+StepT handStep( const std::vector<doko::Card> &cards )
 {
     StepT s;
     s.m_kind  = StepKindE::HAND;
@@ -262,7 +262,8 @@ StepT handStep( const std::vector<Card> &cards )
     return s;
 }
 
-StepT situationStep( const std::string &text, const std::vector<std::string> &args, const std::vector<Card> &cards )
+StepT situationStep( const std::string &text, const std::vector<std::string> &args,
+                     const std::vector<doko::Card> &cards )
 {
     StepT s;
     s.m_kind  = StepKindE::SITUATION;

@@ -255,8 +255,8 @@ TEST_CASE( "7.1 who wins" )
     CHECK( judge( A{ 150, 90 }, A{ 6, 4 }, CallE::NO90, CallE::NONE ).m_winner == PartyE::KONTRA );
     CHECK( judge( A{ 151, 89 }, A{ 6, 4 }, CallE::NO90, CallE::NONE ).m_winner == PartyE::RE );
     // schwarz: one trick is enough for the other side.
-    CHECK( judge( A{ 240, 0 }, A{ 9, 1 }, CallE::BLACK, CallE::NONE ).m_winner == PartyE::KONTRA );
-    CHECK( judge( A{ 240, 0 }, A{ 10, 0 }, CallE::BLACK, CallE::NONE ).m_winner == PartyE::RE );
+    CHECK( judge( A{ 240, 0 }, A{ 9, 1 }, CallE::NO_TRICK, CallE::NONE ).m_winner == PartyE::KONTRA );
+    CHECK( judge( A{ 240, 0 }, A{ 10, 0 }, CallE::NO_TRICK, CallE::NONE ).m_winner == PartyE::RE );
     // 7.1.3: both miss their aim.
     CHECK_FALSE( judge( A{ 175, 65 }, A{ 7, 3 }, CallE::NO60, CallE::NO90 ).m_winner.has_value() );
 }
@@ -277,7 +277,7 @@ TEST_CASE( "7.2.2 game points" )
     // Both keine 90, Re 160: 1 + 1 + 2 + 2 + 1 + 1, and Re's 120 against Kontra's keine 90 (e) 1 = 9.
     CHECK( judge( A{ 160, 80 }, A{ 7, 3 }, CallE::NO90, CallE::NO90 ).m_value == 9 );
     // schwarz said and played: 1 + 4 levels + Re 2 + 4 absagen = 11.
-    CHECK( judge( A{ 240, 0 }, A{ 10, 0 }, CallE::BLACK, CallE::NONE ).m_value == 11 );
+    CHECK( judge( A{ 240, 0 }, A{ 10, 0 }, CallE::NO_TRICK, CallE::NONE ).m_value == 11 );
     // 7.1.3: no winner; Re kept Kontra under 90 (1) and made 120 against keine 90 (1).
     CHECK( judge( A{ 175, 65 }, A{ 7, 3 }, CallE::NO60, CallE::NO90 ).m_value == 2 );
 }

@@ -346,7 +346,7 @@ std::string callName( CallE level, PartyE party )
     case CallE::NO90: return "keine 90";
     case CallE::NO60: return "keine 60";
     case CallE::NO30: return "keine 30";
-    case CallE::BLACK: return "schwarz";
+    case CallE::NO_TRICK: return "schwarz";
     }
     return "?";
 }

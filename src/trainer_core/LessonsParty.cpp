@@ -30,7 +30,7 @@ void sureSigns( TaskT &task, const doko::Game &full, int tricks )
         const std::optional<PartyE> known = view.partyOf( p );
         const int                   truth = !known.has_value() ? 2 : *known == PartyE::RE ? 0 : 1;
         QuestionT q = choiceQuestion( last, { "party.sure_re", "party.sure_kontra", "party.open" }, truth, "q.sure", p );
-        q.m_promptArgs = { std::to_string( p ) };
+        q.m_promptArgs = { "seat." + std::to_string( p ) };
         q.m_explain    = "why.sure";
         task.m_questions.push_back( q );
     }
@@ -60,7 +60,7 @@ void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng )
                     step, { "bet.0", "bet.1", "bet.2", "bet.3", "bet.4" },
                     full.partyOf( p ) == PartyE::RE ? 4 : 0, "q.bet" );
                 q.m_grade      = GradeE::BET;
-                q.m_promptArgs = { std::to_string( p ) };
+                q.m_promptArgs = { "seat." + std::to_string( p ) };
                 task.m_questions.push_back( q );
             }
         }
@@ -91,7 +91,7 @@ void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng )
                 if ( giver == t.m_winner || giver == 0 || t.m_winner == 0 || doko::points( t.m_cards[ pos ] ) < 10 )
                     continue;
                 QuestionT q    = yesNo( step, full.partyOf( giver ) == full.partyOf( t.m_winner ), "q.smear" );
-                q.m_promptArgs = { std::to_string( giver ), std::to_string( t.m_winner ) };
+                q.m_promptArgs = { "seat." + std::to_string( giver ), "seat." + std::to_string( t.m_winner ) };
                 q.m_explain    = "why.smear";
                 task.m_questions.push_back( q );
                 return;
@@ -104,7 +104,7 @@ void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng )
             if ( trumpLead )
             {
                 QuestionT q    = yesNo( step, full.partyOf( leader ) == PartyE::RE, "q.trump_lead" );
-                q.m_promptArgs = { std::to_string( leader ) };
+                q.m_promptArgs = { "seat." + std::to_string( leader ) };
                 q.m_explain    = "why.trump_lead";
                 task.m_questions.push_back( q );
                 return;

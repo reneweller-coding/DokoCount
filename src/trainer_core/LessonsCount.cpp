@@ -25,13 +25,13 @@ int needed( PartyE party )
     return party == PartyE::RE ? 121 : 120;
 }
 
-/** @brief A text value for a party ("0" Re, "1" Kontra), read by the app as party.N.
+/** @brief A text value for a party: the key of its name.
  *  @param[in] party the party
- *  @return the key's number
+ *  @return "party.0" (Re) or "party.1" (Kontra)
  */
 std::string partyArg( PartyE party )
 {
-    return std::to_string( static_cast<int>( party ) );
+    return "party." + std::to_string( static_cast<int>( party ) );
 }
 
 /** @brief Stage 6: count some tricks for one party, then decide something with the count.
@@ -77,7 +77,7 @@ void makeDecision( TaskT &task, const RungT &rung, doko::Rng &rng )
         }
         if ( task.m_steps.empty() )
             task.m_steps.push_back( situationStep( "sit.solo_clean", {} ) );
-        task.m_steps.insert( task.m_steps.begin(), situationStep( "sit.solo", { std::to_string( game.declarer() ) } ) );
+        task.m_steps.insert( task.m_steps.begin(), situationStep( "sit.solo", { "seat." + std::to_string( game.declarer() ) } ) );
         QuestionT q   = numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, std::max( 0, 119 - given ),
                                         "q.solo_left" );
         q.m_explain   = "why.solo_left";
@@ -133,7 +133,7 @@ void makeDecision( TaskT &task, const RungT &rung, doko::Rng &rng )
         const int           lying = doko::points( next.m_cards[ 0 ] ) + doko::points( next.m_cards[ 1 ] ) +
                                     doko::points( next.m_cards[ 2 ] );
         const int total = sum + lying + doko::points( mine );
-        task.m_steps.push_back( situationStep( "sit.endgame", { std::to_string( lying ), doko::code( mine ) },
+        task.m_steps.push_back( situationStep( "sit.endgame", { std::to_string( lying ), "card." + doko::code( mine ) },
                                                { next.m_cards[ 0 ], next.m_cards[ 1 ], next.m_cards[ 2 ], mine } ) );
         QuestionT q     = yesNo( last + 1, total >= needed( counted ), "q.endgame" );
         q.m_promptArgs  = { partyArg( counted ), std::to_string( needed( counted ) ) };

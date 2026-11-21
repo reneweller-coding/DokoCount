@@ -1,8 +1,11 @@
 /** @file App.cpp
- *  @brief The screens of the trainer.
+ *  @brief The course map, the flow of a session, its result and the badges.
  *  @author DokoCount
  */
 #include "app/App.h"
+
+#include "trainer_core/Play.h"
+#include "trainer_core/Simulation.h"
 
 #include <algorithm>
 #include <ctime>
@@ -21,37 +24,7 @@ namespace app
 namespace
 {
 
-/** The lessons on the course map, in their order. */
-const std::vector<std::string> MapOrder = { "A0", "A1", "A2", "A3", "K1", "A4", "A5" };
-
-/** Lessons whose screens come in a later phase. */
-const std::vector<std::string> Later = { "A4", "A5" };
-
-constexpr float TableTop    = 110.0f; ///< the top of the table area
-constexpr float TableBottom = 700.0f; ///< its bottom
-constexpr float RightPause  = 0.7;    ///< seconds a right answer is shown before going on
-
-/** @brief Tasks per session of a lesson (about two to four minutes).
- *  @param[in] lesson the lesson
- *  @return the number of tasks
- */
-int sessionLength( const std::string &lesson )
-{
-    if ( lesson == "A0" )
-        return 1;
-    if ( lesson == "A3" || lesson == "A4" || lesson == "A5" )
-        return 6;
-    return 12;
-}
-
-/** @brief Whether a lesson's screens are not built yet.
- *  @param[in] id the lesson
- *  @return true for later lessons
- */
-bool later( const std::string &id )
-{
-    return std::find( Later.begin(), Later.end(), id ) != Later.end();
-}
+constexpr double RightPause = 0.7; ///< seconds a right answer is shown before going on
 
 /** @brief The progress file in the user's folder.
  *  @return its path
@@ -61,12 +34,23 @@ std::string defaultProfile()
 #if defined( __ANDROID__ )
     return std::string( GetAndroidApp()->activity->internalDataPath ) + "/progress.json";
 #else
-    const char *base = std::getenv( "APPDATA" );
-    std::string dir  = std::string( base ? base : "." ) + "/DokoCount";
+    const char     *base = std::getenv( "APPDATA" );
+    std::string     dir  = std::string( base ? base : "." ) + "/DokoCount";
     std::error_code ignored;
     std::filesystem::create_directories( dir, ignored );
     return dir + "/progress.json";
 #endif
+}
+
+/** @brief Whether a question asks for a count of tricks (these get "Nachzählen").
+ *  @param[in] q the question
+ *  @return true for running totals
+ */
+bool countQuestion( const trainer::QuestionT &q )
+{
+    return q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
+           q.m_prompt == "q.watch_now" || q.m_prompt == "q.opp_points" || q.m_prompt == "q.missing" ||
+           q.m_prompt == "q.threshold" || q.m_prompt == "q.solo_left";
 }
 
 } // namespace
@@ -76,27 +60,48 @@ App::App( Ui &ui, const OptionsT &options )
 {
     m_path = options.m_profile.empty() ? defaultProfile() : options.m_profile;
     std::ifstream in( m_path, std::ios::binary );
+    const bool    known = static_cast<bool>( in );
     if ( in )
     {
         std::stringstream text;
         text << in.rdbuf();
         trainer::loadProgress( text.str(), m_progress );
     }
-    m_ui.setSound( m_progress.m_choices.count( "sound" ) == 0 || m_progress.m_choices[ "sound" ] != "off" );
-    m_seed = static_cast<std::uint64_t>( std::time( nullptr ) );
+    auto choice = [this]( const char *key, int fallback )
+    {
+        const auto it = m_progress.m_choices.find( key );
+        return it == m_progress.m_choices.end() ? fallback : std::atoi( it->second.c_str() );
+    };
+    m_ui.setSound( choice( "sound", 1 ) != 0 );
+    m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
+    m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
+    m_screen = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
     if ( m_options.m_autoplay )
     {
         trainer::LearnerProfileT strong;
-        strong.m_value   = 0.9;
-        strong.m_pattern = 0.85;
-        strong.m_memory  = 0.9;
-        strong.m_deck    = 0.85;
+        strong.m_value   = 0.93;
+        strong.m_pattern = 0.9;
+        strong.m_memory  = 0.93;
+        strong.m_side    = 0.93;
+        strong.m_deck    = 0.9;
         strong.m_learn   = 0.05;
-        strong.m_speed   = 0.6;
+        strong.m_speed   = 0.5;
         m_auto           = trainer::SimLearner( strong, 11 );
         m_seed           = 1;
     }
-    if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
+    if ( m_options.m_screen == "kladde" )
+        m_screen = ScreenE::KLADDE;
+    else if ( m_options.m_screen == "log" )
+        m_screen = ScreenE::LOG;
+    else if ( m_options.m_screen == "settings" )
+        m_screen = ScreenE::SETTINGS;
+    else if ( m_options.m_screen == "intro" )
+        m_screen = ScreenE::INTRO;
+    if ( m_options.m_lesson == "probe" )
+        startProbe();
+    else if ( m_options.m_lesson == "daily" )
+        startDaily();
+    else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
 }
 
@@ -109,6 +114,14 @@ void App::save() const
 {
     std::ofstream out( m_path, std::ios::binary | std::ios::trunc );
     out << trainer::saveProgress( m_progress );
+}
+
+int App::place() const
+{
+    int mastered = 0;
+    for ( const auto &[ id, s ] : m_progress.m_lessons )
+        mastered += s.m_mastered && id != "A0" ? 1 : 0;
+    return mastered < 5 ? 0 : mastered < 13 ? 1 : mastered < 23 ? 2 : 3;
 }
 
 bool App::frame()
@@ -125,15 +138,23 @@ bool App::frame()
     }
 
     BeginDrawing();
-    ClearBackground( colours::FeltDark );
+    ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     BeginMode2D( m_ui.camera() );
-    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), static_cast<int>( CanvasH ), colours::Felt );
+    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), static_cast<int>( CanvasH ), m_ui.felt() );
     switch ( m_screen )
     {
+    case ScreenE::INTRO: intro(); break;
     case ScreenE::HOME: home(); break;
     case ScreenE::SETTINGS: settings(); break;
     case ScreenE::SESSION: session(); break;
     case ScreenE::RESULT: result(); break;
+    case ScreenE::KLADDE: kladde(); break;
+    case ScreenE::LOG: logScreen(); break;
+    }
+    if ( m_now < m_toastUntil )
+    {
+        DrawRectangleRounded( { 60.0f, 1180.0f, CanvasW - 120.0f, 70.0f }, 0.4f, 8, Fade( BLACK, 0.75f ) );
+        m_ui.draw( m_toast, CanvasW * 0.5f, 1198.0f, 32.0f, colours::Gold, AlignE::CENTRE );
     }
     EndMode2D();
     return !m_quit;
@@ -141,8 +162,6 @@ bool App::frame()
 
 std::string App::status( const std::string &id ) const
 {
-    if ( later( id ) )
-        return m_ui.text( "status.soon" );
     if ( !m_course.unlocked( id ) )
         return m_ui.text( "status.locked" );
     if ( m_course.mastered( id ) )
@@ -158,27 +177,77 @@ std::string App::status( const std::string &id ) const
 
 void App::home()
 {
-    m_ui.draw( m_ui.text( "app.title" ), CanvasW * 0.5f, 40.0f, 72.0f, colours::Gold, AlignE::CENTRE );
-    m_ui.draw( m_ui.text( "app.subtitle" ), CanvasW * 0.5f, 120.0f, 30.0f, colours::Soft, AlignE::CENTRE );
-    float y = 190.0f;
-    std::string next; // the lesson the autoplay takes
-    for ( const std::string &id : MapOrder )
+    const int series = trainer::streak( m_progress.m_days, today() );
+    m_ui.draw( m_ui.text( "app.title" ), 30.0f, 22.0f, 56.0f, colours::Gold );
+    m_ui.draw( m_ui.text( "place." + std::to_string( place() ) ), 30.0f, 86.0f, 28.0f, colours::Light );
+    m_ui.draw( m_ui.text( "home.series", { std::to_string( series ) } ), CanvasW - 30.0f, 34.0f, 26.0f, colours::Soft,
+               AlignE::RIGHT );
+    m_ui.draw( m_ui.text( "home.badges" ) + ": " + std::to_string( m_progress.m_badges.size() ), CanvasW - 30.0f, 70.0f,
+               26.0f, colours::Soft, AlignE::RIGHT );
+
+    // The courses as tabs.
+    const char tabs[] = { 'A', 'K', 'P', 'B', 'T' };
+    for ( int i = 0; i < 5; ++i )
     {
-        const bool open = m_course.unlocked( id ) && !later( id );
-        const Rectangle row = { 40.0f, y, CanvasW - 80.0f, 118.0f };
-        const bool done     = m_course.mastered( id );
-        DrawRectangleRounded( row, 0.18f, 8, open ? Fade( colours::Paper, done ? 0.75f : 0.95f ) : Fade( colours::Paper, 0.25f ) );
-        m_ui.draw( m_ui.text( "lesson." + id ), row.x + 24, row.y + 14, 42.0f, colours::Ink );
-        m_ui.draw( m_ui.text( "lesson." + id + ".about" ), row.x + 24, row.y + 66, 26.0f, Fade( colours::Ink, 0.75f ) );
-        m_ui.draw( status( id ), row.x + row.width - 20, row.y + 22, 26.0f, done ? Color{ 40, 120, 60, 255 } : colours::Ink,
-                   AlignE::RIGHT );
-        if ( open && m_ui.tapped( row ) )
-            startSession( id );
-        if ( open && !done && next.empty() )
-            next = id;
-        y += 132.0f;
+        const Rectangle box = { 20.0f + i * 138.0f, 130.0f, 130.0f, 64.0f };
+        const bool      on  = m_tab == tabs[ i ];
+        if ( m_ui.button( box, m_ui.text( std::string( "course." ) + tabs[ i ] ), 28.0f, true,
+                          on ? colours::Gold : Fade( colours::Paper, 0.8f ) ) )
+        {
+            m_tab    = tabs[ i ];
+            m_scroll = 0.0f;
+        }
     }
-    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.settings" ), 38.0f ) )
+
+    // The lessons of the course, scrollable.
+    std::vector<const trainer::LessonT *> list;
+    for ( const trainer::LessonT &l : trainer::lessons() )
+        if ( l.m_course == m_tab )
+            list.push_back( &l );
+    const float top = 214.0f, bottom = 1010.0f, rowH = 104.0f;
+    const float content = list.size() * rowH;
+    m_scroll            = std::clamp( m_scroll + GetMouseWheelMove() * 60.0f, std::min( 0.0f, bottom - top - content ), 0.0f );
+    if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( m_ui.pointer(), { 0, top, CanvasW, bottom - top } ) )
+        m_scroll = std::clamp( m_scroll + GetMouseDelta().y / std::max( 0.1f, m_ui.camera().zoom ),
+                               std::min( 0.0f, bottom - top - content ), 0.0f );
+    const bool dragging = std::abs( GetMouseDelta().y ) > 2.0f;
+    BeginScissorMode( static_cast<int>( m_ui.camera().offset.x ),
+                      static_cast<int>( m_ui.camera().offset.y + top * m_ui.camera().zoom ),
+                      static_cast<int>( CanvasW * m_ui.camera().zoom ),
+                      static_cast<int>( ( bottom - top ) * m_ui.camera().zoom ) );
+    std::string next; // the lesson the autoplay takes
+    float       y = top + m_scroll;
+    for ( const trainer::LessonT *l : list )
+    {
+        const std::string &id   = l->m_id;
+        const bool         open = m_course.unlocked( id );
+        const bool         done = m_course.mastered( id );
+        const Rectangle    row  = { 30.0f, y, CanvasW - 60.0f, rowH - 12.0f };
+        DrawRectangleRounded( row, 0.18f, 8, open ? Fade( colours::Paper, done ? 0.75f : 0.95f ) : Fade( colours::Paper, 0.25f ) );
+        m_ui.draw( m_ui.text( "lesson." + id ), row.x + 20, row.y + 10, 36.0f, colours::Ink );
+        m_ui.draw( m_ui.text( "lesson." + id + ".about" ), row.x + 20, row.y + 54, 24.0f, Fade( colours::Ink, 0.75f ) );
+        m_ui.draw( status( id ), row.x + row.width - 16, row.y + 16, 24.0f, done ? Color{ 40, 120, 60, 255 } : colours::Ink,
+                   AlignE::RIGHT );
+        if ( open && !dragging && row.y >= top - 1 && row.y + row.height <= bottom + 1 && m_ui.tapped( row ) )
+            startSession( id );
+        y += rowH;
+    }
+    EndScissorMode();
+    for ( const trainer::LessonT &l : trainer::lessons() )
+        if ( next.empty() && m_course.unlocked( l.m_id ) && !m_course.mastered( l.m_id ) )
+            next = l.m_id;
+
+    // The other screens.
+    const bool dailyDone = m_progress.m_dailyDone == today();
+    if ( m_ui.button( { 30.0f, 1030.0f, 320.0f, 76.0f }, m_ui.text( dailyDone ? "home.daily.done" : "home.daily" ), 30.0f ) )
+        startDaily();
+    if ( m_ui.button( { 370.0f, 1030.0f, 320.0f, 76.0f }, m_ui.text( "home.probe" ), 30.0f ) )
+        startProbe();
+    if ( m_ui.button( { 30.0f, 1122.0f, 210.0f, 76.0f }, m_ui.text( "home.kladde" ), 30.0f ) )
+        m_screen = ScreenE::KLADDE;
+    if ( m_ui.button( { 255.0f, 1122.0f, 210.0f, 76.0f }, m_ui.text( "home.log" ), 26.0f ) )
+        m_screen = ScreenE::LOG;
+    if ( m_ui.button( { 480.0f, 1122.0f, 210.0f, 76.0f }, m_ui.text( "ui.settings" ), 26.0f ) )
         m_screen = ScreenE::SETTINGS;
 
     if ( m_options.m_autoplay && m_now > m_autoAt )
@@ -186,89 +255,118 @@ void App::home()
         if ( next.empty() )
             m_autoDone = true;
         else
+        {
+            const trainer::LessonT *l = trainer::findLesson( next );
+            m_tab                     = l->m_course;
             startSession( next );
-        m_autoAt = m_now + 0.1;
+        }
+        m_autoAt = m_now + 0.05;
     }
-}
-
-void App::settings()
-{
-    m_ui.draw( m_ui.text( "ui.settings" ), CanvasW * 0.5f, 60.0f, 60.0f, colours::Gold, AlignE::CENTRE );
-    doko::RulesT &rules = m_progress.m_rules;
-    if ( m_ui.button( { 40.0f, 200.0f, CanvasW - 80.0f, 100.0f },
-                      m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ), 34.0f ) )
-    {
-        rules.m_nines = !rules.m_nines;
-        save();
-    }
-    if ( m_ui.button( { 40.0f, 330.0f, CanvasW - 80.0f, 100.0f },
-                      m_ui.text( m_ui.soundOn() ? "set.sound.on" : "set.sound.off" ), 34.0f ) )
-    {
-        m_ui.setSound( !m_ui.soundOn() );
-        m_progress.m_choices[ "sound" ] = m_ui.soundOn() ? "on" : "off";
-        save();
-    }
-    m_ui.drawWrapped( m_ui.text( "set.note" ), 60.0f, 470.0f, CanvasW - 120.0f, 30.0f, colours::Soft );
-    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
-        m_screen = ScreenE::HOME;
 }
 
 void App::startSession( const std::string &lesson )
 {
+    const trainer::LessonT *l = trainer::findLesson( lesson );
+    m_session                 = SessionT();
+    m_session.m_lesson        = lesson;
+    m_session.m_total         = l ? l->m_session : 1;
+    m_session.m_errorsBefore  = m_progress.m_errors;
+    m_screen                  = ScreenE::SESSION;
+    startTask();
+    if ( l && l->m_course == 'T' )
+        m_session.m_phase = PhaseE::INTRO; // the technique is explained first
+}
+
+void App::startProbe()
+{
     m_session          = SessionT();
-    m_session.m_lesson = lesson;
-    m_session.m_total  = sessionLength( lesson );
+    m_session.m_kind   = KindE::PROBE;
+    m_session.m_lesson = "probe";
+    m_session.m_queue  = trainer::makeProbe( m_progress.m_rules, m_seed++ );
+    m_session.m_total  = static_cast<int>( m_session.m_queue.size() );
+    m_screen           = ScreenE::SESSION;
+    startTask();
+}
+
+void App::startDaily()
+{
+    m_session          = SessionT();
+    m_session.m_kind   = KindE::DAILY;
+    m_session.m_lesson = "daily";
+    m_session.m_total  = 1;
     m_screen           = ScreenE::SESSION;
     startTask();
 }
 
 void App::startTask()
 {
-    SessionT &s   = m_session;
-    s.m_task      = m_course.next( s.m_lesson, m_seed++ );
-    s.m_step      = 0;
-    s.m_question  = 0;
+    SessionT &s = m_session;
+    if ( s.m_kind == KindE::PROBE )
+    {
+        s.m_task = s.m_queue.front();
+        s.m_queue.erase( s.m_queue.begin() );
+    }
+    else if ( s.m_kind == KindE::DAILY )
+        s.m_task = trainer::makeDailyGame( m_progress.m_rules, today() );
+    else
+        s.m_task = m_course.next( s.m_lesson, m_seed++ );
+    s.m_step     = 0;
+    s.m_question = 0;
     s.m_answers.clear();
     s.m_seconds.clear();
     s.m_entry.clear();
+    s.m_mask      = 0;
     s.m_pile      = 0;
+    s.m_revealed  = s.m_task.m_partiesShown;
     s.m_taskStart = m_now;
     s.m_shownAt   = m_now;
-    s.m_phase     = PhaseE::SHOW;
+    s.m_game.reset();
+    s.m_lastTrick.reset();
+    widgetStart();
+    if ( s.m_task.m_play )
+    {
+        s.m_game  = trainer::startPlay( s.m_task );
+        s.m_phase = PhaseE::PLAY;
+        s.m_botAt = m_now + 0.6;
+        return;
+    }
+    s.m_phase = PhaseE::SHOW;
     if ( m_options.m_autoplay )
     {
         double                       seconds = 0.0;
         std::vector<trainer::ErrorE> made;
         s.m_autoAnswers = m_auto.answer( s.m_task, seconds, made );
     }
-    if ( !sequenceStep() )
-        advance(); // a single card or trick: ask at once
+    const trainer::StepT &first = s.m_task.m_steps.front();
+    if ( first.m_kind == trainer::StepKindE::CARDS || first.m_kind == trainer::StepKindE::SITUATION )
+        advance(); // ask at once, or go on
 }
 
-bool App::sequenceStep() const
+bool App::turnableStep() const
 {
     const trainer::TaskT &t = m_session.m_task;
     if ( m_session.m_step >= static_cast<int>( t.m_steps.size() ) )
         return false;
-    const bool sums = t.m_type == trainer::TaskTypeE::RUNNING_SUM || t.m_type == trainer::TaskTypeE::SIDE_SUM ||
-                      t.m_type == trainer::TaskTypeE::WATCH_GAME || t.m_type == trainer::TaskTypeE::PLACEMENT;
-    return sums && t.m_steps[ m_session.m_step ].m_counted;
+    const trainer::StepT &step = t.m_steps[ m_session.m_step ];
+    if ( step.m_kind == trainer::StepKindE::TRICK )
+        return true;
+    // The placement's running part: tricks shown as cards but counted.
+    return t.m_type == trainer::TaskTypeE::PLACEMENT && step.m_counted;
 }
 
 void App::advance()
 {
     SessionT             &s = m_session;
     const trainer::TaskT &t = s.m_task;
-    // A question at this step?
     if ( s.m_question < static_cast<int>( t.m_questions.size() ) && t.m_questions[ s.m_question ].m_afterStep == s.m_step )
     {
         s.m_phase   = PhaseE::ASK;
         s.m_entry.clear();
+        s.m_mask    = 0;
         s.m_askedAt = m_now;
         s.m_shownAt = m_now;
         return;
     }
-    // Else the next step, or the end of the task.
     ++s.m_step;
     if ( s.m_step >= static_cast<int>( t.m_steps.size() ) )
     {
@@ -277,7 +375,10 @@ void App::advance()
     }
     s.m_phase   = PhaseE::SHOW;
     s.m_shownAt = m_now;
-    if ( !sequenceStep() )
+    const trainer::StepT &step = t.m_steps[ s.m_step ];
+    const bool            asks = s.m_question < static_cast<int>( t.m_questions.size() ) &&
+                      t.m_questions[ s.m_question ].m_afterStep == s.m_step;
+    if ( !turnableStep() && ( step.m_kind == trainer::StepKindE::CARDS || asks ) )
         advance();
 }
 
@@ -287,8 +388,13 @@ void App::answer( int value )
     const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
     s.m_answers.push_back( value );
     s.m_seconds.push_back( m_now - s.m_askedAt );
-    s.m_lastRight = value == q.m_answer;
+    s.m_lastRight = trainer::isRight( q, value );
     s.m_explain.clear();
+    if ( q.m_grade == trainer::GradeE::BET )
+    {
+        s.m_betScore += trainer::betScore( value, q.m_answer >= 3 );
+        ++s.m_bets;
+    }
     if ( !s.m_lastRight )
     {
         const trainer::ErrorE error = trainer::classify( s.m_task, s.m_question, value );
@@ -296,7 +402,26 @@ void App::answer( int value )
         m_ui.soundWrong();
     }
     else
+    {
         m_ui.soundRight();
+        // A Doppelkopf counted right: a trick of 40 or more inside a right running total.
+        if ( countQuestion( q ) && !s.m_task.m_play )
+            for ( int i = 0; i <= q.m_afterStep && i < static_cast<int>( s.m_task.m_steps.size() ); ++i )
+                if ( s.m_task.m_steps[ i ].m_counted && doko::points( s.m_task.m_steps[ i ].m_cards ) >= 40 )
+                    s.m_doppelkopf = true;
+    }
+    if ( !q.m_explain.empty() )
+    {
+        std::vector<std::string> args;
+        for ( const std::string &a : q.m_explainArgs )
+            args.push_back( argText( a ) );
+        s.m_explain += ( s.m_explain.empty() ? "" : " " ) + m_ui.text( q.m_explain, args );
+    }
+    if ( s.m_task.m_lesson.size() == 2 && s.m_task.m_lesson[ 0 ] == 'B' && s.m_task.m_lesson != "B1" )
+        s.m_explain += " " + m_ui.text( "ui.bots_note" );
+    if ( s.m_task.m_lesson == "B3" )
+        m_progress.m_calibration.push_back(
+            { value, q.m_explainArgs.empty() ? 0 : std::atoi( q.m_explainArgs[ 0 ].c_str() ) } );
     s.m_phase   = PhaseE::FEEDBACK;
     s.m_shownAt = m_now;
 }
@@ -305,10 +430,27 @@ void App::finishTask()
 {
     SessionT &s       = m_session;
     double    seconds = m_now - s.m_taskStart;
-    bool      right   = true;
-    for ( size_t i = 0; i < s.m_answers.size(); ++i )
-        right = right && s.m_answers[ i ] == s.m_task.m_questions[ i ].m_answer;
-    if ( s.m_task.m_type == trainer::TaskTypeE::PLACEMENT )
+    if ( s.m_game && s.m_game->isOver() )
+        trainer::tricksAsSteps( s.m_task, *s.m_game );
+    int right = 0;
+    for ( size_t i = 0; i < s.m_answers.size() && i < s.m_task.m_questions.size(); ++i )
+        right += trainer::isRight( s.m_task.m_questions[ i ], s.m_answers[ i ] ) ? 1 : 0;
+    bool correct = !s.m_task.m_questions.empty() &&
+                   right >= s.m_task.m_passShare * static_cast<double>( s.m_task.m_questions.size() ) - 1e-9;
+
+    if ( s.m_kind == KindE::PROBE )
+    {
+        // The probe counts the last question: the other party's points.
+        correct = !s.m_answers.empty() && trainer::isRight( s.m_task.m_questions.back(), s.m_answers.back() );
+    }
+    else if ( s.m_kind == KindE::DAILY )
+    {
+        s.m_dailyAnswers           = s.m_answers;
+        m_progress.m_dailyDone     = today();
+        if ( correct )
+            award( "tag" );
+    }
+    else if ( s.m_task.m_type == trainer::TaskTypeE::PLACEMENT )
     {
         const int skipped = m_course.place( s.m_task, s.m_answers, s.m_seconds );
         s.m_messages.push_back( m_ui.text( "msg.placed", { std::to_string( skipped ) } ) );
@@ -316,231 +458,240 @@ void App::finishTask()
     else
     {
         const trainer::FeedbackT f = m_course.submit( s.m_task, s.m_answers, seconds, today() );
+        correct                    = f.m_correct;
         if ( f.m_testStarted )
             s.m_messages.push_back( m_ui.text( "msg.test" ) );
         if ( f.m_passed )
+        {
             s.m_messages.push_back( m_ui.text( "msg.passed" ) );
+            s.m_passed = true;
+            if ( correct )
+                award( "karlchen" );
+        }
         if ( f.m_failed )
             s.m_messages.push_back( m_ui.text( "msg.failed" ) );
         if ( f.m_harder )
             s.m_messages.push_back( m_ui.text( "msg.harder" ) );
     }
-    save();
+    if ( m_progress.m_days.empty() || m_progress.m_days.back() != today() )
+        m_progress.m_days.push_back( today() );
     ++s.m_done;
-    s.m_right += right ? 1 : 0;
-    // A passed test ends the session; so does its end.
-    const bool passed = std::find( s.m_messages.begin(), s.m_messages.end(), m_ui.text( "msg.passed" ) ) != s.m_messages.end();
-    if ( s.m_done >= s.m_total || passed )
+    s.m_right += correct ? 1 : 0;
+    if ( s.m_done >= s.m_total || s.m_passed )
+    {
+        if ( s.m_kind == KindE::PROBE )
+        {
+            m_progress.m_probes.push_back( { today(), s.m_right, s.m_done } );
+            s.m_messages.push_back( m_ui.text( "probe.result", { std::to_string( s.m_right ), std::to_string( s.m_done ) } ) );
+            if ( s.m_right == s.m_done )
+                award( "probe" );
+        }
+        checkBadges( trainer::sessionPoints( s.m_right, s.m_done ) );
         m_screen = ScreenE::RESULT;
+        m_autoAt = m_now + 0.05;
+    }
     else
         startTask();
+    save();
 }
 
-std::vector<Rectangle> App::cardBoxes( int count ) const
+void App::award( const std::string &key )
 {
-    std::vector<Rectangle> boxes;
-    if ( count <= 0 )
-        return boxes;
-    const float w     = count == 1 ? 250.0f : count == 2 ? 230.0f : 156.0f;
-    const float h     = w * CardRatio;
-    const float gap   = count <= 2 ? 40.0f : 12.0f;
-    const float total = count * w + ( count - 1 ) * gap;
-    const float y     = TableTop + ( TableBottom - TableTop - h ) * 0.45f;
-    for ( int i = 0; i < count; ++i )
-        boxes.push_back( { ( CanvasW - total ) * 0.5f + i * ( w + gap ), y, w, h } );
-    return boxes;
-}
-
-std::string App::answerText( const trainer::QuestionT &q, int value ) const
-{
-    if ( q.m_kind == trainer::AnswerE::NUMBER || value < 0 || value >= static_cast<int>( q.m_choices.size() ) )
-        return std::to_string( value );
-    const std::string &choice = q.m_choices[ value ];
-    if ( const std::optional<doko::Card> card = doko::parseCard( choice ) )
-    {
-        static const char *suits[] = { "Kreuz", "Pik", "Herz", "Karo" };
-        static const char *ranks[] = { "Neun", "Bube", "Dame", "König", "Zehn", "Ass" };
-        return std::string( suits[ static_cast<int>( card->m_suit ) ] ) + "-" + ranks[ static_cast<int>( card->m_rank ) ];
-    }
-    return m_ui.text( choice );
-}
-
-bool App::drawTable( bool tapToTurn )
-{
-    const SessionT       &s = m_session;
-    const trainer::TaskT &t = s.m_task;
-    if ( s.m_step >= static_cast<int>( t.m_steps.size() ) )
-        return false;
-    const trainer::StepT &step  = t.m_steps[ s.m_step ];
-    const auto            boxes = cardBoxes( static_cast<int>( step.m_cards.size() ) );
-    for ( size_t i = 0; i < step.m_cards.size(); ++i )
-        m_ui.drawCard( step.m_cards[ i ], boxes[ i ] );
-    if ( step.m_cards.empty() )
-    {
-        // A deck question: a small fanned pack.
-        for ( int i = 0; i < 5; ++i )
-            m_ui.drawBack( { 250.0f + i * 22.0f, 230.0f + i * 6.0f, 170.0f, 170.0f * CardRatio } );
-    }
-
-    // The pile of turned tricks (running totals).
-    if ( s.m_pile > 0 )
-    {
-        for ( int i = 0; i < std::min( s.m_pile, 6 ); ++i )
-            m_ui.drawBack( { 560.0f + i * 3.0f, 520.0f - i * 4.0f, 110.0f, 110.0f * CardRatio } );
-        m_ui.draw( m_ui.text( "ui.pile", { std::to_string( s.m_pile ) } ), CanvasW - 30.0f, TableBottom - 20.0f, 24.0f,
-                   colours::Soft, AlignE::RIGHT );
-    }
-
-    // Aids.
-    if ( t.m_showTable && t.m_lesson == "A1" )
-        m_ui.draw( m_ui.text( "ui.table" ), CanvasW * 0.5f, TableBottom - 30.0f, 30.0f, colours::Gold, AlignE::CENTRE );
-    if ( t.m_showTable && t.m_lesson == "K1" )
-    {
-        m_ui.draw( m_ui.text( "ui.trumps" ), 30.0f, TableBottom - 130.0f, 24.0f, colours::Soft );
-        const std::vector<doko::Card> order = doko::trumpOrder( doko::GameTypeE::NORMAL, t.m_rules );
-        const float                   w     = std::min( 60.0f, ( CanvasW - 60.0f ) / order.size() - 4.0f );
-        for ( size_t i = 0; i < order.size(); ++i )
-            m_ui.drawCorner( order[ i ], { 30.0f + i * ( w + 4.0f ), TableBottom - 96.0f, w, w * 1.6f } );
-    }
-
-    if ( tapToTurn && !boxes.empty() )
-    {
-        Rectangle all = boxes.front();
-        all.width     = boxes.back().x + boxes.back().width - all.x;
-        m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom + 30.0f, 34.0f, colours::Light, AlignE::CENTRE );
-        return m_ui.tapped( all );
-    }
-    return false;
-}
-
-void App::drawInput()
-{
-    SessionT                 &s = m_session;
-    const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
-    const trainer::StepT     &step = s.m_task.m_steps[ s.m_step ];
-    std::string               prompt = m_ui.text( q.m_prompt, { m_ui.text( "party." + std::to_string( q.m_param ) ) } );
-    if ( q.m_prompt == "q.group_count" )
-        prompt = m_ui.text( "q.group_count." + std::to_string( q.m_param ) );
-    m_ui.drawWrapped( prompt, CanvasW * 0.5f, 720.0f, CanvasW - 60.0f, 40.0f, colours::Light, AlignE::CENTRE );
-
-    if ( q.m_kind == trainer::AnswerE::CHOICE )
-    {
-        const bool cards = !q.m_choices.empty() && doko::parseCard( q.m_choices[ 0 ] ).has_value();
-        if ( cards )
-        {
-            const auto boxes = cardBoxes( static_cast<int>( step.m_cards.size() ) );
-            for ( size_t i = 0; i < boxes.size(); ++i )
-                if ( m_ui.tapped( boxes[ i ] ) )
-                {
-                    answer( static_cast<int>( i ) );
-                    return;
-                }
-            m_ui.draw( "Karte antippen", CanvasW * 0.5f, 830.0f, 30.0f, colours::Soft, AlignE::CENTRE );
-            return;
-        }
-        for ( size_t i = 0; i < q.m_choices.size(); ++i )
-            if ( m_ui.button( { 60.0f, 830.0f + i * 100.0f, CanvasW - 120.0f, 84.0f }, m_ui.text( q.m_choices[ i ] ), 38.0f ) )
-            {
-                answer( static_cast<int>( i ) );
-                return;
-            }
+    if ( std::find( m_progress.m_badges.begin(), m_progress.m_badges.end(), key ) != m_progress.m_badges.end() )
         return;
-    }
+    m_progress.m_badges.push_back( key );
+    const std::string name = m_ui.text( "badge." + key );
+    m_session.m_messages.push_back( m_ui.text( "msg.badge", { name } ) );
+    m_toast      = m_ui.text( "msg.badge", { name } );
+    m_toastUntil = m_now + 3.0;
+}
 
-    // The number pad, and the keyboard on Windows.
-    DrawRectangleRounded( { 200.0f, 815.0f, 320.0f, 88.0f }, 0.2f, 8, colours::Paper );
-    m_ui.draw( s.m_entry.empty() ? "_" : s.m_entry, CanvasW * 0.5f, 826.0f, 64.0f, colours::Ink, AlignE::CENTRE );
-    const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK" };
-    for ( int i = 0; i < 12; ++i )
+void App::checkBadges( int points )
+{
+    const SessionT &s = m_session;
+    if ( points == 240 && s.m_done >= 6 )
+        award( "schwarz" );
+    if ( s.m_doppelkopf )
+        award( "doppelkopf" );
+    if ( trainer::streak( m_progress.m_days, today() ) >= 7 )
+        award( "serie7" );
+    // A kind of mistake made at least three times before, not once in a session of six tasks or more.
+    if ( s.m_done >= 6 )
+        for ( const auto &[ kind, before ] : s.m_errorsBefore )
+            if ( before >= 3 && m_progress.m_errors[ kind ] == before )
+            {
+                award( "fuchs" );
+                break;
+            }
+    const std::pair<char, const char *> courses[] = { { 'A', "augen" }, { 'K', "karten" }, { 'P', "partner" },
+                                                      { 'B', "blatt" } };
+    for ( const auto &[ course, badge ] : courses )
     {
-        const Rectangle box = { 40.0f + ( i % 3 ) * 220.0f, 925.0f + ( i / 3 ) * 86.0f, 200.0f, 74.0f };
-        const bool      ok  = i == 11;
-        if ( m_ui.button( box, keys[ i ], 44.0f, !ok || !s.m_entry.empty(), ok ? colours::Gold : colours::Paper ) )
-        {
-            if ( ok )
-            {
-                answer( std::stoi( s.m_entry ) );
-                return;
-            }
-            if ( i == 9 )
-            {
-                if ( !s.m_entry.empty() )
-                    s.m_entry.pop_back();
-            }
-            else if ( s.m_entry.size() < 3 )
-                s.m_entry += keys[ i ];
-        }
+        bool all = true;
+        for ( const trainer::LessonT &l : trainer::lessons() )
+            if ( l.m_course == course && l.m_id != "A0" )
+                all = all && m_course.mastered( l.m_id );
+        if ( all )
+            award( badge );
     }
-    for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
-        if ( c >= '0' && c <= '9' && s.m_entry.size() < 3 )
-            s.m_entry += static_cast<char>( c );
-    if ( IsKeyPressed( KEY_BACKSPACE ) && !s.m_entry.empty() )
-        s.m_entry.pop_back();
-    if ( ( IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) ) && !s.m_entry.empty() )
-        answer( std::stoi( s.m_entry ) );
 }
 
 void App::session()
 {
     SessionT &s = m_session;
     // The top bar.
-    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), 96, colours::FeltDark );
+    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), 96, ColorBrightness( m_ui.felt(), -0.25f ) );
     if ( m_ui.button( { 16.0f, 16.0f, 64.0f, 64.0f }, "<", 40.0f ) )
     {
         m_screen = ScreenE::HOME;
         return;
     }
-    m_ui.draw( m_ui.text( "lesson." + s.m_lesson ), 100.0f, 14.0f, 38.0f, colours::Light );
+    const std::string title = s.m_kind == KindE::PROBE   ? m_ui.text( "probe.title" )
+                              : s.m_kind == KindE::DAILY ? m_ui.text( "daily.title" )
+                                                         : m_ui.text( "lesson." + s.m_lesson );
+    m_ui.draw( title, 100.0f, 14.0f, 36.0f, colours::Light );
     m_ui.draw( m_ui.text( "ui.task", { std::to_string( s.m_done + 1 ), std::to_string( s.m_total ) } ), 100.0f, 56.0f,
                26.0f, colours::Soft );
     if ( s.m_task.m_test )
         m_ui.draw( m_ui.text( "status.testing" ), CanvasW - 24.0f, 30.0f, 30.0f, colours::Gold, AlignE::RIGHT );
 
-    const bool turnable = s.m_phase == PhaseE::SHOW && sequenceStep();
-    const bool turned   = drawTable( turnable );
-    const bool autoNow  = m_options.m_autoplay && m_now > m_autoAt;
-    if ( turnable && ( turned || autoNow ) )
+    const bool autoNow = m_options.m_autoplay && m_now > m_autoAt;
+    if ( s.m_phase == PhaseE::INTRO )
     {
-        m_ui.soundCard();
-        ++s.m_pile;
-        m_autoAt = m_now + 0.05;
-        advance();
+        std::vector<std::string> args;
+        if ( s.m_lesson == "T4" )
+        {
+            const int mean = doko::DeckPoints / s.m_task.m_rules.trickCount();
+            args           = { std::to_string( mean ), std::to_string( mean + 5 ), "5" };
+        }
+        m_ui.drawWrapped( m_ui.text( "tech." + s.m_lesson + ".intro", args ), 50.0f, 160.0f, CanvasW - 100.0f, 34.0f,
+                          colours::Light );
+        if ( m_ui.button( { 160.0f, 1100.0f, 400.0f, 100.0f }, m_ui.text( "ui.start" ), 42.0f ) || autoNow )
+        {
+            m_autoAt    = m_now + 0.05;
+            s.m_phase   = s.m_task.m_play ? PhaseE::PLAY : PhaseE::SHOW;
+            s.m_shownAt = m_now;
+            if ( !s.m_task.m_play && !turnableStep() &&
+                 s.m_task.m_steps[ s.m_step ].m_kind != trainer::StepKindE::HAND )
+                advance();
+        }
+        return;
+    }
+    if ( s.m_phase == PhaseE::RECOUNT )
+    {
+        drawRecount();
+        return;
+    }
+    if ( s.m_phase == PhaseE::PLAY || ( s.m_game && s.m_phase != PhaseE::SHOW ) )
+    {
+        playFrame();
+        return;
+    }
+
+    const int tapped = drawTable();
+    drawWidget();
+    if ( s.m_phase == PhaseE::SHOW )
+    {
+        const trainer::StepT &step = s.m_task.m_steps[ s.m_step ];
+        const bool            turn = turnableStep();
+        const bool timed = turn && s.m_task.m_tempoMs > 0 && ( m_now - s.m_shownAt ) * 1000.0 >= s.m_task.m_tempoMs;
+        if ( turn && ( tapped == doko::PlayerCount || timed || autoNow ) )
+        {
+            m_ui.soundCard();
+            if ( step.m_counted || s.m_task.m_type == trainer::TaskTypeE::RUNNING_SUM )
+                ++s.m_pile;
+            if ( step.m_reveal )
+                s.m_revealed = true;
+            widgetTrick( step );
+            m_autoAt = m_now + 0.03;
+            advance();
+            return;
+        }
+        if ( !turn )
+        {
+            // The own hand or a situation without a question: look, then go on.
+            if ( m_ui.button( { 160.0f, 1110.0f, 400.0f, 96.0f }, m_ui.text( "ui.continue" ), 42.0f ) || autoNow )
+            {
+                m_autoAt = m_now + 0.03;
+                advance();
+            }
+        }
         return;
     }
     if ( s.m_phase == PhaseE::ASK )
     {
         if ( autoNow )
         {
-            m_autoAt = m_now + 0.05;
-            answer( s.m_autoAnswers[ s.m_question ] );
+            m_autoAt = m_now + 0.03;
+            answer( s.m_question < static_cast<int>( s.m_autoAnswers.size() ) ? s.m_autoAnswers[ s.m_question ]
+                                                                               : s.m_task.m_questions[ s.m_question ].m_answer );
             return;
         }
         drawInput();
         return;
     }
-    if ( s.m_phase == PhaseE::FEEDBACK )
+
+    // Feedback.
+    const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
+    auto                      next = [&]()
     {
-        const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
-        if ( s.m_lastRight )
-        {
-            m_ui.draw( m_ui.text( "ui.right" ), CanvasW * 0.5f, 760.0f, 64.0f, colours::Good, AlignE::CENTRE );
-            if ( m_now - s.m_shownAt > ( m_options.m_autoplay ? 0.05 : RightPause ) || m_ui.released() )
-            {
-                ++s.m_question;
-                advance();
-            }
-            return;
-        }
-        m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 740.0f, 50.0f, colours::Bad,
+        m_autoAt = m_now + 0.03;
+        ++s.m_question;
+        advance();
+    };
+    const bool explained = !s.m_explain.empty();
+    if ( s.m_lastRight )
+    {
+        m_ui.draw( m_ui.text( q.m_grade == trainer::GradeE::EXACT ? "ui.right" : "ui.near" ), CanvasW * 0.5f, 730.0f,
+                   56.0f, colours::Good, AlignE::CENTRE );
+        if ( q.m_grade != trainer::GradeE::EXACT && q.m_kind == trainer::AnswerE::NUMBER )
+            m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 800.0f, 34.0f,
+                       colours::Light, AlignE::CENTRE );
+    }
+    else
+        m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 730.0f, 44.0f, colours::Bad,
                    AlignE::CENTRE );
-        m_ui.drawWrapped( s.m_explain, CanvasW * 0.5f, 820.0f, CanvasW - 80.0f, 34.0f, colours::Light, AlignE::CENTRE );
-        if ( m_ui.button( { 160.0f, 1100.0f, 400.0f, 100.0f }, m_ui.text( "ui.continue" ), 42.0f ) || autoNow )
+    if ( explained )
+        m_ui.drawWrapped( s.m_explain, CanvasW * 0.5f, 850.0f, CanvasW - 80.0f, 30.0f, colours::Light, AlignE::CENTRE );
+    // The probe on 240 (stage 9, Kassensturz): both counts side by side.
+    if ( q.m_prompt == "q.watch" && s.m_question > 0 && s.m_task.m_questions[ s.m_question - 1 ].m_prompt == "q.watch" &&
+         s.m_task.m_aids > 0 && s.m_answers.size() >= 2 )
+    {
+        const int a = s.m_answers[ s.m_answers.size() - 2 ], b = s.m_answers.back();
+        m_ui.draw( m_ui.text( "ui.probe.sum", { std::to_string( a ), std::to_string( b ), std::to_string( a + b ) } ),
+                   CanvasW * 0.5f, 960.0f, 40.0f, a + b == doko::DeckPoints ? colours::Good : colours::Bad, AlignE::CENTRE );
+    }
+    if ( s.m_task.m_type == trainer::TaskTypeE::HAND_JUDGE && !s.m_task.m_histogram.empty() )
+    {
+        // The rollout's outcomes as bars, growing.
+        int most = 1;
+        for ( const int n : s.m_task.m_histogram )
+            most = std::max( most, n );
+        const float grow = static_cast<float>( std::min( 1.0, ( m_now - s.m_shownAt ) / 1.2 ) );
+        m_ui.draw( m_ui.text( "ui.histogram" ), 40.0f, 960.0f, 24.0f, colours::Soft );
+        const float w = ( CanvasW - 80.0f ) / s.m_task.m_histogram.size();
+        for ( size_t i = 0; i < s.m_task.m_histogram.size(); ++i )
         {
-            m_autoAt = m_now + 0.05;
-            ++s.m_question;
-            advance();
+            const float h = 90.0f * grow * s.m_task.m_histogram[ i ] / most;
+            DrawRectangleRec( { 40.0f + i * w + 2, 1090.0f - h, w - 4, h }, colours::Gold );
+            m_ui.draw( std::to_string( i ), 40.0f + i * w + w * 0.5f, 1094.0f, 20.0f, colours::Soft, AlignE::CENTRE );
         }
     }
+    const bool canRecount = !s.m_lastRight && countQuestion( q ) && !s.m_task.m_steps.empty() && !s.m_task.m_play;
+    if ( canRecount && m_ui.button( { 60.0f, 1130.0f, 280.0f, 90.0f }, m_ui.text( "ui.recount" ), 36.0f ) )
+    {
+        s.m_phase = PhaseE::RECOUNT;
+        return;
+    }
+    if ( s.m_lastRight && !explained && m_now - s.m_shownAt > ( m_options.m_autoplay ? 0.03 : RightPause ) )
+    {
+        next();
+        return;
+    }
+    if ( m_ui.button( { canRecount ? 380.0f : 160.0f, 1130.0f, canRecount ? 280.0f : 400.0f, 90.0f }, m_ui.text( "ui.continue" ),
+                      40.0f ) ||
+         autoNow )
+        next();
 }
 
 void App::result()
@@ -548,26 +699,58 @@ void App::result()
     const SessionT &s      = m_session;
     const int       points = trainer::sessionPoints( s.m_right, s.m_done );
     const int       level  = trainer::winLevel( points );
-    m_ui.draw( m_ui.text( "lesson." + s.m_lesson ), CanvasW * 0.5f, 80.0f, 48.0f, colours::Soft, AlignE::CENTRE );
-    if ( s.m_lesson != "A0" )
+    const std::string title = s.m_kind == KindE::PROBE   ? m_ui.text( "probe.title" )
+                              : s.m_kind == KindE::DAILY ? m_ui.text( "daily.title" )
+                                                         : m_ui.text( "lesson." + s.m_lesson );
+    m_ui.draw( title, CanvasW * 0.5f, 70.0f, 46.0f, colours::Soft, AlignE::CENTRE );
+    float y = 180.0f;
+    if ( s.m_kind == KindE::DAILY && s.m_dailyAnswers.size() >= 2 )
     {
-        m_ui.draw( m_ui.text( "result.points", { std::to_string( points ) } ), CanvasW * 0.5f, 220.0f, 58.0f,
-                   colours::Light, AlignE::CENTRE );
-        m_ui.draw( m_ui.text( "win." + std::to_string( level ) ), CanvasW * 0.5f, 310.0f, 64.0f,
-                   level > 0 ? colours::Gold : colours::Bad, AlignE::CENTRE );
+        char date[ 32 ];
+        const std::time_t now = std::time( nullptr );
+        std::strftime( date, sizeof( date ), "%d.%m.%Y", std::localtime( &now ) );
+        const auto &qs  = s.m_task.m_questions;
+        auto        tag = [&]( int i ) { return std::to_string( s.m_dailyAnswers[ i ] ) + ( trainer::isRight( qs[ i ], s.m_dailyAnswers[ i ] ) ? " (richtig)" : " (daneben)" ); };
+        const std::string share = m_ui.text( "daily.share", { date, tag( 0 ), tag( 1 ) } );
+        y += m_ui.drawWrapped( share, CanvasW * 0.5f, y, CanvasW - 80.0f, 34.0f, colours::Light, AlignE::CENTRE ) + 20.0f;
+        if ( m_ui.button( { 160.0f, y, 400.0f, 80.0f }, m_ui.text( "ui.ok" ), 34.0f ) )
+        {
+#if !defined( __ANDROID__ )
+            SetClipboardText( share.c_str() );
+#endif
+            m_toast      = m_ui.text( "ui.share" ) + " " + share;
+            m_toastUntil = m_now + 3.0;
+        }
+        y += 120.0f;
     }
-    float y = 460.0f;
+    else if ( s.m_lesson != "A0" && s.m_kind == KindE::LESSON )
+    {
+        m_ui.draw( m_ui.text( "result.points", { std::to_string( points ) } ), CanvasW * 0.5f, y, 54.0f, colours::Light,
+                   AlignE::CENTRE );
+        m_ui.draw( m_ui.text( "win." + std::to_string( level ) ), CanvasW * 0.5f, y + 80.0f, 60.0f,
+                   level > 0 ? colours::Gold : colours::Bad, AlignE::CENTRE );
+        y += 180.0f;
+        y += m_ui.drawWrapped( m_ui.text( "say." + std::to_string( place() ) + "." + std::to_string( level ) ),
+                               CanvasW * 0.5f, y, CanvasW - 80.0f, 30.0f, colours::Soft, AlignE::CENTRE ) +
+             30.0f;
+        if ( s.m_bets > 0 )
+        {
+            m_ui.draw( m_ui.text( "ui.score", { std::to_string( static_cast<int>( 100.0 * s.m_betScore / s.m_bets ) ) } ),
+                       CanvasW * 0.5f, y, 34.0f, colours::Light, AlignE::CENTRE );
+            y += 60.0f;
+        }
+    }
     for ( const std::string &m : s.m_messages )
-        y += m_ui.drawWrapped( m, CanvasW * 0.5f, y, CanvasW - 80.0f, 36.0f, colours::Light, AlignE::CENTRE ) + 16.0f;
+        y += m_ui.drawWrapped( m, CanvasW * 0.5f, y, CanvasW - 80.0f, 34.0f, colours::Light, AlignE::CENTRE ) + 14.0f;
 
-    const bool more = s.m_lesson != "A0" && !m_course.mastered( s.m_lesson );
+    const bool more = s.m_kind == KindE::LESSON && s.m_lesson != "A0" && !m_course.mastered( s.m_lesson );
     if ( more && m_ui.button( { 60.0f, 1010.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "ui.continue" ), 40.0f ) )
         startSession( s.m_lesson );
     if ( m_ui.button( { 60.0f, 1130.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "ui.back" ), 40.0f ) ||
          ( m_options.m_autoplay && m_now > m_autoAt ) )
     {
         m_screen = ScreenE::HOME;
-        m_autoAt = m_now + 0.1;
+        m_autoAt = m_now + 0.05;
     }
 }
 

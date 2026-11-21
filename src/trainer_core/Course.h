@@ -13,6 +13,7 @@
 #include "trainer_core/Errors.h"
 #include "trainer_core/Lessons.h"
 
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -47,6 +48,22 @@ struct ReviewItemT
     int m_due = 0; ///< the day it is due
 };
 
+/** One result of the probe (PLAN 6, Zählprobe). */
+struct ProbeT
+{
+    int m_day   = 0; ///< the day
+    int m_right = 0; ///< games counted exactly
+    int m_total = 0; ///< games in the probe
+};
+
+/** One game of a real evening (PLAN 6, Abendprotokoll). */
+struct LogEntryT
+{
+    int m_day    = 0; ///< the day
+    int m_own    = 0; ///< what the player counted
+    int m_actual = 0; ///< what the tricks held
+};
+
 /** Everything that is saved. */
 struct ProgressT
 {
@@ -56,7 +73,19 @@ struct ProgressT
     std::map<std::string, int>          m_errors;     ///< how often each kind of mistake happened
     std::map<std::string, std::string>  m_choices;    ///< chosen memory techniques and other choices
     std::vector<int>                    m_days;       ///< the days on which the player practised
+    std::vector<ProbeT>                 m_probes;     ///< the probes taken
+    std::vector<LogEntryT>              m_log;        ///< the games of real evenings
+    std::vector<std::string>            m_badges;     ///< the badges earned, in order
+    std::vector<std::array<int, 2>>     m_calibration; ///< B3: the chance chosen (0 to 4) and the rollout's win %
+    int                                 m_dailyDone   = -1; ///< the last day the game of the day was played
 };
+
+/** @brief The days in a row the player has practised, with up to two free days in each week (PLAN 5, Serie).
+ *  @param[in] days the days practised, ascending
+ *  @param[in] today today's day number
+ *  @return the length of the series in practice days (0 when it is broken)
+ */
+int streak( const std::vector<int> &days, int today );
 
 /** What a submitted task did. */
 struct FeedbackT

@@ -277,6 +277,13 @@ std::string saveProgress( const ProgressT &progress )
     j[ "errors" ]  = progress.m_errors;
     j[ "choices" ] = progress.m_choices;
     j[ "days" ]    = progress.m_days;
+    for ( const ProbeT &p : progress.m_probes )
+        j[ "probes" ].push_back( { p.m_day, p.m_right, p.m_total } );
+    for ( const LogEntryT &e : progress.m_log )
+        j[ "log" ].push_back( { e.m_day, e.m_own, e.m_actual } );
+    j[ "badges" ]      = progress.m_badges;
+    j[ "calibration" ] = progress.m_calibration;
+    j[ "dailyDone" ]   = progress.m_dailyDone;
     return j.dump( 1 );
 }
 
@@ -316,6 +323,15 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         progress.m_errors  = j.value( "errors", std::map<std::string, int>() );
         progress.m_choices = j.value( "choices", std::map<std::string, std::string>() );
         progress.m_days    = j.value( "days", std::vector<int>() );
+        if ( j.contains( "probes" ) )
+            for ( const auto &v : j[ "probes" ] )
+                progress.m_probes.push_back( { v.at( 0 ).get<int>(), v.at( 1 ).get<int>(), v.at( 2 ).get<int>() } );
+        if ( j.contains( "log" ) )
+            for ( const auto &v : j[ "log" ] )
+                progress.m_log.push_back( { v.at( 0 ).get<int>(), v.at( 1 ).get<int>(), v.at( 2 ).get<int>() } );
+        progress.m_badges      = j.value( "badges", std::vector<std::string>() );
+        progress.m_calibration = j.value( "calibration", std::vector<std::array<int, 2>>() );
+        progress.m_dailyDone   = j.value( "dailyDone", -1 );
     }
     catch ( const nlohmann::json::exception & )
     {
@@ -324,6 +340,37 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         return false;
     }
     return true;
+}
+
+} // namespace trainer
+
+namespace trainer
+{
+
+int streak( const std::vector<int> &days, int today )
+{
+    if ( days.empty() )
+        return 0;
+    // Walk back from today; a day without practice is free while its week (Monday to Sunday) has no more than two.
+    // Day 0 (1 January 1970) was a Thursday, so (day + 3) / 7 numbers the weeks from Monday.
+    std::map<int, int> missed;
+    int                count = 0;
+    size_t             at    = days.size();
+    for ( int day = today; day >= days.front(); --day )
+    {
+        while ( at > 0 && days[ at - 1 ] > day )
+            --at;
+        if ( at > 0 && days[ at - 1 ] == day )
+        {
+            ++count;
+            continue;
+        }
+        if ( day == today )
+            continue; // today may still come
+        if ( ++missed[ ( day + 3 ) / 7 ] > 2 )
+            break;
+    }
+    return count;
 }
 
 } // namespace trainer

@@ -447,3 +447,28 @@ Literatur
 - Larry Cohen, Introduction to Counting as Declarer (Bridge): https://www.larryco.com/bridge-articles/introduction-to-counting-as-declarer
 - kwbridge, Counting the hand: https://kwbridge.com/counting-1.htm
 - Karten merken durch „zerstörte“ Bilder (nach Lorayne): https://changingminds.org/techniques/memory/remembering_cards.htm
+
+## 12. Stand der Umsetzung und Abweichungen (21.11.2026)
+
+Rene hat nach Phase 4 entschieden, den Rest ohne Halt an den Spielproben 2 bis 5 durchzubauen. Die Spielproben
+stehen also noch aus; die Zahlen der Abschnitte 4 bis 4c sind weiter Startwerte.
+
+Abweichungen von den Abschnitten oben:
+
+- **B6** fragt nach dem ersten Stich, nicht nach dem dritten: Nach drei Stichen erlaubt TSR 6.2.2 kein erstes Re
+  oder Kontra mehr.
+- **A6, Endspiel**: als Rechenentscheidung umgesetzt („Bekommt Re diesen Stich – reicht es dann für 121?“), ohne
+  Durchrechnen der letzten Stiche.
+- **K8**: die Merkposten sind fest (die großen Sechs zur Hälfte, die Augen der Gegenpartei am Ende); die freie Wahl
+  der Posten mit Empfehlung fehlt.
+- **P5**: der Partner wird nach jedem Stich erfragt, nicht vor jeder eigenen Karte.
+- **Techniken**: als eigene Lektionen T1 bis T8 (Reiter „Techniken“) auf den Aufgaben ihrer Basislektion, nicht
+  eingebettet in die Basislektion. Die Waage nimmt die Abweichungen von Hand an, prüft sie aber nicht einzeln.
+- **Soli**: nur zum Zusehen (Turnierabend A10 mit etwa 10 % Soli; A6 mit der Solo-Rechnung). Der Spieler selbst
+  spielt kein Solo.
+- **Freischaltungen**: Tischdecken und Kartenrücken; Titel fehlen (der Ort der Rahmengeschichte steht im Kopf der
+  Lektionskarte).
+- **Phase 9, Messgröße Schmieren**: gezählt werden Zugaben von 10 Augen und mehr, bei denen eine billigere Karte
+  erlaubt war und die den Stich nicht übernommen haben (89 % gehen an den Partner).
+- **Simulierte Lernende**: das Modell kennt für alle Urteilsaufgaben (K, P, B, A6) nur eine Fähigkeit; die Quoten
+  dieser Lektionen in `sim_learners` sagen nichts über echte Schwierigkeit. Geprüft ist, dass niemand festhängt.

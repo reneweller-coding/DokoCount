@@ -56,7 +56,7 @@ void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     task.m_showTable              = rung.m_aids > 0;
     task.m_steps.push_back( handStep( hand ) );
     const doko::GameTypeE type = game.type();
-    const std::string     party = std::to_string( static_cast<int>( game.partyOf( 0 ) ) );
+    const std::string     party = "party." + std::to_string( static_cast<int>( game.partyOf( 0 ) ) );
 
     switch ( rung.m_variant )
     {

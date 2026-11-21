@@ -166,6 +166,24 @@ public:
      */
     bool soundOn() const { return m_soundOn; }
 
+    /** @brief Sets the look (PLAN 5 unlocks, PLAN 8 phase 14 accessibility).
+     *  @param[in] felt the table colour, 0 to 2
+     *  @param[in] back the card back, 0 or 1
+     *  @param[in] textScale the size of running text, 1 to 1.4
+     *  @param[in] bigIndex draw the corner index of the cards larger
+     */
+    void setLook( int felt, int back, float textScale, bool bigIndex );
+
+    /** @brief The table's colour.
+     *  @return it
+     */
+    Color felt() const;
+
+    /** @brief The size factor of running text.
+     *  @return 1 to 1.4
+     */
+    float textScale() const { return m_textScale; }
+
 private:
     Font                               m_font     = {};     ///< Barlow with the German letters
     std::map<std::string, std::string> m_texts;             ///< key to text
@@ -177,6 +195,10 @@ private:
     Sound                              m_wrong    = {};     ///< a low tone
     Sound                              m_card     = {};     ///< a short rustle
     float                              m_scale    = 1.0f;   ///< canvas to window
+    int                                m_felt     = 0;      ///< the table colour
+    int                                m_backKind = 0;      ///< the card back
+    float                              m_textScale = 1.0f;  ///< the size of running text
+    bool                               m_bigIndex = false;  ///< large corner indices
     Vector2                            m_offset   = {};     ///< where the canvas starts in the window
 };
 

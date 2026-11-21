@@ -3,7 +3,7 @@
  *
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
- *  --lesson A1 (start straight in a lesson), --autoplay (a simulated learner plays the course; with --mute for
+ *  --lesson A1 (start straight in a lesson; also probe, daily), --screen kladde|log|settings|intro, --autoplay (a simulated learner plays the course; with --mute for
  *  automatic runs).
  *
  *  @author DokoCount
@@ -43,6 +43,8 @@ app::OptionsT parseOptions( int argc, char **argv )
             options.m_profile = argv[ ++i ];
         else if ( std::strcmp( a, "--lesson" ) == 0 && more )
             options.m_lesson = argv[ ++i ];
+        else if ( std::strcmp( a, "--screen" ) == 0 && more )
+            options.m_screen = argv[ ++i ];
         else if ( std::strcmp( a, "--size" ) == 0 && more )
             std::sscanf( argv[ ++i ], "%dx%d", &options.m_width, &options.m_height );
     }
