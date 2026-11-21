@@ -171,9 +171,14 @@ FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, do
         s.m_window.clear();
         s.m_wrongStreak = 0;
     }
-    else if ( full && rate >= StepUp )
+    else if ( full )
     {
-        if ( !s.m_mastered && s.m_rung >= lesson->m_mastery.m_rung )
+        // The test starts at its rung as soon as the window reaches the test's own pass share (found with the
+        // simulated learners: a start at 9 of 10 locked out learners who reliably pass a test of 8 of 10).
+        const MasteryT &m        = lesson->m_mastery;
+        const double    passShare = static_cast<double>( m.m_correct ) / std::max( 1, m.m_tasks );
+        const bool      test      = !s.m_mastered && s.m_rung >= m.m_rung && rate >= passShare;
+        if ( test )
         {
             s.m_testing            = true;
             s.m_testDone           = 0;
@@ -181,12 +186,13 @@ FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, do
             s.m_testSeconds        = 0.0;
             feedback.m_testStarted = true;
         }
-        if ( s.m_rung < top )
+        if ( rate >= StepUp && s.m_rung < top )
         {
             ++s.m_rung;
             feedback.m_harder = true;
         }
-        s.m_window.clear();
+        if ( test || rate >= StepUp )
+            s.m_window.clear();
     }
     return feedback;
 }
@@ -257,6 +263,8 @@ std::string saveProgress( const ProgressT &progress )
     j[ "rules" ][ "nines" ]              = progress.m_rules.m_nines;
     j[ "rules" ][ "secondTenBeatsFirst" ] = progress.m_rules.m_secondTenBeatsFirst;
     j[ "rules" ][ "specialPoints" ]      = progress.m_rules.m_specialPoints;
+    j[ "rules" ][ "swines" ]             = progress.m_rules.m_swines;
+    j[ "rules" ][ "swinesCovert" ]       = progress.m_rules.m_swinesCovert;
     for ( const auto &[ id, s ] : progress.m_lessons )
     {
         nlohmann::json l;
@@ -284,6 +292,7 @@ std::string saveProgress( const ProgressT &progress )
     j[ "badges" ]      = progress.m_badges;
     j[ "calibration" ] = progress.m_calibration;
     j[ "dailyDone" ]   = progress.m_dailyDone;
+    j[ "dailyLog" ]    = progress.m_dailyLog;
     return j.dump( 1 );
 }
 
@@ -300,6 +309,8 @@ bool loadProgress( const std::string &text, ProgressT &progress )
             progress.m_rules.m_nines               = j[ "rules" ].value( "nines", false );
             progress.m_rules.m_secondTenBeatsFirst = j[ "rules" ].value( "secondTenBeatsFirst", false );
             progress.m_rules.m_specialPoints       = j[ "rules" ].value( "specialPoints", true );
+            progress.m_rules.m_swines              = j[ "rules" ].value( "swines", false );
+            progress.m_rules.m_swinesCovert        = j[ "rules" ].value( "swinesCovert", true );
         }
         if ( j.contains( "lessons" ) )
             for ( const auto &[ id, l ] : j[ "lessons" ].items() )
@@ -332,6 +343,7 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         progress.m_badges      = j.value( "badges", std::vector<std::string>() );
         progress.m_calibration = j.value( "calibration", std::vector<std::array<int, 2>>() );
         progress.m_dailyDone   = j.value( "dailyDone", -1 );
+        progress.m_dailyLog    = j.value( "dailyLog", std::vector<std::array<int, 3>>() );
     }
     catch ( const nlohmann::json::exception & )
     {

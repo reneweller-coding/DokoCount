@@ -12,6 +12,7 @@
 
 #include "doko_core/Game.h"
 
+#include <optional>
 #include <vector>
 
 namespace doko
@@ -39,5 +40,28 @@ struct RolloutT
  *  @return the outcomes
  */
 RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed );
+
+/** @brief One possible world for a player: the cards he cannot see dealt at random (fitting the shown voids), and
+ *         everything that has happened replayed on it.
+ *  @param[in] state the game so far
+ *  @param[in] seat the player whose view counts
+ *  @param[in,out] rng random numbers
+ *  @return the game in that world at the same moment, or nothing when no fitting deal was found
+ */
+std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng );
+
+/** @brief What a solo would bring: the other hands dealt at random many times, the solo played by bots.
+ *  @param[in] rules the settings
+ *  @param[in] hand the soloist's hand
+ *  @param[in] seat the soloist
+ *  @param[in] leader who leads to the first trick
+ *  @param[in] type the kind of solo
+ *  @param[in] games how many deals
+ *  @param[in] seed the random numbers
+ *  @return m_win the soloist's share of won games, m_evPass his average score (three times the game value),
+ *          m_tricks his tricks
+ */
+RolloutT rolloutSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, GameTypeE type, int games,
+                      std::uint64_t seed );
 
 } // namespace doko

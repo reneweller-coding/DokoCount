@@ -5,7 +5,15 @@
 #include "app/App.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <ctime>
+#include <fstream>
+#include <sstream>
+
+#if defined( __ANDROID__ )
+#include <android_native_app_glue.h>
+extern "C" struct android_app *GetAndroidApp( void );
+#endif
 
 namespace app
 {
@@ -23,6 +31,23 @@ std::string dateOf( int day )
     char              text[ 16 ];
     std::strftime( text, sizeof( text ), "%d.%m.", std::gmtime( &when ) );
     return text;
+}
+
+/** @brief Where the progress is exported to and imported from: the documents folder on Windows, the app's
+ *         folder on the shared storage on Android (Android/data/app.dokocount.trainer/files).
+ *  @return the path
+ */
+std::string exportPath()
+{
+#if defined( __ANDROID__ )
+    const char *dir = GetAndroidApp()->activity->externalDataPath;
+    return std::string( dir ? dir : "." ) + "/DokoCount-Fortschritt.json";
+#else
+    const char *home = std::getenv( "USERPROFILE" );
+    if ( !home )
+        home = std::getenv( "HOME" );
+    return std::string( home ? home : "." ) + "/Documents/DokoCount-Fortschritt.json";
+#endif
 }
 
 /** All badges in the order of the notebook. */
@@ -77,8 +102,8 @@ void App::settings()
         mastered += s.m_mastered && id != "A0" ? 1 : 0;
 
     float       y   = 130.0f;
-    const float h   = 76.0f;
-    const float gap = 12.0f;
+    const float h   = 66.0f;
+    const float gap = 10.0f;
     auto        row = [&]( const std::string &label ) { const bool hit = m_ui.button( { 40.0f, y, CanvasW - 80.0f, h }, label, 28.0f ); y += h + gap; return hit; };
     bool changed = false;
     if ( row( m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ) ) )
@@ -94,6 +119,14 @@ void App::settings()
     if ( row( m_ui.text( rules.m_specialPoints ? "set.special.on" : "set.special.off" ) ) )
     {
         rules.m_specialPoints = !rules.m_specialPoints;
+        changed               = true;
+    }
+    const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1;
+    if ( row( m_ui.text( "set.swines." + std::to_string( swines ) ) ) )
+    {
+        const int next        = ( swines + 1 ) % 3;
+        rules.m_swines        = next > 0;
+        rules.m_swinesCovert  = next == 2;
         changed               = true;
     }
     if ( row( m_ui.text( m_ui.soundOn() ? "set.sound.on" : "set.sound.off" ) ) )
@@ -137,8 +170,32 @@ void App::settings()
     y += m_ui.drawWrapped( m_ui.text( "set.note" ), 50.0f, y, CanvasW - 100.0f, 26.0f, colours::Soft ) + 10.0f;
     if ( felts < 3 || backs < 2 )
         m_ui.drawWrapped( m_ui.text( "felt.locked" ), 50.0f, y, CanvasW - 100.0f, 26.0f, colours::Soft );
-    m_ui.drawCard( *doko::parseCard( "CQ" ), { 520.0f, 1000.0f, 90.0f, 90.0f * CardRatio } );
-    m_ui.drawBack( { 616.0f, 1000.0f, 90.0f, 90.0f * CardRatio } );
+    m_ui.drawCard( *doko::parseCard( "CQ" ), { 560.0f, 920.0f, 60.0f, 60.0f * CardRatio } );
+    m_ui.drawBack( { 630.0f, 920.0f, 60.0f, 60.0f * CardRatio } );
+    // Taking the progress to another device.
+    if ( m_ui.button( { 40.0f, 1050.0f, 310.0f, 80.0f }, m_ui.text( "set.export" ), 28.0f ) )
+    {
+        std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
+        out << trainer::saveProgress( m_progress );
+        m_toast      = m_ui.text( "set.exported", { exportPath() } );
+        m_toastUntil = m_now + 4.0;
+    }
+    if ( m_ui.button( { 370.0f, 1050.0f, 310.0f, 80.0f }, m_ui.text( "set.import" ), 28.0f ) )
+    {
+        std::ifstream      in( exportPath(), std::ios::binary );
+        std::stringstream  content;
+        content << in.rdbuf();
+        trainer::ProgressT loaded;
+        if ( in && trainer::loadProgress( content.str(), loaded ) )
+        {
+            m_progress = loaded;
+            save();
+            m_toast = m_ui.text( "set.imported" );
+        }
+        else
+            m_toast = m_ui.text( "set.import_failed", { exportPath() } );
+        m_toastUntil = m_now + 4.0;
+    }
     if ( m_ui.button( { 40.0f, 1150.0f, 440.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }
@@ -218,6 +275,26 @@ void App::kladde()
                        60.0f + ( level % 2 ) * 320.0f, y + ( level / 2 ) * 32.0f, 24.0f, colours::Soft );
         }
         y += 3 * 32.0f + 10.0f;
+    }
+
+    // The games of the day: right counts as bars, seconds as dots.
+    if ( !m_progress.m_dailyLog.empty() )
+    {
+        m_ui.draw( m_ui.text( "kladde.daily" ), 40.0f, y, 22.0f, colours::Light );
+        y += 30.0f;
+        const auto  &log   = m_progress.m_dailyLog;
+        const size_t first = log.size() > 20 ? log.size() - 20 : 0;
+        int          slow  = 1;
+        for ( size_t i = first; i < log.size(); ++i )
+            slow = std::max( slow, log[ i ][ 2 ] );
+        for ( size_t i = first; i < log.size(); ++i )
+        {
+            const float x = 40.0f + ( i - first ) * 30.0f;
+            const float h = 50.0f * log[ i ][ 1 ] / 2.0f;
+            DrawRectangleRec( { x, y + 50.0f - h, 20.0f, h }, colours::Gold );
+            DrawCircleV( { x + 10.0f, y + 50.0f - 50.0f * log[ i ][ 2 ] / slow }, 4.0f, colours::Light );
+        }
+        y += 64.0f;
     }
 
     // The badges.

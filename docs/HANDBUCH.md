@@ -8,6 +8,9 @@ Uhr, keine Leben und keine Strafen.
 
 ## Starten
 
+- **Linux und Steam Deck:** Das tar.gz entpacken und `DokoCount` starten (auf dem Deck als Nicht-Steam-Spiel
+  eintragen). Mit dem Pad: Steuerkreuz oder linker Stick wandern zwischen allem, was sich antippen lässt, A tippt,
+  B geht zurück.
 - **Windows:** Das Zip entpacken und `DokoCount.exe` starten. Der Ordner `assets` muss neben der Datei liegen.
   Der Fortschritt liegt in `%APPDATA%\DokoCount\progress.json`.
 - **Android:** `DokoCount-1.0.0.apk` installieren (Installation aus unbekannten Quellen erlauben). Der
@@ -53,8 +56,11 @@ Spiel.
 **Partner** (P1 bis P5): sichere Zeichen, wer wem schmiert, wer früh Trumpf spielt, Wetten nach jedem Stich
 (quadratisch gewertet: ehrliche Unsicherheit lohnt sich), und der Partner am eigenen Tisch.
 
-**Blatt** (B1 bis B6): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, und nach dem
-ersten Stich neu einschätzen. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
+**Partner, Zeichen** (P6 bis P8): was ein Anspiel und eine Zugabe nach den im Turnierbetrieb üblichen
+Konventionen zeigen (Damen und Dullen vorspielen, Schmier-Regeln). Die Bots spielen diese Konventionen.
+
+**Blatt** (B1 bis B7): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, nach dem
+ersten Stich neu einschätzen, und ob sich ein Solo lohnt. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
 verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
 
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,
@@ -63,6 +69,15 @@ dann nur noch im Kopf.
 
 ## Neben den Lektionen
 
+- **Freies Spiel:** ganze Partien nach vollen Regeln gegen drei Bots, einfach oder stark. Vor dem Spiel sagst du
+  gesund, eine Hochzeit (angesagt oder still) oder ein Solo; die starken Bots spielen selbst Soli, wenn es sich für
+  sie rechnet. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über alle Spiele.
+- **Auswertung:** Nach jedem freien Spiel und nach den Lektionen, in denen du selbst spielst, rechnet der starke Bot
+  jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und, wenn eine
+  einfache Regel passt, dem Grund (Fuchs verloren, Partner überstochen, nicht geschmiert …).
+- **Wiederholen:** Karten, Stichmuster und Lektionen, die laut Karteikasten heute fällig sind.
+- **Fehlertraining:** Wenn eine Fehlerart sich häuft (etwa Asse als Zehn), bietet die Startseite eine Runde genau
+  dagegen an.
 - **Spiel des Tages:** dasselbe Spiel für alle an einem Tag; beide Parteien zählen. Das Ergebnis lässt sich als
   Text kopieren (Windows).
 - **Zählprobe:** drei Spiele zusehen, drei selbst spielen, jedes Mal die Augen der Gegenpartei. Sie misst, wo du
@@ -75,9 +90,16 @@ dann nur noch im Kopf.
 
 ## Einstellungen
 
-Ohne Neunen (40 Karten, 10 Stiche) ist die Vorgabe; mit Neunen (48 Karten, 12 Stiche) ist wählbar. Außerdem: die
-zweite Herz-Zehn als Hausregel, Sonderpunkte, Ton, Schriftgröße (100 bis 140 %), große Indizes auf den Karten,
-Tischdecke und Kartenrücken (weitere werden mit geschafften Lektionen frei).
+Ohne Neunen (40 Karten, 10 Stiche) ist die Vorgabe; mit Neunen (48 Karten, 12 Stiche) ist wählbar. Hausregeln:
+die zweite Herz-Zehn sticht die erste; Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), entweder
+vor dem ersten Stich angesagt oder verdeckt ausspielbar (sie gelten ab dem ersten gespielten Karo-Ass);
+Sonderpunkte an oder aus. Außerdem Ton, Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
+(weitere werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
+`DokoCount-Fortschritt.json` in die Dokumente (Windows) bzw. in den App-Ordner auf dem Speicher
+(`Android/data/app.dokocount.trainer/files`) und liest sie dort; so kommt der Stand vom Telefon auf den PC und zurück.
+
+Im Querformat liegt beim Spielen der Tisch links und die Eingabe rechts. Dein Titel (vom Kiebitz zum Doko-Meister)
+steht neben dem Ort deines Tisches auf der Startseite.
 
 ## Regeln
 

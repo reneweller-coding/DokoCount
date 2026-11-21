@@ -7,6 +7,7 @@
 #include "doko_core/Bot.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace doko
 {
@@ -36,6 +37,52 @@ std::array<std::array<bool, TrumpGroup + 1>, PlayerCount> voids( const Game &sta
     return v;
 }
 
+/** One soft conclusion from the play: a player probably does not hold a card. */
+struct UnlikelyT
+{
+    int    m_player; ///< the player
+    Card   m_card;   ///< the card he probably lacks
+    double m_weight; ///< the chance a deal giving it to him is kept
+};
+
+/** @brief Soft conclusions from the play (the idea of weighting the deals by what the play suggests, as FreeDoko
+ *         does; the rules here are our own): who leads while a plain suit has not run and does not lead its ace
+ *         probably has none; who follows the first run of a plain suit below the ace without playing it probably
+ *         lacks it.
+ *  @param[in] state the game so far
+ *  @return the conclusions
+ */
+std::vector<UnlikelyT> conclusions( const Game &state )
+{
+    std::vector<UnlikelyT> out;
+    if ( state.contract() != ContractE::NORMAL )
+        return out;
+    std::array<int, SuitCount> runs = {};
+    for ( const TrickT &t : state.tricks() )
+    {
+        const Card led    = t.m_cards[ 0 ];
+        const bool plain  = !isTrump( led, state.type() );
+        // The leader of an early trick that is not an ace of an unrun suit: probably no ace of the unrun suits.
+        if ( state.tricks().size() <= 6 && !( plain && led.m_rank == RankE::ACE ) )
+            for ( int suit = 0; suit < 2; ++suit ) // the black suits, where a first-run ace usually goes through
+                if ( runs[ suit ] == 0 )
+                    out.push_back( { t.m_leader, { static_cast<SuitE>( suit ), RankE::ACE }, 0.5 } );
+        if ( plain && runs[ static_cast<int>( led.m_suit ) ] == 0 )
+        {
+            // The first run: followers who did not play the ace probably have none.
+            for ( int i = 1; i < PlayerCount; ++i )
+            {
+                const Card c = t.m_cards[ i ];
+                if ( !isTrump( c, state.type() ) && c.m_suit == led.m_suit && c.m_rank != RankE::ACE )
+                    out.push_back( { t.playerAt( i ), { led.m_suit, RankE::ACE }, 0.35 } );
+            }
+        }
+        if ( plain )
+            ++runs[ static_cast<int>( led.m_suit ) ];
+    }
+    return out;
+}
+
 /** @brief Deals the unseen cards to the other players: as many as each still holds, none into a shown void.
  *  @param[in] state the game so far
  *  @param[in] seat the player who looks
@@ -59,7 +106,12 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
     for ( const auto &cards : played )
         for ( const Card &c : cards )
             take( c );
-    const auto shown = voids( state );
+    const auto      shown    = voids( state );
+    const auto      unlikely = conclusions( state );
+    const PartyView view( state, seat );
+    std::array<std::optional<PartyE>, PlayerCount> known;
+    for ( int p = 0; p < PlayerCount; ++p )
+        known[ p ] = view.partyOf( p );
 
     for ( int attempt = 0; attempt < 60; ++attempt )
     {
@@ -89,6 +141,43 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
         }
         if ( !ok )
             continue;
+        // What is known of the parties must hold: a known Kontra player has no Kreuz-Dame, a known Re player who
+        // has not played his yet holds one (normal games).
+        if ( state.contract() == ContractE::NORMAL )
+        {
+            const Card queen = { SuitE::CLUBS, RankE::QUEEN };
+            for ( int p = 0; p < PlayerCount && ok; ++p )
+            {
+                if ( p == seat || !known[ p ].has_value() )
+                    continue;
+                const bool holds  = std::find( fresh[ p ].begin(), fresh[ p ].end(), queen ) != fresh[ p ].end();
+                const bool gone   = std::find( played[ p ].begin(), played[ p ].end(), queen ) != played[ p ].end();
+                if ( *known[ p ] == PartyE::KONTRA && holds )
+                    ok = false;
+                if ( *known[ p ] == PartyE::RE && !holds && !gone )
+                    ok = false;
+            }
+            if ( !ok )
+                continue;
+        }
+        // The soft conclusions: a deal that goes against them is kept only with their chance.
+        double keep = 1.0;
+        for ( const UnlikelyT &u : unlikely )
+            if ( u.m_player != seat && std::find( fresh[ u.m_player ].begin(), fresh[ u.m_player ].end(), u.m_card ) !=
+                                           fresh[ u.m_player ].end() )
+                keep *= u.m_weight;
+        if ( keep < 1.0 && !rng.chance( keep ) && attempt < 50 )
+            continue;
+        // Schweine in force: the other Karo-Ass is with their holder.
+        if ( state.swinesLive() && state.swinesSeat() >= 0 && state.swinesSeat() != seat )
+        {
+            const Card fox = { SuitE::DIAMONDS, RankE::ACE };
+            for ( int p = 0; p < PlayerCount && ok; ++p )
+                if ( p != state.swinesSeat() && std::find( fresh[ p ].begin(), fresh[ p ].end(), fox ) != fresh[ p ].end() )
+                    ok = false;
+            if ( !ok )
+                continue;
+        }
         for ( int p = 0; p < PlayerCount; ++p )
         {
             hands[ p ] = played[ p ];
@@ -124,43 +213,107 @@ Game finish( Game game, int seat, CallE level, Rng &rng )
 
 } // namespace
 
+std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng )
+{
+    std::array<std::vector<Card>, PlayerCount> hands;
+    if ( !deal( state, seat, rng, hands ) )
+        return std::nullopt;
+    const int leader = state.tricks().empty() ? state.current().m_leader : state.tricks()[ 0 ].m_leader;
+    Game      game   = state.contract() == ContractE::SOLO
+                           ? Game::solo( state.rules(), hands, leader, state.declarer(), state.type() )
+                           : Game( state.rules(), hands, leader, state.contract() == ContractE::SILENT_WEDDING );
+    size_t    event  = 0;
+    bool      ok     = true;
+    auto      replay = [&]( const TrickT &t, int count )
+    {
+        for ( int i = 0; i < count && ok; ++i )
+        {
+            const auto &events = state.callEvents();
+            while ( event < events.size() && events[ event ].m_trick == game.trickIndex() &&
+                    static_cast<int>( game.hand( events[ event ].m_player ).size() ) == events[ event ].m_cardsInHand )
+            {
+                const CallEventT &e = events[ event++ ];
+                game.call( e.m_player, e.m_level );
+            }
+            ok = game.play( t.m_cards[ i ] );
+        }
+    };
+    for ( const TrickT &t : state.tricks() )
+        replay( t, PlayerCount );
+    replay( state.current(), state.current().m_played );
+    // The calls made since the last card (before the next one).
+    const auto &events = state.callEvents();
+    while ( ok && event < events.size() )
+    {
+        const CallEventT &e = events[ event++ ];
+        game.call( e.m_player, e.m_level );
+    }
+    // A sample that turned the game into another kind (a wedding the real game is not) does not fit.
+    if ( !ok || game.contract() != state.contract() )
+        return std::nullopt;
+    return game;
+}
+
+RolloutT rolloutSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, GameTypeE type, int games,
+                      std::uint64_t seed )
+{
+    RolloutT result;
+    result.m_trickCount.assign( rules.trickCount() + 1, 0 );
+    Rng               rng( seed );
+    std::vector<Card> rest = makeDeck( rules.m_nines );
+    for ( const Card &c : hand )
+        rest.erase( std::find( rest.begin(), rest.end(), c ) );
+    const int size = rules.handSize();
+    for ( int g = 0; g < games; ++g )
+    {
+        rng.shuffle( rest );
+        std::array<std::vector<Card>, PlayerCount> hands;
+        int                                        at = 0;
+        for ( int p = 0; p < PlayerCount; ++p )
+        {
+            if ( p == seat )
+                hands[ p ] = hand;
+            else
+            {
+                hands[ p ].assign( rest.begin() + at, rest.begin() + at + size );
+                at += size;
+            }
+        }
+        Game game = Game::solo( rules, hands, leader, seat, type );
+        while ( !game.isOver() )
+            game.play( botCard( game, BotStyleT(), rng ) );
+        const ScoreT score = game.score();
+        int          own   = 0;
+        for ( const TrickT &t : game.tricks() )
+            own += t.m_winner == seat ? 1 : 0;
+        ++result.m_games;
+        result.m_tricks += own;
+        ++result.m_trickCount[ own ];
+        result.m_win += score.m_winner == PartyE::RE ? 1.0 : 0.0;
+        result.m_evPass += score.m_playerScores[ seat ];
+    }
+    if ( result.m_games > 0 )
+    {
+        result.m_tricks /= result.m_games;
+        result.m_win /= result.m_games;
+        result.m_evPass /= result.m_games;
+    }
+    return result;
+}
+
 RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed )
 {
     RolloutT result;
     result.m_trickCount.assign( state.rules().trickCount() + 1, 0 );
     result.m_callLegal = state.mayCall( seat, CallE::PARTY );
     result.m_no90Legal = state.mayCall( seat, CallE::NO90 );
-    Rng       rng( seed );
-    const int leader = state.tricks().empty() ? state.current().m_leader : state.tricks()[ 0 ].m_leader;
+    Rng rng( seed );
     for ( int g = 0; g < games; ++g )
     {
-        std::array<std::vector<Card>, PlayerCount> hands;
-        if ( !deal( state, seat, rng, hands ) )
+        std::optional<Game> world = sampleWorld( state, seat, rng );
+        if ( !world || world->contract() != ContractE::NORMAL )
             continue;
-        // Replay what has happened on the new deal.
-        Game   game( state.rules(), hands, leader );
-        size_t event = 0;
-        bool   ok    = true;
-        auto   replay = [&]( const TrickT &t, int count )
-        {
-            for ( int i = 0; i < count && ok; ++i )
-            {
-                const auto &events = state.callEvents();
-                while ( event < events.size() && events[ event ].m_trick == game.trickIndex() &&
-                        static_cast<int>( game.hand( events[ event ].m_player ).size() ) == events[ event ].m_cardsInHand )
-                {
-                    const CallEventT &e = events[ event++ ];
-                    game.call( e.m_player, e.m_level );
-                }
-                ok = game.play( t.m_cards[ i ] );
-            }
-        };
-        for ( const TrickT &t : state.tricks() )
-            replay( t, PlayerCount );
-        replay( state.current(), state.current().m_played );
-        if ( !ok || game.contract() != ContractE::NORMAL )
-            continue;
-
+        const Game &game = *world;
         const std::uint64_t branchSeed = rng.next();
         Rng                 a( branchSeed );
         const Game          pass  = finish( game, seat, CallE::NONE, a );

@@ -78,6 +78,7 @@ struct ProgressT
     std::vector<std::string>            m_badges;     ///< the badges earned, in order
     std::vector<std::array<int, 2>>     m_calibration; ///< B3: the chance chosen (0 to 4) and the rollout's win %
     int                                 m_dailyDone   = -1; ///< the last day the game of the day was played
+    std::vector<std::array<int, 3>>     m_dailyLog;    ///< the games of the day: day, counts right (0 to 2), seconds
 };
 
 /** @brief The days in a row the player has practised, with up to two free days in each week (PLAN 5, Serie).

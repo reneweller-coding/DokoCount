@@ -259,12 +259,16 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
     int                        sorted = 0;
     std::map<std::string, int> tasks;
     std::map<std::string, int> right;
+    int                        stuck    = 0;
+    int                        attempts = 0;
     for ( int n = 0; n < 20; ++n )
     {
-        const SimReportT r = simulateCourse( randomProfile( rng ), rng.next(), doko::RulesT(), 60, 30, FirstLessons );
+        const SimReportT r = simulateCourse( randomProfile( rng ), rng.next(), doko::RulesT(), 120, 30, FirstLessons );
         for ( const std::string &id : FirstLessons )
         {
-            CHECK( r.m_masteredDay.at( id ) >= 0 );
+            // With forgetting, a slow learner may stay below a test's pass mark: allow a few, not many.
+            stuck += r.m_masteredDay.at( id ) < 0 && ( id == FirstLessons.front() || r.m_tasks.count( id ) ) ? 1 : 0;
+            attempts += r.m_tasks.count( id ) ? 1 : 0;
             if ( r.m_tasks.count( id ) )
             {
                 tasks[ id ] += r.m_tasks.at( id );
@@ -274,6 +278,7 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
         made += r.m_madeErrors;
         sorted += r.m_sortedRight;
     }
+    CHECK( stuck * 20 <= attempts );
     // Over all learners each lesson (but the last, which they reach well practised) stays near the band; a single
     // quick learner may go through without a mistake.
     for ( const std::string &id : FirstLessons )

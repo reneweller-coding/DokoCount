@@ -35,6 +35,24 @@ def main() -> None:
         z.write( ROOT / "docs" / "CREDITS.txt", "DokoCount/CREDITS.txt" )
     print( f"{target} ({target.stat().st_size // 1024} KB)" )
 
+    linux = ROOT / "bin" / "linux" / "DokoCount"
+    if linux.is_file():
+        import tarfile
+        out = dist / f"DokoCount-{version}-linux.tar.gz"
+        with tarfile.open( out, "w:gz" ) as t:
+            info = t.gettarinfo( str( linux ), "DokoCount/DokoCount" )
+            info.mode = 0o755
+            with open( linux, "rb" ) as f:
+                t.addfile( info, f )
+            for f in sorted( ( ROOT / "assets" ).rglob( "*" ) ):
+                if f.is_file():
+                    t.add( f, "DokoCount/assets/" + f.relative_to( ROOT / "assets" ).as_posix() )
+            t.add( ROOT / "docs" / "HANDBUCH.md", "DokoCount/Handbuch.md" )
+            t.add( ROOT / "docs" / "CREDITS.txt", "DokoCount/CREDITS.txt" )
+        print( f"{out} ({out.stat().st_size // 1024} KB)" )
+    else:
+        print( f"no Linux build at {linux}: wsl sh tools/build_linux.sh first" )
+
     apk = ROOT / "bin" / "android" / "DokoCount.apk"
     if apk.is_file():
         out = dist / f"DokoCount-{version}.apk"

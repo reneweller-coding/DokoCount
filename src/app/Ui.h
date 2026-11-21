@@ -1,8 +1,11 @@
 /** @file Ui.h
  *  @brief What the screens share: the virtual canvas, texts, the font, card pictures, buttons and sounds.
  *
- *  Everything is laid out on a canvas of 720 x 1280 that is scaled to the window, in portrait or landscape, with
- *  bars at the sides; touch and mouse are mapped back onto it.
+ *  Everything is drawn on a canvas of 720 x 1280 (a texture at twice that size) that is then shown in the window:
+ *  in portrait as a whole, with bars at the sides; in landscape, while playing, split in two, the table (the top
+ *  700) on the left and the answers and the hand (the rest) on the right. Touch and mouse are mapped back onto the
+ *  canvas. A gamepad moves a focus between everything that can be tapped (D-pad or left stick), A taps it, B goes
+ *  back (Steam Deck).
  *
  *  @author DokoCount
  */
@@ -22,6 +25,8 @@ namespace app
 constexpr float CanvasW = 720.0f;  ///< the canvas' width
 constexpr float CanvasH = 1280.0f; ///< the canvas' height
 constexpr float CardRatio = 91.0f / 59.0f; ///< height over width of a Doppelkopf card
+constexpr float SplitAt   = 700.0f;        ///< in the split landscape view: where the canvas is cut
+constexpr float Detail    = 2.0f;          ///< the canvas texture's pixels per canvas unit
 
 /** The colours of the app. */
 namespace colours
@@ -57,23 +62,44 @@ public:
     /** @brief Frees everything loaded. */
     void unload();
 
-    /** @brief Fits the canvas to the window; call at the start of each frame before drawing. */
-    void beginFrame();
-
-    /** @brief The camera that draws the canvas into the window.
-     *  @return it
+    /** @brief Fits the canvas to the window and reads the gamepad; call at the start of each frame.
+     *  @param[in] split the screen may be split in landscape (sessions and the free game)
      */
-    Camera2D camera() const;
+    void beginFrame( bool split );
+
+    /** @brief Starts drawing onto the canvas. */
+    void beginCanvas();
+
+    /** @brief Ends drawing onto the canvas (draws the gamepad's focus). */
+    void endCanvas();
+
+    /** @brief Shows the canvas in the window (inside BeginDrawing). */
+    void present() const;
+
+    /** @brief Limits drawing to a part of the canvas (for scrolling lists).
+     *  @param[in] area the part, in canvas units
+     */
+    void clip( Rectangle area ) const;
+
+    /** @brief Window pixels per canvas unit.
+     *  @return the scale
+     */
+    float scale() const { return m_scale; }
+
+    /** @brief Whether the gamepad's B button asks to go back this frame.
+     *  @return true then
+     */
+    bool padBack() const;
 
     /** @brief The pointer on the canvas.
      *  @return its position
      */
     Vector2 pointer() const;
 
-    /** @brief Whether the pointer was released this frame (a tap or a click).
+    /** @brief Whether the pointer was released this frame (a tap or a click) or the gamepad tapped.
      *  @return true on release
      */
-    bool released() const { return IsMouseButtonReleased( MOUSE_BUTTON_LEFT ); }
+    bool released() const { return IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) || m_padTap; }
 
     /** @brief A text by its key, with {0}, {1} replaced.
      *  @param[in] key the key in assets/text/de.txt
@@ -123,7 +149,8 @@ public:
     bool button( Rectangle box, const std::string &label, float size = 40.0f, bool enabled = true,
                  Color fill = colours::Paper ) const;
 
-    /** @brief Whether the pointer was released over a box.
+    /** @brief Whether the pointer was released over a box, or the gamepad tapped it; the box becomes a place the
+     *         gamepad's focus can go to.
      *  @param[in] box the box
      *  @return true on a tap inside it
      */
@@ -195,6 +222,14 @@ private:
     Sound                              m_wrong    = {};     ///< a low tone
     Sound                              m_card     = {};     ///< a short rustle
     float                              m_scale    = 1.0f;   ///< canvas to window
+    bool                               m_split    = false;  ///< the landscape view split in two
+    RenderTexture2D                    m_canvas   = {};     ///< the canvas
+    mutable std::vector<Rectangle>     m_targets;           ///< the boxes that could be tapped this frame
+    std::vector<Rectangle>             m_lastTargets;       ///< and in the last frame
+    Rectangle                          m_focus    = { -1, -1, 0, 0 }; ///< the gamepad's focus
+    bool                               m_padTap   = false;  ///< the gamepad tapped the focus this frame
+    bool                               m_padUsed  = false;  ///< the gamepad has been used (show the focus)
+    double                             m_stickAt  = 0.0;    ///< when the stick last moved the focus
     int                                m_felt     = 0;      ///< the table colour
     int                                m_backKind = 0;      ///< the card back
     float                              m_textScale = 1.0f;  ///< the size of running text

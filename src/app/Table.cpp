@@ -4,6 +4,7 @@
  *  @author DokoCount
  */
 #include "app/App.h"
+#include "app/Layout.h"
 
 #include "trainer_core/Play.h"
 
@@ -21,31 +22,6 @@ constexpr float TableTop    = 110.0f;  ///< the top of the table area
 constexpr float TableBottom = 700.0f;  ///< its bottom
 constexpr float TrickW      = 120.0f;  ///< a card of a trick
 constexpr float HandY       = 720.0f;  ///< the hand while playing
-
-/** @brief Where each seat's card of a trick lies: you at the bottom, left, opposite, right.
- *  @param[in] seat 0 to 3
- *  @return the top left corner
- */
-Vector2 trickPlace( int seat )
-{
-    static const Vector2 places[] = { { 300.0f, 405.0f }, { 110.0f, 268.0f }, { 300.0f, 128.0f }, { 490.0f, 268.0f } };
-    return places[ seat ];
-}
-
-/** @brief Where each seat's name is written.
- *  @param[in] seat 0 to 3
- *  @return the point and how it is aligned
- */
-std::pair<Vector2, AlignE> labelPlace( int seat )
-{
-    switch ( seat )
-    {
-    case 0: return { { 290.0f, 470.0f }, AlignE::RIGHT };
-    case 1: return { { 170.0f, 228.0f }, AlignE::CENTRE };
-    case 2: return { { 432.0f, 150.0f }, AlignE::LEFT };
-    default: return { { 550.0f, 228.0f }, AlignE::CENTRE };
-    }
-}
 
 } // namespace
 

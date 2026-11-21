@@ -1,4 +1,4 @@
-DokoCount 1.0.0 - Herkunft der Bestandteile
+DokoCount 1.1.0 - Herkunft der Bestandteile
 
 Kartenbilder
   Bube, Dame, Koenig und die Rueckseite nach einem Blatt im Berliner Bild von Joh. Mueller, Schaffhausen,
@@ -17,5 +17,13 @@ Bibliotheken
 Regeln
   Turnier-Spielregeln des Deutschen Doppelkopf-Verbands e. V., Stand 21.02.2026; die Regeln selbst sind
   nachprogrammiert, kein Text daraus ist enthalten.
+
+Konventionen
+  Die Signale der Bots und der Lektionen P6 bis P8 folgen der Zusammenstellung "Im Turnierspielbetrieb des
+  Deutschen Doppelkopfverbandes (DDV) uebliche Konventionen" (V. 10/09/17); kein Text daraus ist enthalten.
+
+Starker Bot
+  Eigene Umsetzung (Stichprobensuche, exakte Endspiele). Die Idee, die gezogenen Kartenverteilungen nach Schluessen
+  aus dem Spiel zu gewichten, stammt aus FreeDoko (GPL); von dort ist kein Code uebernommen.
 
 Alle Mitspieler der Rahmengeschichte sind erfunden.

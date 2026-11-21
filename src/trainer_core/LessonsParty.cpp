@@ -38,8 +38,121 @@ void sureSigns( TaskT &task, const doko::Game &full, int tricks )
 
 } // namespace
 
+namespace
+{
+
+/** @brief P6: a lead that is a signal by the DDV conventions (sections 1, 2, 6), or an ordinary lead to compare.
+ *  @param[in,out] task the task
+ *  @param[in,out] rng random numbers
+ *  @return false when the game had no such lead (the caller tries another game)
+ */
+bool leadSignal( TaskT &task, doko::Rng &rng )
+{
+    const doko::Game full = botGame( task.m_rules, rng );
+    const Card       cq   = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    const Card       sq   = { doko::SuitE::SPADES, doko::RankE::QUEEN };
+    const Card       ht   = { doko::SuitE::HEARTS, doko::RankE::TEN };
+    const Card       da   = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+    const Card       dt   = { doko::SuitE::DIAMONDS, doko::RankE::TEN };
+    for ( int i = 0; i < 3 && i < static_cast<int>( full.tricks().size() ); ++i )
+    {
+        const doko::TrickT &t   = full.tricks()[ i ];
+        const Card          led = t.m_cards[ 0 ];
+        if ( t.m_leader == 0 || !doko::isTrump( led, full.type() ) )
+            continue;
+        int         meaning = 2; // nothing particular
+        std::string why     = "conv.none";
+        if ( led == cq || led == sq )
+        {
+            meaning = 0;
+            why     = "conv.1";
+        }
+        else if ( led == ht && i == 0 )
+        {
+            meaning = 1;
+            why     = "conv.6";
+        }
+        else if ( ( led == da || led == dt ) && full.calls( PartyE::RE ) != doko::CallE::NONE &&
+                  full.partyOf( t.m_leader ) == PartyE::RE )
+        {
+            meaning = 0;
+            why     = "conv.2";
+        }
+        else if ( rng.chance( 0.6 ) )
+            continue; // ordinary leads only now and then
+        setParties( task, full );
+        task.m_hand = full.dealt( 0 );
+        task.m_steps.push_back( handStep( full.dealt( 0 ) ) );
+        for ( int k = 0; k <= i; ++k )
+            task.m_steps.push_back( trickStep( full.tricks()[ k ] ) );
+        QuestionT q = choiceQuestion( static_cast<int>( task.m_steps.size() ) - 1,
+                                      { "sig.both_tens", "sig.queen", "sig.nothing" }, meaning, "q.lead_signal" );
+        q.m_promptArgs = { "seat." + std::to_string( t.m_leader ), "card." + doko::code( led ) };
+        q.m_explain    = why;
+        task.m_questions.push_back( q );
+        return true;
+    }
+    return false;
+}
+
+/** @brief P7: a card given into the first run of a plain suit, read by the Schmier-Regeln (section 11): Kontra
+ *         gives the high cards (tens and kings), Re the small ones.
+ *  @param[in,out] task the task
+ *  @param[in,out] rng random numbers
+ *  @return false when the game had no such card
+ */
+bool smearSignal( TaskT &task, doko::Rng &rng )
+{
+    const doko::Game   full = botGame( task.m_rules, rng );
+    std::array<int, 4> runs = {};
+    for ( size_t i = 0; i < full.tricks().size() && i < 6; ++i )
+    {
+        const doko::TrickT &t   = full.tricks()[ i ];
+        const Card          led = t.m_cards[ 0 ];
+        if ( doko::isTrump( led, full.type() ) )
+            continue;
+        if ( runs[ static_cast<int>( led.m_suit ) ]++ > 0 )
+            continue;
+        for ( int pos = 1; pos < doko::PlayerCount; ++pos )
+        {
+            const int  p = t.playerAt( pos );
+            const Card c = t.m_cards[ pos ];
+            if ( p == 0 || p == t.m_winner || doko::isTrump( c, full.type() ) || c.m_suit != led.m_suit ||
+                 c.m_rank == doko::RankE::ACE )
+                continue;
+            const bool high = c.m_rank == doko::RankE::TEN || c.m_rank == doko::RankE::KING;
+            setParties( task, full );
+            task.m_hand = full.dealt( 0 );
+            task.m_steps.push_back( handStep( full.dealt( 0 ) ) );
+            for ( size_t k = 0; k <= i; ++k )
+                task.m_steps.push_back( trickStep( full.tricks()[ k ] ) );
+            QuestionT q = choiceQuestion( static_cast<int>( task.m_steps.size() ) - 1, { "party.0", "party.1" },
+                                          high ? 1 : 0, "q.smear_rule" );
+            q.m_promptArgs = { "seat." + std::to_string( p ), "card." + doko::code( c ) };
+            q.m_explain    = "conv.11";
+            task.m_questions.push_back( q );
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {
+    if ( rung.m_variant >= 6 )
+    {
+        // The conventions: try games until one shows the sign asked for.
+        const int kind = rung.m_variant == 8 ? 6 + rng.below( 2 ) : rung.m_variant;
+        for ( int tries = 0; tries < 200; ++tries )
+        {
+            task.m_steps.clear();
+            task.m_questions.clear();
+            if ( kind == 6 ? leadSignal( task, rng ) : smearSignal( task, rng ) )
+                return;
+        }
+    }
     const doko::Game full = botGame( task.m_rules, rng );
     setParties( task, full );
     task.m_hand = full.dealt( 0 );

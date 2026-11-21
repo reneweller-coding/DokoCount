@@ -1,0 +1,44 @@
+/** @file Analysis.h
+ *  @brief The review of a game the player played himself: each of his cards judged by the strong bot from what he
+ *         could know then, the costly ones marked and, where a simple rule explains it, given a reason.
+ *  @author DokoCount
+ */
+#pragma once
+
+#include "doko_core/Game.h"
+
+#include <string>
+#include <vector>
+
+namespace trainer
+{
+
+/** One of the player's cards that cost something. */
+struct ReviewMoveT
+{
+    int         m_trick  = 0;      ///< the trick, 0 for the first
+    doko::Card  m_played;          ///< the card he played
+    doko::Card  m_best;            ///< the card the strong bot prefers
+    double      m_loss   = 0.0;    ///< what it cost on average: game points (about)
+    double      m_augen  = 0.0;    ///< and Augen of his party
+    std::string m_reason;          ///< a text key for the reason ("review.fox" ...), empty when none fits
+};
+
+/** The review of a game. */
+struct GameReviewT
+{
+    std::vector<ReviewMoveT> m_moves;     ///< the costly cards, the most costly first
+    int                      m_decisions = 0; ///< the cards he could choose (more than one allowed)
+    double                   m_total     = 0.0; ///< the sum of the losses in game points
+};
+
+/** @brief Reviews a finished game from one seat.
+ *  @param[in] game the finished game (its dealt hands, tricks and announcements)
+ *  @param[in] seat the player
+ *  @param[in] samples the worlds per decision (60 is a good balance)
+ *  @param[in] seed the random numbers
+ *  @return the review
+ */
+GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint64_t seed );
+
+} // namespace trainer

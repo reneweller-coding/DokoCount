@@ -9,7 +9,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( DokoCount VERSION 1.0.0 LANGUAGES C CXX )
+project( DokoCount VERSION 1.1.0 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -81,6 +81,9 @@ if( DOKO_BUILD_APP )
         if( MSVC )
             # A window program without a console that still starts in main().
             target_link_options( DokoCount PRIVATE /ENTRY:mainCRTStartup )
+        else()
+            # Linux and the Steam Deck: no dependence on the system's C++ library version.
+            target_link_options( DokoCount PRIVATE -static-libstdc++ -static-libgcc )
         endif()
     endif()
     target_include_directories( DokoCount PRIVATE ${CMAKE_SOURCE_DIR}/src )

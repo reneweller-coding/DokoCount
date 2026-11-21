@@ -406,6 +406,7 @@ bool isRight( const QuestionT &question, int given )
     case GradeE::EXACT: return given == question.m_answer;
     case GradeE::TOLERANCE: return std::abs( given - question.m_answer ) <= question.m_tolerance;
     case GradeE::BET: return question.m_answer >= 3 ? given >= 3 : given <= 1;
+    case GradeE::SET: return given >= 0 && given < 31 && ( ( question.m_answer >> given ) & 1 ) != 0;
     }
     return false;
 }
@@ -553,6 +554,10 @@ const std::vector<LessonT> &lessons()
         { "P3", T::PARTY_SIGNS, { { 4, 0, 1, 0, false, 3 }, { 4, 0, 0, 0, false, 3 } }, { 1, 20, 17, 0.0 }, { "P2" }, 'P', 10 },
         { "P4", T::PARTY_BETS, { { 4, 0, 1 }, { 6, 0, 0 }, { -1, 0, 0 } }, { 2, 10, 8, 0.0 }, { "P3" }, 'P', 4 },
         { "P5", T::PLAY, { { -1, 0, 0, 0, false, 5 } }, { 0, 10, 8, 0.0 }, { "P4", "A7" }, 'P', 2 },
+        // Signals after the DDV's usual conventions (Konventionen V. 10/09/17).
+        { "P6", T::PARTY_SIGNS, { { 3, 0, 1, 0, false, 6 }, { 3, 0, 0, 0, false, 6 } }, { 1, 10, 9, 0.0 }, { "P3" }, 'P', 8 },
+        { "P7", T::PARTY_SIGNS, { { 4, 0, 1, 0, false, 7 }, { 4, 0, 0, 0, false, 7 } }, { 1, 10, 8, 0.0 }, { "P6" }, 'P', 8 },
+        { "P8", T::PARTY_SIGNS, { { 4, 0, 0, 0, false, 8 } }, { 0, 12, 10, 0.0 }, { "P7" }, 'P', 10 },
 
         // Blatt einschätzen.
         { "B1", T::HAND_JUDGE, { { 1, 0, 1, 0, false, 1 }, { 1, 0, 0, 0, false, 1 } }, { 1, 20, 19, 25.0 }, { "K1" }, 'B', 10 },
@@ -561,6 +566,7 @@ const std::vector<LessonT> &lessons()
         { "B4", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 4 } }, { 0, 20, 17, 0.0 }, { "B3" }, 'B', 10 },
         { "B5", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 5 } }, { 0, 20, 16, 0.0 }, { "B4" }, 'B', 10 },
         { "B6", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 6 } }, { 0, 20, 16, 0.0 }, { "B5" }, 'B', 10 },
+        { "B7", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 7 } }, { 0, 16, 12, 0.0 }, { "B6" }, 'B', 8 },
 
         // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
         { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },

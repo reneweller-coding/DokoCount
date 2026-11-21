@@ -103,15 +103,62 @@ Card cheapestWinner( const std::vector<Card> &winners, GameTypeE type, int atLea
                               } );
 }
 
+/** @brief A lead that follows a convention of the DDV's list (Konventionen V. 10/09/17, sections 1, 2 and 6), if
+ *         one fits the hand.
+ *  @param[in] game the game
+ *  @param[in] legal the hand
+ *  @param[out] card the card to lead
+ *  @return true when a convention gives the lead
+ */
+bool conventionLead( const Game &game, const std::vector<Card> &legal, Card &card )
+{
+    if ( game.contract() != ContractE::NORMAL || game.trickIndex() >= 3 )
+        return false;
+    const int  seat = game.toPlay();
+    auto       has  = [&]( Card c ) { return static_cast<int>( std::count( legal.begin(), legal.end(), c ) ); };
+    const Card ten  = HeartTen;
+    const Card cq   = ClubQueen;
+    const Card sq   = { SuitE::SPADES, RankE::QUEEN };
+    const Card da   = DiamondAce;
+    const Card dt   = { SuitE::DIAMONDS, RankE::TEN };
+    // 1: the Kreuz-Dame (or the Pik-Dame with it) shows both Dullen.
+    if ( has( ten ) == 2 && has( cq ) >= 1 )
+    {
+        card = has( sq ) >= 1 ? sq : cq;
+        return true;
+    }
+    // 2: after the own Re, the Karo-Ass or -Zehn shows both Dullen.
+    if ( has( ten ) == 2 && game.calls( PartyE::RE ) != CallE::NONE && game.partyOf( seat ) == PartyE::RE &&
+         ( has( da ) || has( dt ) ) )
+    {
+        card = has( da ) ? da : dt;
+        return true;
+    }
+    // 6: a Dulle led in the time for announcements: a Kreuz-Dame and more trumps than usual.
+    int trumps = 0;
+    for ( const Card &c : legal )
+        trumps += isTrump( c, game.type() ) ? 1 : 0;
+    if ( has( ten ) >= 1 && has( cq ) >= 1 && trumps * 2 > static_cast<int>( legal.size() ) && game.trickIndex() == 0 )
+    {
+        card = ten;
+        return true;
+    }
+    return false;
+}
+
 /** @brief The card to lead.
  *  @param[in] game the game
  *  @param[in] view what the leader knows
  *  @param[in] legal the cards he may play (his whole hand)
+ *  @param[in] style the bot's settings
  *  @return the card
  */
-Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> &legal )
+Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> &legal, const BotStyleT &style )
 {
     const GameTypeE type = game.type();
+    Card            signal;
+    if ( style.m_conventions && conventionLead( game, legal, signal ) )
+        return signal;
     // An ace of a black suit that has not run yet.
     for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES } )
     {
@@ -240,7 +287,6 @@ PartyView::PartyView( const Game &game, int seat )
 
 Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
 {
-    (void)style;
     const std::vector<Card> legal = game.legal();
     if ( legal.size() == 1 )
         return legal.front();
@@ -249,7 +295,7 @@ Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
     const GameTypeE type  = game.type();
     const TrickT   &trick = game.current();
     if ( trick.m_played == 0 )
-        return leadCard( game, view, legal );
+        return leadCard( game, view, legal, style );
 
     // Who takes the trick so far.
     int bestPos = 0;
@@ -276,7 +322,23 @@ Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
         return lowest( legal, type );
     }
     if ( winners.empty() )
+    {
+        // The Schmier-Regeln (DDV conventions, section 11): in the first run of a plain suit, with the partner
+        // unknown, Kontra gives the high cards (tens and kings), Re the small ones.
+        const Card led = trick.m_cards[ 0 ];
+        if ( style.m_conventions && !isTrump( led, type ) && timesLed( game, led.m_suit ) == 0 &&
+             !view.isPartner( bestPlayer ) && !view.isOpponent( bestPlayer ) && game.contract() == ContractE::NORMAL &&
+             view.partyOf( game.toPlay() ) == PartyE::KONTRA )
+        {
+            std::vector<Card> high;
+            for ( const Card &c : legal )
+                if ( !isTrump( c, type ) && c.m_suit == led.m_suit && ( c.m_rank == RankE::TEN || c.m_rank == RankE::KING ) )
+                    high.push_back( c );
+            if ( !high.empty() )
+                return richest( high, type );
+        }
         return lowest( legal, type );
+    }
 
     const int  onTable = trick.points();
     const bool ruff    = isTrump( winners.front(), type ) && !isTrump( trick.m_cards[ 0 ], type );

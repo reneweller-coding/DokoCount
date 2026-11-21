@@ -7,6 +7,7 @@
 
 #include "app/Ui.h"
 
+#include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
 #include "trainer_core/Learner.h"
 
@@ -43,7 +44,9 @@ enum class ScreenE
     SESSION,  ///< a session's tasks
     RESULT,   ///< a session's result
     KLADDE,   ///< the notebook: statistics, badges
-    LOG       ///< the evening log
+    LOG,      ///< the evening log
+    FREE,     ///< a free game with the full rules
+    REVIEW    ///< the review of a game the player played
 };
 
 /** Where a task stands. */
@@ -62,7 +65,9 @@ enum class KindE
 {
     LESSON, ///< tasks of one lesson
     PROBE,  ///< the probe: six fixed tasks
-    DAILY   ///< the game of the day
+    DAILY,  ///< the game of the day
+    REPEAT, ///< the repetition of due items
+    DRILL   ///< the training of one kind of mistake
 };
 
 /** The state of a memory technique's widget during a task. */
@@ -114,6 +119,25 @@ struct SessionT
     std::map<std::string, int> m_errorsBefore;            ///< the mistakes counted before the session (badge Fuchs)
     bool                     m_doppelkopf = false;        ///< a trick of 40 or more was counted right
     bool                     m_passed     = false;        ///< the stage test was passed in this session
+    std::string              m_drill;                     ///< DRILL: the kind of mistake trained
+    bool                     m_played     = false;        ///< a game was played in this session (it can be reviewed)
+};
+
+/** The free game (full rules: reservations, solos, all announcements, the score sheet). */
+struct FreeT
+{
+    std::optional<doko::Game>   m_game;            ///< the game running or just finished
+    int                         m_step    = 0;     ///< 0 reservation, 1 playing, 2 result
+    int                         m_dealer  = 3;     ///< who dealt the last game
+    std::array<int, 4>          m_totals  = {};    ///< the score sheet's sums
+    int                         m_games   = 0;     ///< games played
+    bool                        m_strong  = true;  ///< strong opponents
+    double                      m_botAt   = 0.0;   ///< when the next bot plays
+    std::optional<doko::TrickT> m_last;            ///< the trick just finished
+    double                      m_lastUntil = 0.0; ///< shown until
+    std::array<std::vector<doko::Card>, 4> m_hands; ///< the deal, before the reservation
+    std::string                 m_note;            ///< what kind of game it is
+    std::uint64_t               m_seed    = 0;     ///< the deal's seed
 };
 
 /** The app. */
@@ -152,6 +176,27 @@ private:
     void kladde();
     /** @brief The evening log. */
     void logScreen();
+    /** @brief The free game: reservation, play, result (FreePlay.cpp). */
+    void freePlay();
+    /** @brief Deals the next free game. */
+    void startFreeGame();
+    /** @brief The free game's table and the player's cards and announcements. */
+    void freeTable();
+    /** @brief The free game's result and score sheet. */
+    void freeResult();
+    /** @brief The review of a played game (FreePlay.cpp). */
+    void reviewScreen();
+    /** @brief Opens the review of a game.
+     *  @param[in] game the finished game
+     *  @param[in] back the screen to return to
+     */
+    void openReview( const doko::Game &game, ScreenE back );
+    /** @brief Starts the repetition of the due items. */
+    void startRepeat();
+    /** @brief Starts the training of one kind of mistake.
+     *  @param[in] kind the error key
+     */
+    void startDrill( const std::string &kind );
 
     // The flow of a session (App.cpp).
     /** @brief Starts a session.
@@ -288,6 +333,11 @@ private:
     std::string         m_logOwn;          ///< the evening log: the count being typed
     std::string         m_logActual;       ///< the evening log: the result being typed
     bool                m_logActualField = false; ///< the evening log: typing into the result
+    FreeT               m_free;            ///< the free game
+    std::optional<doko::Game> m_reviewGame; ///< the game being reviewed
+    std::optional<trainer::GameReviewT> m_review; ///< its review, once computed
+    ScreenE             m_reviewBack = ScreenE::HOME; ///< where the review returns to
+    std::optional<doko::Game> m_lastPlayed; ///< the last game played in a lesson (to review it)
     std::string         m_toast;           ///< a short message over the screen
     double              m_toastUntil = 0.0; ///< until when
     trainer::SimLearner m_auto;            ///< autoplay: the simulated learner

@@ -475,3 +475,27 @@ Abweichungen von den Abschnitten oben:
 - **Phase 14**: Version 1.0.0 gebaut (`tools/package.py` legt `dist/DokoCount-1.0.0-windows.zip` und
   `dist/DokoCount-1.0.0.apk` an), Handbuch in `docs/HANDBUCH.md`, Herkunft in `docs/CREDITS.txt`. Barrierefreiheit:
   Schriftgröße 100 bis 140 %, große Indizes. Auf einem Telefon ist die App noch nicht gelaufen.
+
+## 13. Ausbau 1.1 (21.11.2026)
+
+Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
+
+- **Starker Bot** (`doko_core/Strong`): Stichprobensuche über mögliche Kartenverteilungen, die zu allem Bekannten
+  passen (Fehlfarben, bekannte Parteien, Schweine) und nach Schlüssen aus dem Spiel gewichtet sind (Idee aus FreeDoko,
+  eigene Regeln); die letzten drei Stiche exakt gelöst. `tools/bot_match`: auf denselben Karten +1,3 Spielpunkte je
+  Spiel gegen die einfachen Bots (±0,5), seine Partei gewinnt 58 % statt 48 %. Stärke gegen Menschen ist nicht
+  gemessen.
+- **Freies Spiel** mit vollen Regeln (Vorbehalt, Hochzeit angesagt/still, alle Soli, An- und Absagen bis schwarz,
+  Punkteliste) und **Auswertung** eigener Partien (`trainer_core/Analysis`).
+- **Hausregeln** wählbar: zweite Dulle sticht die erste, Schweine (offen oder verdeckt ausspielbar), Sonderpunkte.
+- **Konventionen** der DDV-Zusammenstellung (V. 10/09/17) in den einfachen Bots; Lektionen P6 bis P8.
+- **B7** „Lohnt ein Solo?“, **Wiederholung** fälliger Karteikasten-Einträge, **Fehlertraining** je Fehlerart.
+- **Lernermodell**: eigene Fähigkeit je Lehrgang, Vergessen zwischen den Tagen, Ermüdung. Befund: Die Prüfung
+  startete bei 9 von 10, verlangte aber 8 von 10; Lernende um 80 % kamen nie hinein. Behoben: Die Prüfung startet,
+  sobald das Fenster die Bestehensgrenze der Prüfung erreicht. Mit Vergessen bleiben in der Simulation 5 von 40
+  Lernenden in A4 hängen (alle Stiche ohne Seitenmarke) – Kandidat für eine Zwischenstufe nach der Spielprobe.
+- **Titel**, Gewohnheiten der erfundenen Mitspieler, **Tageskurve** des Spiels des Tages in der Kladde,
+  **Export/Import** des Fortschritts, **Querformat** (Tisch links, Eingabe rechts), **Gamepad** (Steam Deck),
+  **Linux-Bau** (`tools/build_linux.sh`, WSL).
+- Nicht gebaut: Englisch, Duell an einem Gerät (Renes Entscheid). Der Schalter für die Konventionen der Bots fehlt
+  (sie spielen sie immer).

@@ -65,7 +65,8 @@ enum class GradeE : std::uint8_t
 {
     EXACT,     ///< only the right answer
     TOLERANCE, ///< a number within m_tolerance, or a choice within m_tolerance places
-    BET        ///< a bet of five steps (sure Kontra ... sure Re): right on the right side
+    BET,       ///< a bet of five steps (sure Kontra ... sure Re): right on the right side
+    SET        ///< a choice; m_answer is a bit mask of the choices that count as right
 };
 
 /** One thing shown. */
@@ -123,6 +124,7 @@ struct TaskT
     bool                   m_play        = false;                 ///< the player plays the game himself
     std::uint64_t          m_dealSeed    = 0;                     ///< PLAY: the deal
     std::vector<int>       m_histogram;                           ///< HAND_JUDGE: the outcomes of the rollouts
+    std::string            m_reviewKey;                           ///< a repetition task: the item it repeats
 };
 
 /** @brief Whether an answer is right as the question grades it.

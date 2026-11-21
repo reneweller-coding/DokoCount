@@ -65,7 +65,12 @@ Game::Game( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount
             m_declarer = p;
             m_contract = silentWedding ? ContractE::SILENT_WEDDING : ContractE::WEDDING;
         }
+        const Card fox = DiamondAce;
+        if ( rules.m_swines && std::count( hands[ p ].begin(), hands[ p ].end(), fox ) == 2 )
+            m_swinesSeat = p;
     }
+    // Schweine announced before the first trick are in force at once; covert ones when the first is played.
+    m_rules.m_swinesLive = m_swinesSeat >= 0 && !rules.m_swinesCovert;
 }
 
 Game Game::solo( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount> &hands, int leader, int soloist,
@@ -75,6 +80,12 @@ Game Game::solo( const RulesT &rules, const std::array<std::vector<Card>, Player
     game.m_type     = type;
     game.m_contract = ContractE::SOLO;
     game.m_declarer = soloist;
+    // No Schweine in a solo but the Karo solo.
+    if ( type != GameTypeE::SOLO_DIAMONDS )
+    {
+        game.m_swinesSeat          = -1;
+        game.m_rules.m_swinesLive = false;
+    }
     for ( int p = 0; p < PlayerCount; ++p )
         game.m_re[ p ] = p == soloist; // TSR 2.4.7
     return game;
@@ -98,6 +109,8 @@ bool Game::play( Card card )
     if ( !mayPlay( held, card, led, m_type ) )
         return false;
     held.erase( std::find( held.begin(), held.end(), card ) );
+    if ( player == m_swinesSeat && card == DiamondAce )
+        m_rules.m_swinesLive = true; // the covert Schweine show themselves
     m_current.m_cards[ m_current.m_played++ ] = card;
     if ( m_current.m_played == PlayerCount )
         closeTrick();

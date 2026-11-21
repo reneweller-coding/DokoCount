@@ -26,6 +26,34 @@ int slip( int right, doko::Rng &rng )
 
 } // namespace
 
+void SimLearner::newDay()
+{
+    m_today = 0;
+    auto fade = [this]( double &skill, double start ) { skill = start + ( skill - start ) * ( 1.0 - m_profile.m_forget ); };
+    fade( m_profile.m_value, m_start.m_value );
+    fade( m_profile.m_pattern, m_start.m_pattern );
+    fade( m_profile.m_memory, m_start.m_memory );
+    fade( m_profile.m_side, m_start.m_side );
+    fade( m_profile.m_deck, m_start.m_deck );
+    fade( m_profile.m_cards, m_start.m_cards );
+    fade( m_profile.m_party, m_start.m_party );
+    fade( m_profile.m_hand, m_start.m_hand );
+    fade( m_profile.m_decide, m_start.m_decide );
+}
+
+double &SimLearner::judgeSkill( const TaskT &task, const QuestionT &q )
+{
+    switch ( task.m_type )
+    {
+    case TaskTypeE::CARD_TRACK: return m_profile.m_cards;
+    case TaskTypeE::PARTY_SIGNS:
+    case TaskTypeE::PARTY_BETS: return m_profile.m_party;
+    case TaskTypeE::HAND_JUDGE: return m_profile.m_hand;
+    case TaskTypeE::DECISION: return m_profile.m_decide;
+    default: return q.m_compute == "partner" ? m_profile.m_party : q.m_kind == AnswerE::GRID ? m_profile.m_cards : m_profile.m_deck;
+    }
+}
+
 std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::vector<ErrorE> &made )
 {
     std::vector<int> answers;
@@ -46,11 +74,23 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
                            task.m_type == TaskTypeE::HAND_JUDGE || task.m_type == TaskTypeE::CARD_TRACK ||
                            task.m_type == TaskTypeE::DECISION || q.m_kind == AnswerE::GRID ||
                            ( task.m_play && q.m_compute != "opp_points" );
+        // Tiredness: after about 60 questions a day the chances drop a little (at most 5 %).
+        const double tired = std::max( 0.95, 1.0 - 0.001 * std::max( 0, ++m_today - 60 ) );
         if ( judge )
         {
-            const bool ok = m_rng.chance( p.m_deck );
+            double    &skill = judgeSkill( task, q );
+            const bool ok    = m_rng.chance( skill * tired );
             int        given = q.m_answer;
-            if ( !ok )
+            if ( q.m_grade == GradeE::SET )
+            {
+                // The answer is a set of right choices: pick one of them, or one outside when wrong.
+                std::vector<int> in, out;
+                for ( int i = 0; i < static_cast<int>( q.m_choices.size() ); ++i )
+                    ( ( q.m_answer >> i ) & 1 ? in : out ).push_back( i );
+                const std::vector<int> &from = ok || out.empty() ? in : out;
+                given = from[ m_rng.below( static_cast<int>( from.size() ) ) ];
+            }
+            else if ( !ok )
             {
                 if ( q.m_kind == AnswerE::GRID )
                     given = q.m_answer ^ ( 1 << m_rng.below( std::max<int>( 1, static_cast<int>( q.m_choices.size() ) ) ) );
@@ -67,7 +107,7 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
             }
             answers.push_back( given );
             made.push_back( isRight( q, given ) ? ErrorE::NONE : ErrorE::WRONG_CHOICE );
-            learn( p.m_deck );
+            learn( skill );
             seconds += 3.0 * p.m_speed;
             continue;
         }
@@ -147,7 +187,7 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
                 chance *= task.m_tempoMs < 500 ? 0.93 : 0.97;
         }
         time = 1.0 + cards * 0.4 * ( 2.0 - p.m_pattern );
-        const bool ok = m_rng.chance( chance );
+        const bool ok = m_rng.chance( chance * tired );
         int        given = q.m_answer;
         ErrorE     error = ErrorE::NONE;
         if ( !ok )
@@ -222,6 +262,11 @@ LearnerProfileT randomProfile( doko::Rng &rng )
     p.m_side    = 0.6 + 0.3 * rng.unit();
     p.m_deck    = 0.5 + 0.4 * rng.unit();
     p.m_learn   = 0.01 + 0.04 * rng.unit();
+    p.m_cards   = 0.45 + 0.4 * rng.unit();
+    p.m_party   = 0.45 + 0.4 * rng.unit();
+    p.m_hand    = 0.40 + 0.4 * rng.unit();
+    p.m_decide  = 0.55 + 0.35 * rng.unit();
+    p.m_forget  = 0.005 + 0.025 * rng.unit();
     p.m_speed   = 0.7 + 0.8 * rng.unit();
     return p;
 }

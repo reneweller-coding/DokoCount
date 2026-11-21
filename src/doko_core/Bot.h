@@ -55,7 +55,8 @@ private:
 /** The settings of a bot. */
 struct BotStyleT
 {
-    double m_callChance = 1.0; ///< how often a bot with a strong hand announces (0: never)
+    double m_callChance  = 1.0;  ///< how often a bot with a strong hand announces (0: never)
+    bool   m_conventions = true; ///< plays the DDV's usual conventions (Dame or Dulle vorspielen, Schmier-Regeln)
 };
 
 /** @brief The card a bot plays now.

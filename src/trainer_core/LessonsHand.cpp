@@ -10,6 +10,9 @@
 #include "trainer_core/Generators.h"
 
 #include "doko_core/Rollout.h"
+#include "doko_core/Strong.h"
+
+#include <algorithm>
 
 #include <cmath>
 
@@ -47,7 +50,28 @@ void keepHistogram( TaskT &task, const doko::RolloutT &r )
 
 void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {
-    doko::Rng  deal( normalDeal( task.m_rules, rng ) );
+    // For the solo lesson half the hands are strong in some solo, else "no solo" would nearly always be right.
+    std::uint64_t dealSeed = normalDeal( task.m_rules, rng );
+    if ( rung.m_variant == 7 && rng.chance( 0.5 ) )
+        for ( int tries = 0; tries < 400; ++tries )
+        {
+            doko::Rng  probe( dealSeed );
+            const auto h    = doko::dealHands( task.m_rules, probe );
+            int        best = 0;
+            for ( const doko::GameTypeE kind : { doko::GameTypeE::SOLO_QUEENS, doko::GameTypeE::SOLO_JACKS,
+                                                 doko::GameTypeE::SOLO_CLUBS, doko::GameTypeE::SOLO_HEARTS } )
+            {
+                int n = 0;
+                for ( const Card &c : h[ 0 ] )
+                    n += doko::isTrump( c, kind ) ? 1 : 0;
+                const bool picture = kind == doko::GameTypeE::SOLO_QUEENS || kind == doko::GameTypeE::SOLO_JACKS;
+                best = std::max( best, picture ? n + 2 : n );
+            }
+            if ( best * 10 >= 7 * task.m_rules.handSize() )
+                break;
+            dealSeed = normalDeal( task.m_rules, rng );
+        }
+    doko::Rng  deal( dealSeed );
     const auto hands  = doko::dealHands( task.m_rules, deal );
     doko::Game game( task.m_rules, hands, rng.below( doko::PlayerCount ) );
     setParties( task, game );
@@ -135,6 +159,34 @@ void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         q.m_promptArgs  = { party };
         q.m_explain     = "why.call";
         q.m_explainArgs = { decimal( r.m_evCall ), decimal( r.m_evPass ) };
+        task.m_questions.push_back( q );
+        return;
+    }
+    case 7: // which solo, if any
+    {
+        static const doko::GameTypeE kinds[] = { doko::GameTypeE::SOLO_QUEENS, doko::GameTypeE::SOLO_JACKS,
+                                                 doko::GameTypeE::SOLO_CLUBS,  doko::GameTypeE::SOLO_SPADES,
+                                                 doko::GameTypeE::SOLO_HEARTS, doko::GameTypeE::SOLO_DIAMONDS,
+                                                 doko::GameTypeE::SOLO_ACES };
+        std::vector<double> ev = { doko::rollout( game, 0, Rollouts, rng.next() ).m_evPass };
+        for ( const doko::GameTypeE kind : kinds )
+            ev.push_back( doko::rolloutSolo( task.m_rules, hand, 0, game.current().m_leader, kind, 80, rng.next() ).m_evPass );
+        const double best   = *std::max_element( ev.begin(), ev.end() );
+        int          mask   = 0;
+        int          bestAt = 0;
+        for ( size_t i = 0; i < ev.size(); ++i )
+        {
+            if ( ev[ i ] >= best - 0.5 )
+                mask |= 1 << i; // within half a point of the best counts as right
+            if ( ev[ i ] == best )
+                bestAt = static_cast<int>( i );
+        }
+        QuestionT q = choiceQuestion( 0, { "solo.none", "solo.queens", "solo.jacks", "solo.clubs", "solo.spades",
+                                           "solo.hearts", "solo.diamonds", "solo.aces" },
+                                      mask, "q.hand_solo" );
+        q.m_grade       = GradeE::SET;
+        q.m_explain     = "why.solo";
+        q.m_explainArgs = { q.m_choices[ bestAt ], decimal( best ), decimal( ev[ 0 ] ) };
         task.m_questions.push_back( q );
         return;
     }

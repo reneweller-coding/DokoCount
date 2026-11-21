@@ -125,27 +125,160 @@ void Ui::unload()
     m_cards.clear();
     UnloadTexture( m_back );
     UnloadFont( m_font );
+    if ( m_canvas.id != 0 )
+        UnloadRenderTexture( m_canvas );
 }
 
-void Ui::beginFrame()
+void Ui::beginFrame( bool split )
 {
     const float w = static_cast<float>( GetScreenWidth() );
     const float h = static_cast<float>( GetScreenHeight() );
-    m_scale       = std::min( w / CanvasW, h / CanvasH );
-    m_offset      = { ( w - CanvasW * m_scale ) * 0.5f, ( h - CanvasH * m_scale ) * 0.5f };
+    m_split       = split && w > h * 1.1f;
+    if ( m_split )
+    {
+        m_scale  = std::min( w / ( 2.0f * CanvasW ), h / SplitAt );
+        m_offset = { ( w - 2.0f * CanvasW * m_scale ) * 0.5f, ( h - SplitAt * m_scale ) * 0.5f };
+    }
+    else
+    {
+        m_scale  = std::min( w / CanvasW, h / CanvasH );
+        m_offset = { ( w - CanvasW * m_scale ) * 0.5f, ( h - CanvasH * m_scale ) * 0.5f };
+    }
+
+    // The gamepad: move the focus to the nearest box in the direction pressed; A taps it.
+    m_lastTargets = m_targets;
+    m_targets.clear();
+    m_padTap = false;
+    if ( !IsGamepadAvailable( 0 ) || m_lastTargets.empty() )
+        return;
+    Vector2 dir = {};
+    if ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_UP ) )
+        dir = { 0, -1 };
+    else if ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_DOWN ) )
+        dir = { 0, 1 };
+    else if ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_LEFT ) )
+        dir = { -1, 0 };
+    else if ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT ) )
+        dir = { 1, 0 };
+    else
+    {
+        const float sx = GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_X );
+        const float sy = GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_Y );
+        if ( ( std::fabs( sx ) > 0.6f || std::fabs( sy ) > 0.6f ) && GetTime() - m_stickAt > 0.22 )
+        {
+            dir       = std::fabs( sx ) > std::fabs( sy ) ? Vector2{ sx > 0 ? 1.0f : -1.0f, 0 } : Vector2{ 0, sy > 0 ? 1.0f : -1.0f };
+            m_stickAt = GetTime();
+        }
+    }
+    // Keep the focus on the box that is now where it was.
+    auto centre = []( Rectangle r ) { return Vector2{ r.x + r.width * 0.5f, r.y + r.height * 0.5f }; };
+    int  at     = -1;
+    float near  = 1e9f;
+    for ( size_t i = 0; i < m_lastTargets.size(); ++i )
+    {
+        const Vector2 c = centre( m_lastTargets[ i ] ), f = centre( m_focus );
+        const float   d = ( c.x - f.x ) * ( c.x - f.x ) + ( c.y - f.y ) * ( c.y - f.y );
+        if ( d < near )
+        {
+            near = d;
+            at   = static_cast<int>( i );
+        }
+    }
+    if ( m_focus.x < 0 || at < 0 )
+        at = 0;
+    if ( dir.x != 0 || dir.y != 0 )
+    {
+        m_padUsed            = true;
+        const Vector2 from   = centre( m_lastTargets[ at ] );
+        int           best   = at;
+        float         bestD  = 1e9f;
+        for ( size_t i = 0; i < m_lastTargets.size(); ++i )
+        {
+            const Vector2 c  = centre( m_lastTargets[ i ] );
+            const float   dx = c.x - from.x, dy = c.y - from.y;
+            const float   along = dx * dir.x + dy * dir.y;
+            if ( along <= 4.0f )
+                continue;
+            const float across = std::fabs( dx * dir.y - dy * dir.x );
+            const float d      = along + 2.5f * across;
+            if ( d < bestD )
+            {
+                bestD = d;
+                best  = static_cast<int>( i );
+            }
+        }
+        at = best;
+    }
+    m_focus = m_lastTargets[ at ];
+    if ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) )
+    {
+        m_padUsed = true;
+        m_padTap  = true;
+    }
 }
 
-Camera2D Ui::camera() const
+bool Ui::padBack() const
 {
+    return IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
+}
+
+void Ui::beginCanvas()
+{
+    if ( m_canvas.id == 0 )
+    {
+        m_canvas = LoadRenderTexture( static_cast<int>( CanvasW * Detail ), static_cast<int>( CanvasH * Detail ) );
+        SetTextureFilter( m_canvas.texture, TEXTURE_FILTER_BILINEAR );
+    }
+    BeginTextureMode( m_canvas );
+    ClearBackground( BLANK );
     Camera2D c = {};
-    c.offset   = m_offset;
-    c.zoom     = m_scale;
-    return c;
+    c.zoom     = Detail;
+    BeginMode2D( c );
+}
+
+void Ui::endCanvas()
+{
+    if ( m_padUsed && m_focus.x >= 0 )
+        DrawRectangleRoundedLinesEx( { m_focus.x - 5, m_focus.y - 5, m_focus.width + 10, m_focus.height + 10 }, 0.2f, 8, 5.0f,
+                                     colours::Gold );
+    EndMode2D();
+    EndTextureMode();
+}
+
+void Ui::present() const
+{
+    const Texture2D &t = m_canvas.texture;
+    auto part = [&]( float top, float height, Vector2 at )
+    {
+        // Render textures lie upside down: the source counts from the bottom, with a negative height.
+        const Rectangle source = { 0.0f, t.height - ( top + height ) * Detail, static_cast<float>( t.width ), -height * Detail };
+        DrawTexturePro( t, source, { at.x, at.y, CanvasW * m_scale, height * m_scale }, { 0, 0 }, 0.0f, WHITE );
+    };
+    if ( m_split )
+    {
+        part( 0.0f, SplitAt, m_offset );
+        part( SplitAt, CanvasH - SplitAt, { m_offset.x + CanvasW * m_scale, m_offset.y } );
+    }
+    else
+        part( 0.0f, CanvasH, m_offset );
+}
+
+void Ui::clip( Rectangle area ) const
+{
+    BeginScissorMode( static_cast<int>( area.x * Detail ), static_cast<int>( area.y * Detail ),
+                      static_cast<int>( area.width * Detail ), static_cast<int>( area.height * Detail ) );
 }
 
 Vector2 Ui::pointer() const
 {
     const Vector2 p = GetMousePosition();
+    if ( m_split )
+    {
+        const float half = CanvasW * m_scale;
+        if ( p.x < m_offset.x + half )
+            return { ( p.x - m_offset.x ) / m_scale, ( p.y - m_offset.y ) / m_scale };
+        return { ( p.x - m_offset.x - half ) / m_scale, SplitAt + ( p.y - m_offset.y ) / m_scale };
+    }
     return { ( p.x - m_offset.x ) / m_scale, ( p.y - m_offset.y ) / m_scale };
 }
 
@@ -224,7 +357,11 @@ float Ui::drawWrapped( const std::string &text, float x, float y, float width, f
 
 bool Ui::tapped( Rectangle box ) const
 {
-    return released() && CheckCollisionPointRec( pointer(), box );
+    m_targets.push_back( box );
+    if ( m_padTap )
+        return std::fabs( box.x - m_focus.x ) < 1.0f && std::fabs( box.y - m_focus.y ) < 1.0f &&
+               std::fabs( box.width - m_focus.width ) < 1.0f;
+    return IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( pointer(), box );
 }
 
 bool Ui::button( Rectangle box, const std::string &label, float size, bool enabled, Color fill ) const

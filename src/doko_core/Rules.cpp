@@ -105,6 +105,15 @@ bool beats( Card later, Card best, GameTypeE type, const RulesT &rules )
     const int bestGroup  = followGroup( best, type );
     if ( laterGroup != bestGroup )
         return laterGroup == TrumpGroup; // a trump takes a plain card; a discard never wins
+    // House rule Schweine: once in force, the Karo-Asse are above the Herz-Zehn (in games with Karo trumps).
+    if ( rules.m_swinesLive && ( type == GameTypeE::NORMAL || type == GameTypeE::SOLO_DIAMONDS ) && !( later == best ) )
+    {
+        const Card fox = { SuitE::DIAMONDS, RankE::ACE };
+        if ( later == fox )
+            return true;
+        if ( best == fox )
+            return false;
+    }
     if ( later == best )
         // Two equal cards: the earlier one wins (TSR 5.3.3), the Herz-Zehn too unless the house rule says otherwise.
         return rules.m_secondTenBeatsFirst && later == HeartTen && isTrump( later, type );

@@ -187,6 +187,16 @@ public:
      */
     bool weddingSettled() const { return m_weddingTrick >= 0 || m_contract != ContractE::WEDDING; }
 
+    /** @brief The player with both Karo-Asse when the house rule Schweine is on.
+     *  @return the player, or -1
+     */
+    int swinesSeat() const { return m_swinesSeat; }
+
+    /** @brief Whether the Schweine are in force (announced, or the first one played).
+     *  @return true when they are the highest trumps now
+     */
+    bool swinesLive() const { return m_rules.m_swinesLive; }
+
     /** @brief The cards a player still holds.
      *  @param[in] player 0 to 3
      *  @return the hand
@@ -293,6 +303,7 @@ private:
     TrickT                                      m_current;             ///< the trick on the table
     std::array<CallE, 2>                        m_calls    = {};       ///< the announcements of Re and Kontra
     std::array<bool, 2>                         m_partyOnTime = {};    ///< the party's Re or Kontra came in time as a first announcement
+    int                                         m_swinesSeat  = -1;    ///< the holder of both Karo-Asse (house rule Schweine)
     std::vector<CallEventT>                     m_callEvents;          ///< the announcements as made
 };
 

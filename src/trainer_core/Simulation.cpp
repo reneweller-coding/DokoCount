@@ -44,6 +44,7 @@ SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, c
         if ( lesson.empty() )
             break;
         report.m_days = day + 1;
+        learner.newDay();
         for ( int t = 0; t < tasksPerDay && !course.mastered( lesson ); ++t )
         {
             TaskT task = course.next( lesson, rng.next() );

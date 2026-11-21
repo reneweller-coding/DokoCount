@@ -281,3 +281,57 @@ TEST_CASE( "7.2.2 game points" )
     // 7.1.3: no winner; Re kept Kontra under 90 (1) and made 120 against keine 90 (1).
     CHECK( judge( A{ 175, 65 }, A{ 7, 3 }, CallE::NO60, CallE::NO90 ).m_value == 2 );
 }
+
+/** @brief Test: house rule Schweine: both Karo-Asse in one hand beat the Dulle, covert ones from the first played. */
+TEST_CASE( "house rule Schweine: both Karo-Asse in one hand beat the Dulle, covert ones from the first played" )
+{
+    RulesT rules;
+    rules.m_swines = true;
+    const Card fox = { SuitE::DIAMONDS, RankE::ACE };
+    const Card ten = { SuitE::HEARTS, RankE::TEN };
+    RulesT live    = rules;
+    live.m_swinesLive = true;
+    CHECK( beats( fox, ten, GameTypeE::NORMAL, live ) );
+    CHECK_FALSE( beats( ten, fox, GameTypeE::NORMAL, live ) );
+    CHECK_FALSE( beats( fox, ten, GameTypeE::NORMAL, rules ) );
+    CHECK_FALSE( beats( fox, fox, GameTypeE::NORMAL, live ) ); // the first of two equal cards wins
+    CHECK_FALSE( beats( fox, ten, GameTypeE::SOLO_QUEENS, live ) );
+
+    // A deal with both foxes in one hand: covert, in force from the first fox played; open, from the start.
+    Rng rng( 1 );
+    for ( int tries = 0; tries < 2000; ++tries )
+    {
+        auto hands = dealHands( rules, rng );
+        int  holder = -1;
+        for ( int p = 0; p < PlayerCount; ++p )
+            if ( std::count( hands[ p ].begin(), hands[ p ].end(), fox ) == 2 )
+                holder = p;
+        if ( holder < 0 )
+            continue;
+        Game covert( rules, hands, holder );
+        CHECK( covert.swinesSeat() == holder );
+        CHECK_FALSE( covert.swinesLive() );
+        REQUIRE( covert.play( fox ) );
+        CHECK( covert.swinesLive() );
+        RulesT open       = rules;
+        open.m_swinesCovert = false;
+        Game shown( open, hands, holder );
+        CHECK( shown.swinesLive() );
+        RulesT off = rules;
+        off.m_swines = false;
+        CHECK( Game( off, hands, holder ).swinesSeat() == -1 );
+        return;
+    }
+    FAIL( "no deal with both foxes in one hand" );
+}
+
+/** @brief Test: house rule second Dulle beats the first. */
+TEST_CASE( "house rule second Dulle beats the first" )
+{
+    RulesT rules;
+    const std::array<Card, PlayerCount> trick = { Card{ SuitE::HEARTS, RankE::TEN }, Card{ SuitE::CLUBS, RankE::QUEEN },
+                                                  Card{ SuitE::HEARTS, RankE::TEN }, Card{ SuitE::DIAMONDS, RankE::ACE } };
+    CHECK( trickWinner( trick, GameTypeE::NORMAL, rules ) == 0 );
+    rules.m_secondTenBeatsFirst = true;
+    CHECK( trickWinner( trick, GameTypeE::NORMAL, rules ) == 2 );
+}
