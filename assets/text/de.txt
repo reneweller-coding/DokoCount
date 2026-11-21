@@ -1,0 +1,89 @@
+# Die Texte der App, Schlüssel = Text. {0} wird durch einen Wert ersetzt.
+app.title = DokoCount
+app.subtitle = Augen zählen lernen, Schritt für Schritt
+
+lesson.A0 = Einstufung
+lesson.A0.about = Zwei Minuten: Wo stehst du schon?
+lesson.A1 = Kartenwerte
+lesson.A1.about = Ass 11, Zehn 10, König 4, Dame 3, Bube 2, Neun 0
+lesson.A2 = Stichbilder
+lesson.A2.about = Einen Stich auf einen Blick zählen
+lesson.A3 = Mein Stapel
+lesson.A3.about = Die Summe im Kopf behalten
+lesson.K1 = Das Blatt kennen
+lesson.K1.about = Trumpfreihenfolge und wer den Stich macht
+lesson.A4 = Wir und die
+lesson.A4.about = Nur eine Seite zählen
+lesson.A5 = Kiebitz
+lesson.A5.about = Ein ganzes Spiel mitzählen
+
+status.locked = gesperrt
+status.soon = kommt bald
+status.mastered = geschafft
+status.rung = Stufe {0} von {1}
+status.testing = Prüfung läuft
+status.new = neu
+
+q.card_value = Wie viele Augen zählt diese Karte?
+q.card_compare = Welche Karte zählt mehr?
+q.trick_estimate = Wie viel ist das ungefähr?
+q.trick_sum = Wie viele Augen liegen hier?
+q.running_sum = Wie viele Augen hast du jetzt insgesamt?
+q.side_sum = Wie viele Augen haben wir?
+q.watch = Wie viele Augen hat {0}?
+q.trump_higher = Welcher Trumpf ist höher?
+q.who_takes = Welche Karte macht den Stich?
+q.group_count.0 = Wie viele Kreuz-Karten ohne Trumpf hat das Blatt?
+q.group_count.1 = Wie viele Pik-Karten ohne Trumpf hat das Blatt?
+q.group_count.2 = Wie viele Herz-Karten ohne Trumpf hat das Blatt?
+q.group_count.4 = Wie viele Trümpfe hat das Blatt?
+
+est.0 = unter 15
+est.1 = 15 bis 22
+est.2 = 23 bis 29
+est.3 = 30 und mehr
+
+party.0 = Re
+party.1 = Kontra
+
+err.missed_trick = Ein Stich fehlt in deiner Summe.
+err.wrong_side = Da ist ein Stich der anderen Seite dabei.
+err.ace_as_ten = Asse zählen 11, nicht 10.
+err.carry = Genau 10 daneben: Achte auf den Zehnerübergang.
+err.trick_value = Ein Stich ist anders zusammengezählt.
+err.card_value = Der Kartenwert stimmt nicht.
+err.wrong_choice = Leider nicht.
+
+ui.right = Richtig!
+ui.answer = Richtig wäre: {0}
+ui.continue = Weiter
+ui.tap_trick = Stich antippen zum Umdrehen
+ui.task = Aufgabe {0} von {1}
+ui.pile = Stiche auf deinem Stapel: {0}
+ui.back = Zurück
+ui.settings = Einstellungen
+ui.start = Los geht's
+ui.skip = Überspringen
+ui.table = A 11   10 10   K 4   D 3   B 2   9 0
+ui.trumps = Trümpfe von hoch nach niedrig:
+
+set.nines.off = Ohne Neunen (40 Karten, 10 Stiche)
+set.nines.on = Mit Neunen (48 Karten, 12 Stiche)
+set.sound.on = Ton an
+set.sound.off = Ton aus
+set.note = Ohne Neunen ist die Vorgabe. Ein Wechsel gilt ab der nächsten Aufgabe.
+
+result.title = Ergebnis
+result.points = {0} von 240 Augen
+win.0 = Verloren – nächstes Mal!
+win.1 = Gewonnen
+win.2 = Gewonnen, keine 90
+win.3 = Gewonnen, keine 60
+win.4 = Gewonnen, keine 30
+win.5 = Schwarz gespielt!
+msg.harder = Es wird etwas schwerer.
+msg.easier = Eine Hilfe kommt zurück.
+msg.test = Jetzt kommt die Prüfung dieser Stufe.
+msg.passed = Stufe geschafft!
+msg.failed = Die Prüfung klappt beim nächsten Mal – weiter üben.
+msg.placed = Einstufung fertig: {0} Stufen übersprungen.

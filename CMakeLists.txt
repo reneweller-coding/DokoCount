@@ -72,6 +72,8 @@ if( DOKO_BUILD_APP )
         # android_main lives in raylib's static library and must not be dropped by the linker.
         target_link_options( DokoCount PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" )
         target_link_libraries( DokoCount PRIVATE raylib android log EGL GLESv2 OpenSLES m )
+        # The app's folder for the progress file comes from raylib's android_app.
+        target_include_directories( DokoCount PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue )
     else()
         add_executable( DokoCount WIN32 ${DOKO_APP_SOURCES} )
         target_link_libraries( DokoCount PRIVATE raylib )
