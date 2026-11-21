@@ -29,7 +29,7 @@ Card c( const char *text )
  *  @param[in] rules the settings
  *  @return the position 0 to 3 of the winning card
  */
-int winnerOf( const char *text, GameTypeE type = GameTypeE::NORMAL, const RulesT &rules = RulesT() )
+int winnerOf( const char *text, GameTypeE type = GameTypeE::NORMAL, const RulesT &rules = RulesT::tournament() )
 {
     const std::vector<Card> cards = parseCards( text );
     REQUIRE( cards.size() == 4 );
@@ -108,7 +108,7 @@ TEST_CASE( "5.3.3 who takes the trick" )
     // two equal cards: the first one, also the Herz-Zehn
     CHECK( winnerOf( "CA C9 CA CK" ) == 0 );
     CHECK( winnerOf( "HT CQ HT DA" ) == 0 );
-    RulesT house;
+    RulesT house = RulesT::tournament();
     house.m_secondTenBeatsFirst = true;
     CHECK( winnerOf( "HT CQ HT DA", GameTypeE::NORMAL, house ) == 2 );
 }

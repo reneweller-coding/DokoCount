@@ -328,7 +328,7 @@ TEST_CASE( "house rule Schweine: both Karo-Asse in one hand beat the Dulle, cove
 /** @brief Test: house rule second Dulle beats the first. */
 TEST_CASE( "house rule second Dulle beats the first" )
 {
-    RulesT rules;
+    RulesT rules = RulesT::tournament();
     const std::array<Card, PlayerCount> trick = { Card{ SuitE::HEARTS, RankE::TEN }, Card{ SuitE::CLUBS, RankE::QUEEN },
                                                   Card{ SuitE::HEARTS, RankE::TEN }, Card{ SuitE::DIAMONDS, RankE::ACE } };
     CHECK( trickWinner( trick, GameTypeE::NORMAL, rules ) == 0 );

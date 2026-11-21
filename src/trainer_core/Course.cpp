@@ -307,9 +307,9 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         if ( j.contains( "rules" ) )
         {
             progress.m_rules.m_nines               = j[ "rules" ].value( "nines", false );
-            progress.m_rules.m_secondTenBeatsFirst = j[ "rules" ].value( "secondTenBeatsFirst", false );
+            progress.m_rules.m_secondTenBeatsFirst = j[ "rules" ].value( "secondTenBeatsFirst", true );
             progress.m_rules.m_specialPoints       = j[ "rules" ].value( "specialPoints", true );
-            progress.m_rules.m_swines              = j[ "rules" ].value( "swines", false );
+            progress.m_rules.m_swines              = j[ "rules" ].value( "swines", true );
             progress.m_rules.m_swinesCovert        = j[ "rules" ].value( "swinesCovert", true );
         }
         if ( j.contains( "lessons" ) )

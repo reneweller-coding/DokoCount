@@ -18,15 +18,28 @@ namespace doko
 
 constexpr int PlayerCount = 4; ///< the players of one game (TSR 2.1.1)
 
-/** The settings of a round. The defaults are the TSR except for the nines. */
+/** The settings of a round. The defaults are Rene's house rules: no nines, the second Herz-Zehn beats the first,
+ *  Schweine that may stay hidden until played; tournament() gives the TSR. */
 struct RulesT
 {
     bool m_nines               = false; ///< play with the nines (48 cards, 12 tricks) instead of 40 cards, 10 tricks
-    bool m_secondTenBeatsFirst = false; ///< house rule: the second Herz-Zehn beats the first (TSR 5.3.3: it does not)
+    bool m_secondTenBeatsFirst = true;  ///< house rule: the second Herz-Zehn beats the first (TSR 5.3.3: it does not)
     bool m_specialPoints       = true;  ///< Fuchs, Doppelkopf, Karlchen, gegen die Alten (TSR 7.2.3)
-    bool m_swines              = false; ///< house rule: both Karo-Asse in one hand are Schweine, the highest trumps
+    bool m_swines              = true;  ///< house rule: both Karo-Asse in one hand are Schweine, the highest trumps
     bool m_swinesCovert        = true;  ///< the Schweine may stay hidden until the first is played (else: before trick 1)
     bool m_swinesLive          = false; ///< set by the game, not a setting: the Schweine are in force now
+
+    /** @brief The tournament rules of the TSR (without nines, as this program plays): first Herz-Zehn wins, no
+     *         Schweine.
+     *  @return the settings
+     */
+    static RulesT tournament()
+    {
+        RulesT r;
+        r.m_secondTenBeatsFirst = false;
+        r.m_swines              = false;
+        return r;
+    }
 
     /** @brief The cards each player is dealt.
      *  @return 12 with nines, 10 without

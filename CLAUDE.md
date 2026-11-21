@@ -27,7 +27,8 @@ Grundlage jeder Sitzung. Vor der Arbeit die betroffene Phase dort lesen.
 - Android-SDK unter `C:\Android-Buildtools\sdk`; `adb` liegt in `platform-tools` und ist nicht im PATH. Vor dem
   ersten Aufspielen aufs Telefon fragen.
 - Regeln nur nach den Turnierspielregeln des DDV (PDF lesen, Abschnitt angeben), nicht aus dem Gedächtnis.
-  Abweichend davon ist das Spiel ohne Neunen der Standard.
+  Abweichend davon sind Renes Hausregeln die Vorgabe (21.11.2026): ohne Neunen, zweite Dulle sticht die erste,
+  Schweine verdeckt ausspielbar; die Turnierregeln sind über die Einstellungen (und `RulesT::tournament()`) wählbar.
 - raylib unter Android: erst die aktuelle Anleitung lesen, dann bauen.
 - Jeder automatische Lauf der App mit `--mute` und mit festem Zeitlimit; übrig gebliebene Prozesse beenden.
 - Lange Läufe (Simulationen) mit niedriger Priorität und höchstens drei gleichzeitig.

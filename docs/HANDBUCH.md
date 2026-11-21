@@ -90,10 +90,10 @@ dann nur noch im Kopf.
 
 ## Einstellungen
 
-Ohne Neunen (40 Karten, 10 Stiche) ist die Vorgabe; mit Neunen (48 Karten, 12 Stiche) ist wählbar. Hausregeln:
-die zweite Herz-Zehn sticht die erste; Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), entweder
-vor dem ersten Stich angesagt oder verdeckt ausspielbar (sie gelten ab dem ersten gespielten Karo-Ass);
-Sonderpunkte an oder aus. Außerdem Ton, Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
+Vorgabe sind diese Hausregeln: ohne Neunen (40 Karten, 10 Stiche), die zweite Herz-Zehn sticht die erste, und
+Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), verdeckt ausspielbar: Sie gelten ab dem ersten
+gespielten Karo-Ass. Jede Regel lässt sich umstellen: mit Neunen (48 Karten, 12 Stiche), erste Herz-Zehn gewinnt
+(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton, Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
 (weitere werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
 `DokoCount-Fortschritt.json` in die Dokumente (Windows) bzw. in den App-Ordner auf dem Speicher
 (`Android/data/app.dokocount.trainer/files`) und liest sie dort; so kommt der Stand vom Telefon auf den PC und zurück.
@@ -103,8 +103,8 @@ steht neben dem Ort deines Tisches auf der Startseite.
 
 ## Regeln
 
-Die Regeln folgen den Turnier-Spielregeln des Deutschen Doppelkopf-Verbands (Stand 21.02.2026), mit einer
-Abweichung: Standard ist das Spiel ohne Neunen. Dabei verschieben sich die Zeitpunkte für An- und Absagen mit der
+Die Regeln folgen den Turnier-Spielregeln des Deutschen Doppelkopf-Verbands (Stand 21.02.2026), mit den
+Hausregeln oben als Vorgabe: ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt ausspielbar. Dabei verschieben sich die Zeitpunkte für An- und Absagen mit der
 kleineren Hand (Re oder Kontra mit mindestens 9 von 10 Karten statt 11 von 12).
 
 ## Herkunft

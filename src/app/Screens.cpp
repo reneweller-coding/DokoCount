@@ -121,7 +121,7 @@ void App::settings()
         rules.m_specialPoints = !rules.m_specialPoints;
         changed               = true;
     }
-    const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1;
+    const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1; // the default is 2
     if ( row( m_ui.text( "set.swines." + std::to_string( swines ) ) ) )
     {
         const int next        = ( swines + 1 ) % 3;

@@ -499,3 +499,5 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   **Linux-Bau** (`tools/build_linux.sh`, WSL).
 - Nicht gebaut: Englisch, Duell an einem Gerät (Renes Entscheid). Der Schalter für die Konventionen der Bots fehlt
   (sie spielen sie immer).
+- **Vorgaben** (Renes Entscheid 21.11.2026): zweite Dulle sticht die erste und Schweine verdeckt ausspielbar sind
+  Standard, neben „ohne Neunen“. Die Turnierregeln bleiben wählbar.
