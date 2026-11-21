@@ -472,3 +472,6 @@ Abweichungen von den Abschnitten oben:
   erlaubt war und die den Stich nicht übernommen haben (89 % gehen an den Partner).
 - **Simulierte Lernende**: das Modell kennt für alle Urteilsaufgaben (K, P, B, A6) nur eine Fähigkeit; die Quoten
   dieser Lektionen in `sim_learners` sagen nichts über echte Schwierigkeit. Geprüft ist, dass niemand festhängt.
+- **Phase 14**: Version 1.0.0 gebaut (`tools/package.py` legt `dist/DokoCount-1.0.0-windows.zip` und
+  `dist/DokoCount-1.0.0.apk` an), Handbuch in `docs/HANDBUCH.md`, Herkunft in `docs/CREDITS.txt`. Barrierefreiheit:
+  Schriftgröße 100 bis 140 %, große Indizes. Auf einem Telefon ist die App noch nicht gelaufen.

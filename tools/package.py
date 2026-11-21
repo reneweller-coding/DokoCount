@@ -1,0 +1,48 @@
+"""Packs the built program into dist/: a Windows zip (program, assets, manual, credits) and the APK.
+
+    python tools/package.py
+
+Build first: .\build.ps1 msvc and .\build.ps1 android. The version is read from CMakeLists.txt.
+"""
+
+import re
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path( __file__ ).resolve().parent.parent
+
+
+def main() -> None:
+    version = re.search( r"project\( DokoCount VERSION ([0-9.]+)", ( ROOT / "CMakeLists.txt" ).read_text( encoding="utf-8" ) )
+    if not version:
+        sys.exit( "no version in CMakeLists.txt" )
+    version = version.group( 1 )
+    dist = ROOT / "dist"
+    dist.mkdir( exist_ok=True )
+
+    exe = ROOT / "bin" / "msvc" / "DokoCount.exe"
+    if not exe.is_file():
+        sys.exit( f"not built: {exe}" )
+    target = dist / f"DokoCount-{version}-windows.zip"
+    with zipfile.ZipFile( target, "w", zipfile.ZIP_DEFLATED ) as z:
+        z.write( exe, "DokoCount/DokoCount.exe" )
+        for f in sorted( ( ROOT / "assets" ).rglob( "*" ) ):
+            if f.is_file():
+                z.write( f, "DokoCount/assets/" + f.relative_to( ROOT / "assets" ).as_posix() )
+        z.write( ROOT / "docs" / "HANDBUCH.md", "DokoCount/Handbuch.md" )
+        z.write( ROOT / "docs" / "CREDITS.txt", "DokoCount/CREDITS.txt" )
+    print( f"{target} ({target.stat().st_size // 1024} KB)" )
+
+    apk = ROOT / "bin" / "android" / "DokoCount.apk"
+    if apk.is_file():
+        out = dist / f"DokoCount-{version}.apk"
+        shutil.copyfile( apk, out )
+        print( f"{out} ({out.stat().st_size // 1024} KB)" )
+    else:
+        print( f"no APK at {apk}: .\build.ps1 android first" )
+
+
+if __name__ == "__main__":
+    main()

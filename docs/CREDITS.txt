@@ -1,0 +1,21 @@
+DokoCount 1.0.0 - Herkunft der Bestandteile
+
+Kartenbilder
+  Bube, Dame, Koenig und die Rueckseite nach einem Blatt im Berliner Bild von Joh. Mueller, Schaffhausen,
+  1863-1873 (Bibliotheque nationale de France, Gallica ark:/12148/btv1b105232922; Scans auf Wikimedia Commons,
+  Kategorie "Berlin Pattern (Single Cards)"), gemeinfrei. Bearbeitet mit tools/make_cards.py; Einzelheiten in
+  docs/CARD_SOURCES.md. Ass, Zehn, Neun und die Farbzeichen sind selbst gezeichnet.
+
+Schrift
+  Barlow Regular, SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
+
+Bibliotheken
+  raylib 5.5, zlib/libpng-Lizenz (third_party/raylib/LICENSE)
+  doctest 2.4.11, MIT-Lizenz (third_party/doctest/LICENSE.txt) - nur fuer die Tests
+  JSON for Modern C++ 3.11.3, MIT-Lizenz (third_party/json/LICENSE.MIT)
+
+Regeln
+  Turnier-Spielregeln des Deutschen Doppelkopf-Verbands e. V., Stand 21.02.2026; die Regeln selbst sind
+  nachprogrammiert, kein Text daraus ist enthalten.
+
+Alle Mitspieler der Rahmengeschichte sind erfunden.
