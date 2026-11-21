@@ -12,6 +12,7 @@
 #include "trainer_core/Learner.h"
 
 #include "doko_core/Game.h"
+#include "doko_core/Round.h"
 
 #include <map>
 #include <optional>
@@ -124,21 +125,27 @@ struct SessionT
     bool                     m_played     = false;        ///< a game was played in this session (it can be reviewed)
 };
 
-/** The free game (full rules: reservations, solos, all announcements, the score sheet). */
+/** The free game (full rules: reservations, solos, all announcements, the score sheet, the tournament round). */
 struct FreeT
 {
-    std::optional<doko::Game>   m_game;            ///< the game running or just finished
+    doko::Round                 m_round;           ///< the round: deal, game, moves, list (saved after each move)
     int                         m_step    = 0;     ///< 0 reservation, 1 playing, 2 result
-    int                         m_dealer  = 3;     ///< who dealt the last game
-    std::array<int, 4>          m_totals  = {};    ///< the score sheet's sums
-    int                         m_games   = 0;     ///< games played
-    bool                        m_strong  = true;  ///< strong opponents
     double                      m_botAt   = 0.0;   ///< when the next bot plays
     std::optional<doko::TrickT> m_last;            ///< the trick just finished
     double                      m_lastUntil = 0.0; ///< shown until
-    std::array<std::vector<doko::Card>, 4> m_hands; ///< the deal, before the reservation
-    std::string                 m_note;            ///< what kind of game it is
-    std::uint64_t               m_seed    = 0;     ///< the deal's seed
+    std::vector<int>            m_askAfter;        ///< the tricks after which the counting question comes
+    bool                        m_asking  = false; ///< the counting question is open
+    bool                        m_askOwn  = false; ///< it asks for the own party (else the player's own tricks)
+    int                         m_askValue = 0;    ///< the right answer
+    std::string                 m_entry;           ///< the number typed
+    std::optional<bool>         m_askRight;        ///< the answer given was right (shown until m_askUntil)
+    double                      m_askUntil = 0.0;  ///< the answer's result is shown until
+    int                         m_asked   = 0;     ///< counting questions in this game
+    int                         m_askedRight = 0;  ///< of them right
+    std::optional<doko::Card>   m_tip;             ///< the card the tip advises
+    std::string                 m_tipReason;       ///< and why (a text key)
+    double                      m_msPerSample = 0.0; ///< the strong bot's measured time per sample on this device
+    bool                        m_roundEnded = false; ///< the tournament round's end is shown
 };
 
 /** The app. */
@@ -161,6 +168,12 @@ public:
      */
     bool autoplayDone() const { return m_autoDone; }
 
+    /** @brief The folder for exported files: the documents on Windows and Linux, the app's folder on the shared
+     *         storage on Android.
+     *  @return the path without the last separator
+     */
+    static std::string exportFolder();
+
 private:
     // Screens (App.cpp, Screens.cpp).
     /** @brief The first start: three pages, then the placement or the first lesson. */
@@ -181,8 +194,36 @@ private:
     void statsScreen();
     /** @brief The free game: reservation, play, result (FreePlay.cpp). */
     void freePlay();
-    /** @brief Deals the next free game. */
+    /** @brief Opens the free game: continues the saved one, else deals. */
     void startFreeGame();
+    /** @brief Deals the next free game of the round. */
+    void dealFreeGame();
+    /** @brief Writes the round to its file (after each move, to continue later). */
+    void saveRound() const;
+    /** @brief The file of the running round.
+     *  @return the path next to the progress file
+     */
+    std::string roundPath() const;
+    /** @brief Starts the free game after the reservation.
+     *  @param[in] reserve what the player says
+     *  @param[in] type the player's solo
+     */
+    void beginFreeGame( doko::ReserveE reserve, doko::GameTypeE type );
+    /** @brief The bot's or the autoplay's move in the free game, timed for the device. */
+    void freeBotMove();
+    /** @brief Draws and handles the counting question over the table. */
+    void freeQuestion();
+    /** @brief Writes the finished game onto the list and counts it. */
+    void freeFinish();
+    /** @brief The free game as text (the deal, the announcements, the tricks, the result).
+     *  @return the text
+     */
+    std::string freeText() const;
+    /** @brief The rules of a game in a short line ("Ohne Neunen · 2. Dulle sticht ...").
+     *  @param[in] rules the rules
+     *  @return the line
+     */
+    std::string rulesLine( const doko::RulesT &rules ) const;
     /** @brief The free game's table and the player's cards and announcements. */
     void freeTable();
     /** @brief The free game's result and score sheet. */

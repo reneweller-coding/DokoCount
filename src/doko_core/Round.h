@@ -1,0 +1,205 @@
+/** @file Round.h
+ *  @brief A round of free games at one table: the deal and the dealer, the reservations, the opponents' strength,
+ *         the moves of the game (to take a card back and to continue later), and the tournament list of 24 games
+ *         with a Pflichtsolo for each player (TSR 4.1, 4.2, 4.3, 8.5, 8.6).
+ *  @author DokoCount
+ */
+#pragma once
+
+#include "doko_core/Game.h"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace doko
+{
+
+/** The levels of the opponents: 0 Anfänger to 4 Profi. */
+constexpr int LevelCount = 5;
+
+/** The games of a tournament round (TSR 8.5.1). */
+constexpr int TournamentGames = 24;
+
+/** @brief The samples the strong bot draws at a level.
+ *  @param[in] level 0 to LevelCount - 1
+ *  @return 0 for the simple bots (levels 0 and 1)
+ */
+int levelSamples( int level );
+
+/** @brief The rating a level stands for (start values; the player's rating is measured against them).
+ *  @param[in] level 0 to LevelCount - 1
+ *  @return the rating
+ */
+int levelRating( int level );
+
+/** @brief The player's rating after a game against three bots of a level (Elo, K = 20).
+ *  @param[in] rating the rating before
+ *  @param[in] level the opponents' level
+ *  @param[in] result 1 won, 0 lost, 0.5 nobody won
+ *  @return the rating after
+ */
+double updateRating( double rating, int level, double result );
+
+/** @brief The card a bot of a level plays now.
+ *  @param[in] game the game; the bot is the player to play
+ *  @param[in] level the level
+ *  @param[in] seed the random choices come from it
+ *  @param[in] samples at most this many samples (the device's time budget); 0 for the level's own number
+ *  @return a legal card
+ */
+Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0 );
+
+/** @brief Lets the bot to play announce, as a bot of a level would.
+ *  @param[in,out] game the game
+ *  @param[in] level the level
+ *  @param[in] seed the random choices come from it
+ */
+void levelCalls( Game &game, int level, std::uint64_t seed );
+
+/** What a player says in the reservation (TSR 4.1). */
+enum class ReserveE : std::uint8_t
+{
+    HEALTHY, ///< gesund (with both Kreuz-Damen: the wedding is announced)
+    SILENT,  ///< stille Hochzeit
+    SOLO     ///< a solo
+};
+
+/** How the game came about: the setup it can be dealt again from. */
+struct SetupT
+{
+    ReserveE  m_kind    = ReserveE::HEALTHY;  ///< the winning reservation
+    GameTypeE m_type    = GameTypeE::NORMAL;  ///< the solo's kind
+    int       m_soloist = -1;                 ///< who plays the solo
+    int       m_leader  = 0;                  ///< who leads to the first trick
+    bool      m_duty    = false;              ///< the solo is a Pflichtsolo
+    bool      m_shown   = false;              ///< the Pflichtsolo was forced at the end of the round ("vorgeführt")
+};
+
+/** One move: an announcement or a card. */
+struct MoveT
+{
+    bool  m_call   = false;          ///< an announcement, else a card
+    int   m_player = 0;              ///< who
+    CallE m_level  = CallE::NONE;    ///< the level announced
+    Card  m_card   = {};             ///< the card played
+};
+
+/** A round of free games: player 0 against three bots. */
+class Round
+{
+public:
+    /** @brief Deals the next game: the dealer moves on, except after a Pflichtsolo that was not forced (TSR 4.2.5).
+     *  @param[in] rules the settings for this game
+     *  @param[in] seed the deal comes from it
+     */
+    void deal( const RulesT &rules, std::uint64_t seed );
+
+    /** @brief The player left of the dealer, who leads unless a Pflichtsolo is played.
+     *  @return 0 to 3
+     */
+    int leftOfDealer() const { return ( m_dealer + 1 ) % PlayerCount; }
+
+    /** @brief Whether a player still owes the Pflichtsolo of the tournament round.
+     *  @param[in] seat 0 to 3
+     *  @return true in a tournament round before the player's Pflichtsolo
+     */
+    bool owesSolo( int seat ) const { return m_tournament && !m_soloDone[ seat ]; }
+
+    /** @brief The player who must play the Pflichtsolo now (TSR 4.2.3: as many open Pflichtsoli as games left).
+     *  @return 0 to 3, or -1
+     */
+    int presented() const;
+
+    /** @brief Whether the tournament round is over.
+     *  @return true after 24 games
+     */
+    bool roundOver() const { return m_tournament && m_games >= TournamentGames; }
+
+    /** @brief Starts the game from the player's reservation and the bots' (TSR 4.1.5 to 4.1.7: Pflichtsolo before
+     *         Lustsolo before a wedding, the front seat first).
+     *  @param[in] reserve what the player says
+     *  @param[in] type the player's solo
+     *  @param[in] seed the bots' choices come from it
+     */
+    void begin( ReserveE reserve, GameTypeE type, std::uint64_t seed );
+
+    /** @brief Plays a card for the player to play and records it.
+     *  @param[in] card the card
+     *  @return false when it is not allowed
+     */
+    bool play( Card card );
+
+    /** @brief Announces and records it.
+     *  @param[in] player 0 to 3
+     *  @param[in] level the level
+     *  @return false when it is not allowed
+     */
+    bool call( int player, CallE level );
+
+    /** @brief One step of the bot to play: its announcements, then its card.
+     *  @param[in] seed the bot's choices come from it
+     *  @param[in] samples at most this many samples for the strong bot (0: the level's own)
+     */
+    void botStep( std::uint64_t seed, int samples = 0 );
+
+    /** @brief Writes the finished game onto the list: sums, games, Pflichtsoli, the next dealer. */
+    void finish();
+
+    /** @brief Takes back the player's last card and everything after it.
+     *  @return false when there is nothing to take back
+     */
+    bool undo();
+
+    /** @brief The round as text, to continue it later.
+     *  @return the text
+     */
+    std::string save() const;
+
+    /** @brief Reads a round written by save().
+     *  @param[in] text the text
+     *  @return false when it cannot be read (the round is unchanged then)
+     */
+    bool load( const std::string &text );
+
+    RulesT                                     m_rules;              ///< the settings of the game dealt
+    int                                        m_level      = 3;     ///< the opponents' level
+    bool                                       m_tournament = false; ///< a tournament round of 24 games
+    int                                        m_dealer     = 3;     ///< who dealt the game
+    int                                        m_games      = 0;     ///< the games written down
+    std::array<int, PlayerCount>               m_totals     = {};    ///< the list's sums
+    std::array<bool, PlayerCount>              m_soloDone   = {};    ///< the Pflichtsolo is played
+    bool                                       m_dealAgain  = false; ///< the dealer deals again (after a Pflichtsolo)
+    std::uint64_t                              m_seed       = 0;     ///< the deal's seed
+    std::array<std::vector<Card>, PlayerCount> m_hands;              ///< the deal
+    SetupT                                     m_setup;              ///< how the game came about
+    std::vector<MoveT>                         m_moves;              ///< the moves so far
+    std::optional<Game>                        m_game;               ///< the game, once begun
+    bool                                       m_written    = false; ///< the finished game is on the list
+    int                                        m_undos      = 0;     ///< cards taken back in this game
+    int                                        m_tips       = 0;     ///< tips asked for in this game
+
+private:
+    /** @brief The game from the setup and the first moves.
+     *  @param[in] count how many moves
+     *  @return the game
+     */
+    Game rebuild( size_t count ) const;
+};
+
+/** @brief Whether a solo should be declared, and which (the strong bot's rollouts).
+ *  @param[in] rules the settings
+ *  @param[in] hand the hand
+ *  @param[in] seat the player
+ *  @param[in] leader who leads to the first trick
+ *  @param[in] seed the deals come from it
+ *  @param[in] forced a solo must be played: the best one even if it loses
+ *  @param[out] type the solo
+ *  @return true when a solo is declared
+ */
+bool chooseSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed,
+                 bool forced, GameTypeE &type );
+
+} // namespace doko

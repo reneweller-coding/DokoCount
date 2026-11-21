@@ -68,6 +68,13 @@ App::App( Ui &ui, const OptionsT &options )
         text << in.rdbuf();
         trainer::loadProgress( text.str(), m_progress );
     }
+    // The free round left last time (it goes on when the free game is opened).
+    if ( std::ifstream round{ roundPath(), std::ios::binary } )
+    {
+        std::stringstream text;
+        text << round.rdbuf();
+        m_free.m_round.load( text.str() );
+    }
     auto choice = [this]( const char *key, int fallback )
     {
         const auto it = m_progress.m_choices.find( key );
@@ -482,6 +489,15 @@ void App::finishTask()
     int right = 0;
     for ( size_t i = 0; i < s.m_answers.size() && i < s.m_task.m_questions.size(); ++i )
         right += trainer::isRight( s.m_task.m_questions[ i ], s.m_answers[ i ] ) ? 1 : 0;
+    // The counting curve: the Augen counted in the lessons, the probe and the game of the day.
+    if ( s.m_task.m_lesson.rfind( "A", 0 ) == 0 || s.m_kind == KindE::PROBE || s.m_kind == KindE::DAILY )
+        for ( size_t i = 0; i < s.m_answers.size() && i < s.m_task.m_questions.size(); ++i )
+            if ( s.m_task.m_questions[ i ].m_kind == trainer::AnswerE::NUMBER )
+            {
+                std::array<int, 4> &day = m_progress.m_countDays[ today() ];
+                ++day[ 0 ];
+                day[ 1 ] += trainer::isRight( s.m_task.m_questions[ i ], s.m_answers[ i ] ) ? 1 : 0;
+            }
     bool correct = !s.m_task.m_questions.empty() &&
                    right >= s.m_task.m_passShare * static_cast<double>( s.m_task.m_questions.size() ) - 1e-9;
 

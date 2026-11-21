@@ -160,7 +160,10 @@ void makeDeckTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         StepT              s     = detail::trickStep( trick );
         s.m_kind                 = StepKindE::CARDS; // shown in a row: the question is which card
         s.m_winner               = -1;
-        const int position       = doko::trickWinner( trick.m_cards, doko::GameTypeE::NORMAL, task.m_rules );
+        // The game's own winner: it knows whether the Schweine were in force at that trick.
+        int position = 0;
+        for ( int i = 0; i < doko::PlayerCount; ++i )
+            position = trick.playerAt( i ) == trick.m_winner ? i : position;
         std::vector<std::string> choices;
         for ( const Card &c : trick.m_cards )
             choices.push_back( doko::code( c ) );

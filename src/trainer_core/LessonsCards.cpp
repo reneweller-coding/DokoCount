@@ -143,13 +143,28 @@ void makeCardTrackTask( TaskT &task, const RungT &rung, doko::Rng &rng )
                 pick = c;
             }
         }
-        bool      highest = true;
-        const int group   = doko::followGroup( pick, now.type() );
+        bool       highest = true;
+        const int  group   = doko::followGroup( pick, now.type() );
+        const Card fox     = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+        // House rule Schweine: the holder's Karo-Asse are the highest trumps (covert ones as soon as they are played).
+        const int  swines  = now.swinesSeat();
+        const bool mySwine = swines == 0 && pick == fox;
         for ( int p = 1; p < doko::PlayerCount; ++p )
             for ( const Card &c : now.hand( p ) )
-                if ( doko::followGroup( c, now.type() ) == group &&
-                     doko::strength( c, now.type() ) > doko::strength( pick, now.type() ) )
+            {
+                if ( doko::followGroup( c, now.type() ) != group )
+                    continue;
+                if ( mySwine )
+                    continue;
+                if ( swines == p && c == fox )
                     highest = false;
+                else if ( c == pick )
+                    // The other card of the pair: with the house rule the second Herz-Zehn beats the first.
+                    highest = highest && !( now.rules().m_secondTenBeatsFirst && c == Card{ doko::SuitE::HEARTS, doko::RankE::TEN } &&
+                                            doko::isTrump( c, now.type() ) );
+                else if ( doko::strength( c, now.type() ) > doko::strength( pick, now.type() ) )
+                    highest = false;
+            }
         QuestionT q    = yesNo( last, highest, "q.standing" );
         q.m_promptArgs = { "card." + doko::code( pick ) };
         task.m_questions.push_back( q );

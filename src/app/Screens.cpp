@@ -40,15 +40,7 @@ std::string dateOf( int day )
  */
 std::string exportPath()
 {
-#if defined( __ANDROID__ )
-    const char *dir = GetAndroidApp()->activity->externalDataPath;
-    return std::string( dir ? dir : "." ) + "/DokoCount-Fortschritt.json";
-#else
-    const char *home = std::getenv( "USERPROFILE" );
-    if ( !home )
-        home = std::getenv( "HOME" );
-    return std::string( home ? home : "." ) + "/Documents/DokoCount-Fortschritt.json";
-#endif
+    return App::exportFolder() + "/DokoCount-Fortschritt.json";
 }
 
 /** All badges in the order of the notebook. */
@@ -56,6 +48,19 @@ const char *const Badges[] = { "fuchs", "doppelkopf", "karlchen", "schwarz", "se
                                "karten", "partner", "blatt",     "probe",   "tag" };
 
 } // namespace
+
+std::string App::exportFolder()
+{
+#if defined( __ANDROID__ )
+    const char *dir = GetAndroidApp()->activity->externalDataPath;
+    return std::string( dir ? dir : "." );
+#else
+    const char *home = std::getenv( "USERPROFILE" );
+    if ( !home )
+        home = std::getenv( "HOME" );
+    return std::string( home ? home : "." ) + "/Documents";
+#endif
+}
 
 void App::intro()
 {
@@ -325,41 +330,91 @@ void App::kladde()
 
 void App::statsScreen()
 {
-    m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 30.0f, 56.0f, colours::Gold, AlignE::CENTRE );
-    float y = 110.0f;
-    y += m_ui.drawWrapped( m_ui.text( "stats.intro" ), 40.0f, y, CanvasW - 80.0f, 24.0f, colours::Soft ) + 16.0f;
-    // The settings with the most games first; the current ones marked.
+    m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 24.0f, 52.0f, colours::Gold, AlignE::CENTRE );
+    float y = 96.0f;
+    // The rating and the tournaments.
+    std::string head = m_ui.text( "stats.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
+    if ( !m_progress.m_tournaments.empty() )
+    {
+        int best = 4;
+        for ( const trainer::TournamentT &t : m_progress.m_tournaments )
+            best = std::min( best, t.m_place );
+        const trainer::TournamentT &last = m_progress.m_tournaments.back();
+        head += " · " + m_ui.text( "stats.tournaments", { std::to_string( m_progress.m_tournaments.size() ),
+                                                          std::to_string( best ), std::to_string( last.m_place ),
+                                                          std::to_string( last.m_total ) } );
+    }
+    y += m_ui.drawWrapped( head, 40.0f, y, CanvasW - 80.0f, 24.0f, colours::Light ) + 14.0f;
+
+    // The counting curve: the share right per week, the last ten weeks; gold the lessons, light the free games.
+    m_ui.draw( m_ui.text( "stats.curve" ), 40.0f, y, 22.0f, colours::Light );
+    y += 30.0f;
+    const int                          week = today() / 7;
+    std::array<std::array<int, 4>, 10> weeks{};
+    for ( const auto &[ day, c ] : m_progress.m_countDays )
+    {
+        const int ago = week - day / 7;
+        if ( ago >= 0 && ago < 10 )
+            for ( int i = 0; i < 4; ++i )
+                weeks[ 9 - ago ][ i ] += c[ i ];
+    }
+    const float h = 90.0f;
+    DrawLineEx( { 40.0f, y + h }, { CanvasW - 40.0f, y + h }, 2.0f, Fade( colours::Soft, 0.6f ) );
+    for ( int w = 0; w < 10; ++w )
+    {
+        const float x = 50.0f + w * 63.0f;
+        for ( int k = 0; k < 2; ++k )
+        {
+            const int asked = weeks[ w ][ 2 * k ];
+            if ( asked == 0 )
+                continue;
+            const float share = static_cast<float>( weeks[ w ][ 2 * k + 1 ] ) / asked;
+            DrawRectangleRec( { x + k * 26.0f, y + h * ( 1.0f - share ), 22.0f, h * share },
+                              k == 0 ? colours::Gold : colours::Light );
+        }
+    }
+    m_ui.draw( m_ui.text( "stats.curve_note" ), 40.0f, y + h + 6.0f, 20.0f, colours::Soft );
+    y += h + 44.0f;
+
+    // The games, by the rules and the opponents.
+    y += m_ui.drawWrapped( m_ui.text( "stats.intro" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) + 12.0f;
     std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),
                                                                    m_progress.m_gameStats.end() );
     std::sort( rows.begin(), rows.end(),
                []( const auto &a, const auto &b ) { return a.second.m_games > b.second.m_games; } );
-    const std::string now = trainer::rulesKey( m_progress.m_rules, m_free.m_strong );
+    const std::string now = trainer::rulesKey( m_progress.m_rules, m_free.m_round.m_level );
     if ( rows.empty() )
-        m_ui.draw( m_ui.text( "kladde.none" ), 40.0f, y, 28.0f, colours::Soft );
+        m_ui.draw( m_ui.text( "kladde.none" ), 40.0f, y, 26.0f, colours::Soft );
     auto percent = []( int part, int all ) { return std::to_string( all > 0 ? ( 100 * part + all / 2 ) / all : 0 ); };
     for ( const auto &[ key, g ] : rows )
     {
-        if ( y > 1020.0f || key.size() < 13 )
+        if ( y > 1010.0f || key.size() < 13 || key[ 12 ] != 'L' )
             break;
-        // The key is "n0 d1 s2 p1 strong" (trainer::rulesKey).
-        const std::string rules = m_ui.text( key[ 1 ] == '1' ? "stats.nines" : "stats.no_nines" ) + " · " +
-                                  m_ui.text( key[ 4 ] == '1' ? "stats.second_ten" : "stats.first_ten" ) + " · " +
-                                  m_ui.text( std::string( "stats.swines" ) + key[ 7 ] ) + " · " +
-                                  m_ui.text( key[ 10 ] == '1' ? "stats.special" : "stats.no_special" ) + " · " +
-                                  m_ui.text( key.substr( 12 ) == "strong" ? "stats.strong" : "stats.simple" );
-        y += m_ui.drawWrapped( rules, 40.0f, y, CanvasW - 80.0f, 24.0f, key == now ? colours::Gold : colours::Light );
-        const int    n       = std::max( 1, g.m_games );
-        const double score   = static_cast<double>( g.m_score ) / n;
+        // The key is "n0 d1 s2 p1 L3" (trainer::rulesKey).
+        doko::RulesT rules;
+        rules.m_nines               = key[ 1 ] == '1';
+        rules.m_secondTenBeatsFirst = key[ 4 ] == '1';
+        rules.m_swines              = key[ 7 ] != '0';
+        rules.m_swinesCovert        = key[ 7 ] == '2';
+        rules.m_specialPoints       = key[ 10 ] == '1';
+        const std::string level     = key.substr( 13 );
+        y += m_ui.drawWrapped( rulesLine( rules ) + " · " + m_ui.text( "level." + level ), 40.0f, y, CanvasW - 80.0f, 22.0f,
+                               key == now ? colours::Gold : colours::Light );
+        const int    n     = std::max( 1, g.m_games );
+        const double score = static_cast<double>( g.m_score ) / n;
         char         perGame[ 16 ];
         std::snprintf( perGame, sizeof( perGame ), "%+.2f", score );
         std::replace( perGame, perGame + sizeof( perGame ), '.', ',' );
-        y += 4.0f + m_ui.drawWrapped(
-                        m_ui.text( "stats.line", { std::to_string( g.m_games ), percent( g.m_won, g.m_games ), perGame,
-                                                   std::to_string( ( g.m_augen + n / 2 ) / n ), percent( g.m_re, g.m_games ),
-                                                   std::to_string( g.m_soloWon ), std::to_string( g.m_solos ),
-                                                   percent( g.m_calls, g.m_games ) } ),
-                        60.0f, y + 4.0f, CanvasW - 100.0f, 22.0f, colours::Soft );
-        y += 18.0f;
+        std::string text = m_ui.text( "stats.line", { std::to_string( g.m_games ), percent( g.m_won, g.m_games ), perGame,
+                                                      std::to_string( ( g.m_augen + n / 2 ) / n ), percent( g.m_re, g.m_games ),
+                                                      std::to_string( g.m_soloWon ), std::to_string( g.m_solos ),
+                                                      percent( g.m_calls, g.m_games ) } );
+        if ( g.m_asked > 0 )
+            text += " · " + m_ui.text( "stats.asked", { std::to_string( g.m_askedRight ), std::to_string( g.m_asked ) } );
+        if ( g.m_tips + g.m_undos > 0 )
+            text += " · " + m_ui.text( "stats.helps", { std::to_string( g.m_tips ), std::to_string( g.m_undos ) } );
+        y += 4.0f + m_ui.drawWrapped( text, 60.0f, y + 4.0f, CanvasW - 100.0f, 20.0f, colours::Soft );
+        y += 14.0f;
     }
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = m_statsBack;

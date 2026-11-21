@@ -14,6 +14,7 @@
 #include "trainer_core/Lessons.h"
 
 #include "doko_core/Game.h"
+#include "doko_core/Round.h"
 
 #include <array>
 #include <map>
@@ -77,6 +78,19 @@ struct GameStatsT
     int m_solos  = 0; ///< solos the player played
     int m_soloWon = 0; ///< of them won
     int m_calls  = 0; ///< games the player announced in
+    int m_undos  = 0; ///< cards taken back
+    int m_tips   = 0; ///< tips asked for
+    int m_asked  = 0; ///< counting questions asked during the games
+    int m_askedRight = 0; ///< of them answered exactly
+};
+
+/** One finished tournament round of 24 games. */
+struct TournamentT
+{
+    int m_day   = 0; ///< the day it ended
+    int m_level = 0; ///< the opponents' level
+    int m_total = 0; ///< the player's sum on the list
+    int m_place = 0; ///< the player's place at the table, 1 to 4
 };
 
 /** Everything that is saved. */
@@ -95,22 +109,27 @@ struct ProgressT
     int                                 m_dailyDone   = -1; ///< the last day the game of the day was played
     std::vector<std::array<int, 3>>     m_dailyLog;    ///< the games of the day: day, counts right (0 to 2), seconds
     std::map<std::string, GameStatsT>   m_gameStats;   ///< the games played, by rulesKey()
+    double                              m_rating = 1000.0; ///< the player's rating in the free games (doko::updateRating)
+    std::map<int, std::array<int, 4>>   m_countDays;   ///< by day: counting answers in lessons and right, in games and right
+    std::vector<TournamentT>            m_tournaments; ///< the finished tournament rounds
 };
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the
- *         opponents' strength.
+ *         opponents' level.
  *  @param[in] rules the rules
- *  @param[in] strong strong opponents
- *  @return e.g. "n0 d1 s2 p1 strong"
+ *  @param[in] level the opponents' level, 0 to doko::LevelCount - 1
+ *  @return e.g. "n0 d1 s2 p1 L3"
  */
-std::string rulesKey( const doko::RulesT &rules, bool strong );
+std::string rulesKey( const doko::RulesT &rules, int level );
 
-/** @brief Counts a finished game for the player in seat 0.
+/** @brief Counts a finished game for the player in seat 0 and updates the rating.
  *  @param[in,out] progress the progress
  *  @param[in] game the finished game
- *  @param[in] strong strong opponents
+ *  @param[in] level the opponents' level
+ *  @param[in] undos cards taken back in it
+ *  @param[in] tips tips asked for in it
  */
-void countGame( ProgressT &progress, const doko::Game &game, bool strong );
+void countGame( ProgressT &progress, const doko::Game &game, int level, int undos = 0, int tips = 0 );
 
 /** @brief The days in a row the player has practised, with up to two free days in each week (PLAN 5, Serie).
  *  @param[in] days the days practised, ascending

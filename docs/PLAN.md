@@ -504,3 +504,20 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
 - **Spielstatistik** (1.1.2, auf Renes Frage): Jedes freie Spiel zählt dauerhaft je Regeleinstellung und
   Gegnerstärke (`trainer::rulesKey`, `ProgressT::m_gameStats`); Bildschirm aus der Kladde und nach jedem Spiel. Die
   Spiele in den Lektionen zählen nicht mit (dort werden oft nur Teile gespielt).
+- **Version 1.2.0** (Renes Auftrag „alles einbauen“, 21.11.2026):
+  - Hausregeln in den Lektionen: „Wer macht den Stich?“ (K1) nimmt den Gewinner aus dem Spiel selbst (Schweine);
+    „Ist meine Karte die höchste?“ (K7) beachtet Schweine und die zweite Dulle.
+  - `doko::Round` (raylib-frei, getestet): Geber, Vorbehalte nach TSR 4.1.5–4.1.7, Turnierrunde 24 Spiele (8.5.1)
+    mit Pflichtsolo (8.6, 4.2.2 Solist spielt auf, 4.2.3 Vorführung, 4.2.5 derselbe Geber gibt noch einmal, 4.3.1
+    Lustsolo erst nach dem Pflichtsolo), Zugliste für Zurücknehmen und Fortsetzen (Datei `freegame.txt` neben dem
+    Fortschritt). Abweichung: Die stille Hochzeit ersetzt kein Pflichtsolo (wie 4.4.3 b für die angemeldete).
+  - Fünf Gegnerstufen (`levelSamples` 0/0/8/30/80, Stufe 0 mit 25 % beliebiger Karte), Wertung nach Elo (K = 20,
+    Stufen 800/1000/1150/1300/1400 als Startwerte). Statistikschlüssel jetzt mit `L<Stufe>`; alte Schlüssel
+    „strong“/„simple“ werden als L3/L1 gelesen.
+  - Tipp (`evaluateCards`, 40 Stichproben, Grund aus `trainer::tipFor`), Zurücknehmen, Zählfrage im freien Spiel
+    (aus/ab und zu/oft), Zählkurve je Woche (`ProgressT::m_countDays`), Text-Export.
+  - Rechenzeit: Der starke Bot misst seine Zeit je Stichprobe und nimmt auf langsamen Geräten weniger, damit ein Zug
+    höchstens etwa 0,4 s dauert (mindestens 6 Stichproben).
+  - Messlatte `tools/bot_bench`: feste Stellungen, in denen eine einfache Regel und eine tiefe Rechnung
+    (300 Stichproben) mit mindestens einem halben Spielpunkt Abstand übereinstimmen. Stand 1.2.0, 25 je Art
+    (schmieren/billig/holen/Partner lassen): Stufe 0 87 %, 1 95 %, 2 97 %, 3 99 %, 4 100 %.

@@ -4,6 +4,7 @@
  */
 #include "doctest.h"
 
+#include "trainer_core/Analysis.h"
 #include "trainer_core/Play.h"
 #include "trainer_core/Simulation.h"
 
@@ -247,19 +248,32 @@ TEST_CASE( "repetition boxes, session points and the progress file" )
     CHECK( back.m_errors[ "carry" ] == 4 );
     CHECK( back.m_choices[ "technique.weights" ] == "on" );
     // The games played, by the rules.
-    CHECK( rulesKey( doko::RulesT(), true ) == "n0 d1 s2 p1 strong" );
-    CHECK( rulesKey( doko::RulesT::tournament(), false ) == "n0 d0 s0 p1 simple" );
+    CHECK( rulesKey( doko::RulesT(), 3 ) == "n0 d1 s2 p1 L3" );
+    CHECK( rulesKey( doko::RulesT::tournament(), 1 ) == "n0 d0 s0 p1 L1" );
     doko::Rng  rng( 5 );
     doko::Game game( progress.m_rules, doko::dealHands( progress.m_rules, rng ), 0 );
     while ( !game.isOver() )
         REQUIRE( game.play( game.legal().front() ) );
-    countGame( progress, game, true );
-    countGame( progress, game, true );
-    const std::string key = rulesKey( progress.m_rules, true );
+    countGame( progress, game, 3 );
+    countGame( progress, game, 3, 2, 1 );
+    progress.m_countDays[ 20000 ] = { 5, 4, 2, 1 };
+    progress.m_tournaments.push_back( { 20000, 3, 57, 1 } );
+    const std::string key = rulesKey( progress.m_rules, 3 );
     REQUIRE( loadProgress( saveProgress( progress ), back ) );
     CHECK( back.m_gameStats[ key ].m_games == 2 );
     CHECK( back.m_gameStats[ key ].m_score == 2 * game.score().m_playerScores[ 0 ] );
     CHECK( back.m_gameStats[ key ].m_augen == 2 * game.pointsOf( game.partyOf( 0 ) ) );
+    CHECK( back.m_gameStats[ key ].m_undos == 2 );
+    CHECK( back.m_gameStats[ key ].m_tips == 1 );
+    CHECK( back.m_rating == doctest::Approx( progress.m_rating ) );
+    CHECK( back.m_rating != doctest::Approx( 1000.0 ) );
+    CHECK( back.m_countDays[ 20000 ][ 3 ] == 1 );
+    REQUIRE( back.m_tournaments.size() == 1 );
+    CHECK( back.m_tournaments[ 0 ].m_total == 57 );
+    // Old keys of version 1.1.2.
+    ProgressT old;
+    REQUIRE( loadProgress( R"({ "gameStats": { "n0 d1 s2 p1 strong": [ 3, 1, 2, 300, 1, 0, 0, 0 ] } })", old ) );
+    CHECK( old.m_gameStats[ "n0 d1 s2 p1 L3" ].m_games == 3 );
     ProgressT broken;
     CHECK_FALSE( loadProgress( "{ not json", broken ) );
     CHECK_FALSE( broken.m_rules.m_nines );
@@ -347,4 +361,19 @@ TEST_CASE( "grids count copies of a card alike; bets are right on the right side
     CHECK_FALSE( isRight( bet, 2 ) );
     CHECK( betScore( 4, true ) > betScore( 3, true ) );
     CHECK( betScore( 2, true ) > betScore( 0, true ) );
+}
+
+/** @brief Test: the tip's reason for a lead. */
+TEST_CASE( "the tip's reason for a lead" )
+{
+    doko::Rng        rng( 3 );
+    const doko::Game game( doko::RulesT(), doko::dealHands( doko::RulesT(), rng ), 0 );
+    for ( const doko::Card &c : game.hand( 0 ) )
+    {
+        const std::string key = tipFor( game, c );
+        if ( doko::isTrump( c, game.type() ) )
+            CHECK( key == "tip.trump_lead" );
+        else
+            CHECK( ( key == "tip.ace" ) == ( c.m_rank == doko::RankE::ACE ) );
+    }
 }

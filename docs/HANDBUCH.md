@@ -69,12 +69,25 @@ dann nur noch im Kopf.
 
 ## Neben den Lektionen
 
-- **Freies Spiel:** ganze Partien nach vollen Regeln gegen drei Bots, einfach oder stark. Vor dem Spiel sagst du
-  gesund, eine Hochzeit (angesagt oder still) oder ein Solo; die starken Bots spielen selbst Soli, wenn es sich für
-  sie rechnet. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über alle Spiele.
+- **Freies Spiel:** ganze Partien nach vollen Regeln gegen drei Bots in fünf Stufen (Anfänger, Einfach, Mittel,
+  Stark, Profi). Vor dem Spiel sagst du gesund, eine Hochzeit (angesagt oder still) oder ein Solo; ab „Mittel“ spielen
+  die Bots selbst Soli, wenn es sich für sie rechnet. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über
+  alle Spiele. Ein angefangenes Spiel wird nach jedem Zug gespeichert und geht beim nächsten Öffnen weiter.
+  - **Turnier:** 24 Spiele mit einem Pflichtsolo für jeden nach den Turnierregeln: Beim Pflichtsolo spielt der
+    Solist auf, danach gibt derselbe Geber noch einmal; ein Lustsolo gibt es erst nach dem eigenen Pflichtsolo; wer
+    am Ende noch eins schuldet, wird vorgeführt. Platz und Punkte kommen in die Statistik.
+  - **Tipp:** zeigt die Karte, die der starke Bot an deiner Stelle spielen würde, mit einem kurzen Grund.
+  - **Zurücknehmen:** nimmt deine letzte Karte (und was danach kam) zurück.
+  - **Zählfrage:** auf Wunsch fragt das Spiel ab und zu oder oft nach einem Stich, wie viele Augen deine Partei
+    hat (wenn du deinen Partner kennst) oder du in deinen Stichen. Einstellbar unten auf der Seite vor dem Spiel.
+  - **Wertung:** eine Zahl, die mit jedem Spiel gegen die Stärke der Gegner mitwächst (Startwert 1000).
+  - **Als Text:** legt das Spiel (Blätter, Ansagen, Stiche, Ergebnis) als Textdatei neben den Fortschritts-Export
+    und kopiert es unter Windows zugleich in die Zwischenablage.
 - **Spielstatistik:** Jedes freie Spiel wird gespeichert, getrennt nach der Regeleinstellung (Neunen, Dulle,
-  Schweine, Sonderpunkte) und der Stärke der Gegner: Spiele, gewonnen, Punkte und Augen je Spiel, Anteil Re, Soli
-  und Ansagen. Zu finden in der Kladde und nach jedem freien Spiel.
+  Schweine, Sonderpunkte) und der Gegnerstufe: Spiele, gewonnen, Punkte und Augen je Spiel, Anteil Re, Soli,
+  Ansagen, Zählfragen, Tipps und zurückgenommene Karten. Dazu die Wertung, die Turniere und die **Zählkurve**: der
+  Anteil richtig gezählter Augen je Woche, in den Lektionen und im freien Spiel. Zu finden in der Kladde und nach
+  jedem freien Spiel.
 - **Auswertung:** Nach jedem freien Spiel und nach den Lektionen, in denen du selbst spielst, rechnet der starke Bot
   jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und, wenn eine
   einfache Regel passt, dem Grund (Fuchs verloren, Partner überstochen, nicht geschmiert …).

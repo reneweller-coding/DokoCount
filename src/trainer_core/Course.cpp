@@ -294,7 +294,13 @@ std::string saveProgress( const ProgressT &progress )
     j[ "dailyDone" ]   = progress.m_dailyDone;
     j[ "dailyLog" ]    = progress.m_dailyLog;
     for ( const auto &[ key, g ] : progress.m_gameStats )
-        j[ "gameStats" ][ key ] = { g.m_games, g.m_won, g.m_score, g.m_augen, g.m_re, g.m_solos, g.m_soloWon, g.m_calls };
+        j[ "gameStats" ][ key ] = { g.m_games, g.m_won,   g.m_score, g.m_augen, g.m_re,    g.m_solos,
+                                    g.m_soloWon, g.m_calls, g.m_undos, g.m_tips, g.m_asked, g.m_askedRight };
+    j[ "rating" ] = progress.m_rating;
+    for ( const auto &[ day, c ] : progress.m_countDays )
+        j[ "countDays" ][ std::to_string( day ) ] = c;
+    for ( const TournamentT &t : progress.m_tournaments )
+        j[ "tournaments" ].push_back( { t.m_day, t.m_level, t.m_total, t.m_place } );
     return j.dump( 1 );
 }
 
@@ -351,10 +357,28 @@ bool loadProgress( const std::string &text, ProgressT &progress )
             {
                 GameStatsT g;
                 const std::vector<int> n = v.get<std::vector<int>>();
-                int *fields[] = { &g.m_games, &g.m_won, &g.m_score, &g.m_augen, &g.m_re, &g.m_solos, &g.m_soloWon, &g.m_calls };
-                for ( size_t i = 0; i < n.size() && i < 8; ++i )
+                int *fields[] = { &g.m_games,   &g.m_won,   &g.m_score, &g.m_augen, &g.m_re,    &g.m_solos,
+                                  &g.m_soloWon, &g.m_calls, &g.m_undos, &g.m_tips,  &g.m_asked, &g.m_askedRight };
+                for ( size_t i = 0; i < n.size() && i < 12; ++i )
                     *fields[ i ] = n[ i ];
-                progress.m_gameStats[ key ] = g;
+                // Keys of version 1.1.2 named the opponents "strong" (now level 3) or "simple" (level 1).
+                std::string name = key;
+                if ( name.size() > 7 && name.substr( name.size() - 7 ) == " strong" )
+                    name = name.substr( 0, name.size() - 7 ) + " L3";
+                else if ( name.size() > 7 && name.substr( name.size() - 7 ) == " simple" )
+                    name = name.substr( 0, name.size() - 7 ) + " L1";
+                progress.m_gameStats[ name ] = g;
+            }
+        progress.m_rating = j.value( "rating", 1000.0 );
+        if ( j.contains( "countDays" ) )
+            for ( const auto &[ day, v ] : j[ "countDays" ].items() )
+                progress.m_countDays[ std::stoi( day ) ] = v.get<std::array<int, 4>>();
+        if ( j.contains( "tournaments" ) )
+            for ( const auto &v : j[ "tournaments" ] )
+            {
+                const std::vector<int> n = v.get<std::vector<int>>();
+                if ( n.size() >= 4 )
+                    progress.m_tournaments.push_back( { n[ 0 ], n[ 1 ], n[ 2 ], n[ 3 ] } );
             }
     }
     catch ( const nlohmann::json::exception & )
@@ -371,30 +395,34 @@ bool loadProgress( const std::string &text, ProgressT &progress )
 namespace trainer
 {
 
-std::string rulesKey( const doko::RulesT &rules, bool strong )
+std::string rulesKey( const doko::RulesT &rules, int level )
 {
     const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1;
     return std::string( "n" ) + ( rules.m_nines ? "1" : "0" ) + " d" + ( rules.m_secondTenBeatsFirst ? "1" : "0" ) +
            " s" + std::to_string( swines ) + " p" + ( rules.m_specialPoints ? "1" : "0" ) +
-           ( strong ? " strong" : " simple" );
+           " L" + std::to_string( level );
 }
 
-void countGame( ProgressT &progress, const doko::Game &game, bool strong )
+void countGame( ProgressT &progress, const doko::Game &game, int level, int undos, int tips )
 {
     if ( !game.isOver() )
         return;
     // The rules of the game itself (a copy carries the settings it was played with).
-    GameStatsT        &g     = progress.m_gameStats[ rulesKey( game.rules(), strong ) ];
+    GameStatsT        &g     = progress.m_gameStats[ rulesKey( game.rules(), level ) ];
     const doko::ScoreT score = game.score();
     const doko::PartyE own   = game.partyOf( 0 );
     ++g.m_games;
-    g.m_won += score.m_winner == own ? 1 : 0;
+    g.m_won += score.m_winner && *score.m_winner == own ? 1 : 0;
     g.m_score += score.m_playerScores[ 0 ];
     g.m_augen += game.pointsOf( own );
     g.m_re += own == doko::PartyE::RE ? 1 : 0;
     const bool solo = game.contract() == doko::ContractE::SOLO && game.declarer() == 0;
     g.m_solos += solo ? 1 : 0;
     g.m_soloWon += solo && score.m_winner == own ? 1 : 0;
+    g.m_undos += undos;
+    g.m_tips += tips;
+    progress.m_rating = doko::updateRating( progress.m_rating, level,
+                                            !score.m_winner ? 0.5 : *score.m_winner == own ? 1.0 : 0.0 );
     for ( const doko::CallEventT &c : game.callEvents() )
         if ( c.m_player == 0 )
         {
