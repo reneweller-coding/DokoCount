@@ -246,6 +246,20 @@ TEST_CASE( "repetition boxes, session points and the progress file" )
     CHECK( back.m_review[ "card:HA" ].m_box == 0 );
     CHECK( back.m_errors[ "carry" ] == 4 );
     CHECK( back.m_choices[ "technique.weights" ] == "on" );
+    // The games played, by the rules.
+    CHECK( rulesKey( doko::RulesT(), true ) == "n0 d1 s2 p1 strong" );
+    CHECK( rulesKey( doko::RulesT::tournament(), false ) == "n0 d0 s0 p1 simple" );
+    doko::Rng  rng( 5 );
+    doko::Game game( progress.m_rules, doko::dealHands( progress.m_rules, rng ), 0 );
+    while ( !game.isOver() )
+        REQUIRE( game.play( game.legal().front() ) );
+    countGame( progress, game, true );
+    countGame( progress, game, true );
+    const std::string key = rulesKey( progress.m_rules, true );
+    REQUIRE( loadProgress( saveProgress( progress ), back ) );
+    CHECK( back.m_gameStats[ key ].m_games == 2 );
+    CHECK( back.m_gameStats[ key ].m_score == 2 * game.score().m_playerScores[ 0 ] );
+    CHECK( back.m_gameStats[ key ].m_augen == 2 * game.pointsOf( game.partyOf( 0 ) ) );
     ProgressT broken;
     CHECK_FALSE( loadProgress( "{ not json", broken ) );
     CHECK_FALSE( broken.m_rules.m_nines );

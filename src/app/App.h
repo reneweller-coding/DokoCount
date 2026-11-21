@@ -46,7 +46,8 @@ enum class ScreenE
     KLADDE,   ///< the notebook: statistics, badges
     LOG,      ///< the evening log
     FREE,     ///< a free game with the full rules
-    REVIEW    ///< the review of a game the player played
+    REVIEW,   ///< the review of a game the player played
+    STATS     ///< the free games, by the rules they were played with
 };
 
 /** Where a task stands. */
@@ -176,6 +177,8 @@ private:
     void kladde();
     /** @brief The evening log. */
     void logScreen();
+    /** @brief The free games counted by rule setting. */
+    void statsScreen();
     /** @brief The free game: reservation, play, result (FreePlay.cpp). */
     void freePlay();
     /** @brief Deals the next free game. */
@@ -335,6 +338,7 @@ private:
     bool                m_logActualField = false; ///< the evening log: typing into the result
     FreeT               m_free;            ///< the free game
     std::optional<doko::Game> m_reviewGame; ///< the game being reviewed
+    ScreenE                   m_statsBack = ScreenE::KLADDE; ///< where the statistics go back to
     std::optional<trainer::GameReviewT> m_review; ///< its review, once computed
     ScreenE             m_reviewBack = ScreenE::HOME; ///< where the review returns to
     std::optional<doko::Game> m_lastPlayed; ///< the last game played in a lesson (to review it)

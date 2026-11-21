@@ -293,6 +293,8 @@ std::string saveProgress( const ProgressT &progress )
     j[ "calibration" ] = progress.m_calibration;
     j[ "dailyDone" ]   = progress.m_dailyDone;
     j[ "dailyLog" ]    = progress.m_dailyLog;
+    for ( const auto &[ key, g ] : progress.m_gameStats )
+        j[ "gameStats" ][ key ] = { g.m_games, g.m_won, g.m_score, g.m_augen, g.m_re, g.m_solos, g.m_soloWon, g.m_calls };
     return j.dump( 1 );
 }
 
@@ -344,6 +346,16 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         progress.m_calibration = j.value( "calibration", std::vector<std::array<int, 2>>() );
         progress.m_dailyDone   = j.value( "dailyDone", -1 );
         progress.m_dailyLog    = j.value( "dailyLog", std::vector<std::array<int, 3>>() );
+        if ( j.contains( "gameStats" ) )
+            for ( const auto &[ key, v ] : j[ "gameStats" ].items() )
+            {
+                GameStatsT g;
+                const std::vector<int> n = v.get<std::vector<int>>();
+                int *fields[] = { &g.m_games, &g.m_won, &g.m_score, &g.m_augen, &g.m_re, &g.m_solos, &g.m_soloWon, &g.m_calls };
+                for ( size_t i = 0; i < n.size() && i < 8; ++i )
+                    *fields[ i ] = n[ i ];
+                progress.m_gameStats[ key ] = g;
+            }
     }
     catch ( const nlohmann::json::exception & )
     {
@@ -358,6 +370,38 @@ bool loadProgress( const std::string &text, ProgressT &progress )
 
 namespace trainer
 {
+
+std::string rulesKey( const doko::RulesT &rules, bool strong )
+{
+    const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1;
+    return std::string( "n" ) + ( rules.m_nines ? "1" : "0" ) + " d" + ( rules.m_secondTenBeatsFirst ? "1" : "0" ) +
+           " s" + std::to_string( swines ) + " p" + ( rules.m_specialPoints ? "1" : "0" ) +
+           ( strong ? " strong" : " simple" );
+}
+
+void countGame( ProgressT &progress, const doko::Game &game, bool strong )
+{
+    if ( !game.isOver() )
+        return;
+    // The rules of the game itself (a copy carries the settings it was played with).
+    GameStatsT        &g     = progress.m_gameStats[ rulesKey( game.rules(), strong ) ];
+    const doko::ScoreT score = game.score();
+    const doko::PartyE own   = game.partyOf( 0 );
+    ++g.m_games;
+    g.m_won += score.m_winner == own ? 1 : 0;
+    g.m_score += score.m_playerScores[ 0 ];
+    g.m_augen += game.pointsOf( own );
+    g.m_re += own == doko::PartyE::RE ? 1 : 0;
+    const bool solo = game.contract() == doko::ContractE::SOLO && game.declarer() == 0;
+    g.m_solos += solo ? 1 : 0;
+    g.m_soloWon += solo && score.m_winner == own ? 1 : 0;
+    for ( const doko::CallEventT &c : game.callEvents() )
+        if ( c.m_player == 0 )
+        {
+            ++g.m_calls;
+            break;
+        }
+}
 
 int streak( const std::vector<int> &days, int today )
 {

@@ -176,6 +176,8 @@ void App::freeTable()
         for ( int p = 0; p < doko::PlayerCount; ++p )
             f.m_totals[ p ] += score.m_playerScores[ p ];
         ++f.m_games;
+        trainer::countGame( m_progress, g, f.m_strong );
+        save();
         f.m_step = 2;
         return;
     }
@@ -288,7 +290,12 @@ void App::freeResult()
         m_autoAt = m_now + 0.05;
         startFreeGame();
     }
-    if ( m_ui.button( { 40.0f, 1130.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 36.0f ) )
+    if ( m_ui.button( { 40.0f, 1130.0f, 310.0f, 90.0f }, m_ui.text( "stats.open" ), 32.0f ) )
+    {
+        m_statsBack = ScreenE::FREE;
+        m_screen    = ScreenE::STATS;
+    }
+    if ( m_ui.button( { 370.0f, 1130.0f, 310.0f, 90.0f }, m_ui.text( "ui.back" ), 36.0f ) )
         m_screen = ScreenE::HOME;
 }
 

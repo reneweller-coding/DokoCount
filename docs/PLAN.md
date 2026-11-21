@@ -501,3 +501,6 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   (sie spielen sie immer).
 - **Vorgaben** (Renes Entscheid 21.11.2026): zweite Dulle sticht die erste und Schweine verdeckt ausspielbar sind
   Standard, neben „ohne Neunen“. Die Turnierregeln bleiben wählbar.
+- **Spielstatistik** (1.1.2, auf Renes Frage): Jedes freie Spiel zählt dauerhaft je Regeleinstellung und
+  Gegnerstärke (`trainer::rulesKey`, `ProgressT::m_gameStats`); Bildschirm aus der Kladde und nach jedem Spiel. Die
+  Spiele in den Lektionen zählen nicht mit (dort werden oft nur Teile gespielt).

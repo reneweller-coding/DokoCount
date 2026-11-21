@@ -5,6 +5,7 @@
 #include "app/App.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
@@ -313,8 +314,55 @@ void App::kladde()
         m_ui.draw( std::string( has ? "* " : "  " ) + m_ui.text( std::string( "badge." ) + Badges[ i ] ), x, yy, 24.0f,
                    has ? colours::Gold : Fade( colours::Soft, 0.6f ) );
     }
-    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+    if ( m_ui.button( { 40.0f, 1150.0f, 310.0f, 90.0f }, m_ui.text( "stats.open" ), 32.0f ) )
+    {
+        m_statsBack = ScreenE::KLADDE;
+        m_screen    = ScreenE::STATS;
+    }
+    if ( m_ui.button( { 370.0f, 1150.0f, 310.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
+}
+
+void App::statsScreen()
+{
+    m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 30.0f, 56.0f, colours::Gold, AlignE::CENTRE );
+    float y = 110.0f;
+    y += m_ui.drawWrapped( m_ui.text( "stats.intro" ), 40.0f, y, CanvasW - 80.0f, 24.0f, colours::Soft ) + 16.0f;
+    // The settings with the most games first; the current ones marked.
+    std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),
+                                                                   m_progress.m_gameStats.end() );
+    std::sort( rows.begin(), rows.end(),
+               []( const auto &a, const auto &b ) { return a.second.m_games > b.second.m_games; } );
+    const std::string now = trainer::rulesKey( m_progress.m_rules, m_free.m_strong );
+    if ( rows.empty() )
+        m_ui.draw( m_ui.text( "kladde.none" ), 40.0f, y, 28.0f, colours::Soft );
+    auto percent = []( int part, int all ) { return std::to_string( all > 0 ? ( 100 * part + all / 2 ) / all : 0 ); };
+    for ( const auto &[ key, g ] : rows )
+    {
+        if ( y > 1020.0f || key.size() < 13 )
+            break;
+        // The key is "n0 d1 s2 p1 strong" (trainer::rulesKey).
+        const std::string rules = m_ui.text( key[ 1 ] == '1' ? "stats.nines" : "stats.no_nines" ) + " · " +
+                                  m_ui.text( key[ 4 ] == '1' ? "stats.second_ten" : "stats.first_ten" ) + " · " +
+                                  m_ui.text( std::string( "stats.swines" ) + key[ 7 ] ) + " · " +
+                                  m_ui.text( key[ 10 ] == '1' ? "stats.special" : "stats.no_special" ) + " · " +
+                                  m_ui.text( key.substr( 12 ) == "strong" ? "stats.strong" : "stats.simple" );
+        y += m_ui.drawWrapped( rules, 40.0f, y, CanvasW - 80.0f, 24.0f, key == now ? colours::Gold : colours::Light );
+        const int    n       = std::max( 1, g.m_games );
+        const double score   = static_cast<double>( g.m_score ) / n;
+        char         perGame[ 16 ];
+        std::snprintf( perGame, sizeof( perGame ), "%+.2f", score );
+        std::replace( perGame, perGame + sizeof( perGame ), '.', ',' );
+        y += 4.0f + m_ui.drawWrapped(
+                        m_ui.text( "stats.line", { std::to_string( g.m_games ), percent( g.m_won, g.m_games ), perGame,
+                                                   std::to_string( ( g.m_augen + n / 2 ) / n ), percent( g.m_re, g.m_games ),
+                                                   std::to_string( g.m_soloWon ), std::to_string( g.m_solos ),
+                                                   percent( g.m_calls, g.m_games ) } ),
+                        60.0f, y + 4.0f, CanvasW - 100.0f, 22.0f, colours::Soft );
+        y += 18.0f;
+    }
+    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+        m_screen = m_statsBack;
 }
 
 void App::logScreen()

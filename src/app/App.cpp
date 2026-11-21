@@ -96,6 +96,8 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::LOG;
     else if ( m_options.m_screen == "settings" )
         m_screen = ScreenE::SETTINGS;
+    else if ( m_options.m_screen == "stats" )
+        m_screen = ScreenE::STATS;
     else if ( m_options.m_screen == "intro" )
         m_screen = ScreenE::INTRO;
     else if ( m_options.m_screen == "free" || m_options.m_screen == "freereview" )
@@ -153,6 +155,7 @@ bool App::frame()
     case ScreenE::LOG: logScreen(); break;
     case ScreenE::FREE: freePlay(); break;
     case ScreenE::REVIEW: reviewScreen(); break;
+    case ScreenE::STATS: statsScreen(); break;
     }
     if ( m_now < m_toastUntil )
     {

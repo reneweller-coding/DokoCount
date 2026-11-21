@@ -13,6 +13,8 @@
 #include "trainer_core/Errors.h"
 #include "trainer_core/Lessons.h"
 
+#include "doko_core/Game.h"
+
 #include <array>
 #include <map>
 #include <string>
@@ -64,6 +66,19 @@ struct LogEntryT
     int m_actual = 0; ///< what the tricks held
 };
 
+/** The games played under one setting of the rules (free games and the lessons' own games). */
+struct GameStatsT
+{
+    int m_games  = 0; ///< games played
+    int m_won    = 0; ///< games the player's party won
+    int m_score  = 0; ///< the player's game points, summed
+    int m_augen  = 0; ///< the Augen of the player's party, summed
+    int m_re     = 0; ///< games the player was Re
+    int m_solos  = 0; ///< solos the player played
+    int m_soloWon = 0; ///< of them won
+    int m_calls  = 0; ///< games the player announced in
+};
+
 /** Everything that is saved. */
 struct ProgressT
 {
@@ -79,7 +94,23 @@ struct ProgressT
     std::vector<std::array<int, 2>>     m_calibration; ///< B3: the chance chosen (0 to 4) and the rollout's win %
     int                                 m_dailyDone   = -1; ///< the last day the game of the day was played
     std::vector<std::array<int, 3>>     m_dailyLog;    ///< the games of the day: day, counts right (0 to 2), seconds
+    std::map<std::string, GameStatsT>   m_gameStats;   ///< the games played, by rulesKey()
 };
+
+/** @brief The key under which games with these rules are counted: the rules that change the game and the
+ *         opponents' strength.
+ *  @param[in] rules the rules
+ *  @param[in] strong strong opponents
+ *  @return e.g. "n0 d1 s2 p1 strong"
+ */
+std::string rulesKey( const doko::RulesT &rules, bool strong );
+
+/** @brief Counts a finished game for the player in seat 0.
+ *  @param[in,out] progress the progress
+ *  @param[in] game the finished game
+ *  @param[in] strong strong opponents
+ */
+void countGame( ProgressT &progress, const doko::Game &game, bool strong );
 
 /** @brief The days in a row the player has practised, with up to two free days in each week (PLAN 5, Serie).
  *  @param[in] days the days practised, ascending

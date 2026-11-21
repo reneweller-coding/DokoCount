@@ -13,7 +13,7 @@ Uhr, keine Leben und keine Strafen.
   B geht zurück.
 - **Windows:** Das Zip entpacken und `DokoCount.exe` starten. Der Ordner `assets` muss neben der Datei liegen.
   Der Fortschritt liegt in `%APPDATA%\DokoCount\progress.json`.
-- **Android:** `DokoCount-1.0.0.apk` installieren (Installation aus unbekannten Quellen erlauben). Der
+- **Android:** `DokoCount-<Version>.apk` installieren (Installation aus unbekannten Quellen erlauben). Der
   Fortschritt liegt im privaten Speicher der App.
 
 Beim ersten Start erklären drei Seiten das Wichtigste. Danach wählst du die **Einstufung** (zwei Minuten; sie lässt
@@ -72,6 +72,9 @@ dann nur noch im Kopf.
 - **Freies Spiel:** ganze Partien nach vollen Regeln gegen drei Bots, einfach oder stark. Vor dem Spiel sagst du
   gesund, eine Hochzeit (angesagt oder still) oder ein Solo; die starken Bots spielen selbst Soli, wenn es sich für
   sie rechnet. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über alle Spiele.
+- **Spielstatistik:** Jedes freie Spiel wird gespeichert, getrennt nach der Regeleinstellung (Neunen, Dulle,
+  Schweine, Sonderpunkte) und der Stärke der Gegner: Spiele, gewonnen, Punkte und Augen je Spiel, Anteil Re, Soli
+  und Ansagen. Zu finden in der Kladde und nach jedem freien Spiel.
 - **Auswertung:** Nach jedem freien Spiel und nach den Lektionen, in denen du selbst spielst, rechnet der starke Bot
   jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und, wenn eine
   einfache Regel passt, dem Grund (Fuchs verloren, Partner überstochen, nicht geschmiert …).
