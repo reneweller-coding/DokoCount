@@ -1,0 +1,318 @@
+/** @file Bot.cpp
+ *  @brief Computer players with simple, table-like rules.
+ *  @author DokoCount
+ */
+#include "doko_core/Bot.h"
+
+#include <algorithm>
+#include <limits>
+
+namespace doko
+{
+
+namespace
+{
+
+constexpr Card ClubQueen  = { SuitE::CLUBS, RankE::QUEEN };   ///< die Alte
+constexpr Card DiamondAce = { SuitE::DIAMONDS, RankE::ACE };  ///< der Fuchs
+constexpr Card HeartTen   = { SuitE::HEARTS, RankE::TEN };    ///< die Dulle
+constexpr int  JackLevel  = 80;                               ///< strength() of the lowest jack in a colour game
+constexpr int  QueenLevel = 90;                               ///< strength() of the lowest queen in a colour game
+
+/** @brief Calls a function for every card already on the table, finished tricks and the running one.
+ *  @param[in] game the game
+ *  @param[in] visit called with the player and the card
+ */
+template <typename VisitT>
+void forEachPlayed( const Game &game, VisitT visit )
+{
+    for ( const TrickT &t : game.tricks() )
+        for ( int i = 0; i < PlayerCount; ++i )
+            visit( t.playerAt( i ), t.m_cards[ i ], t.m_cards[ 0 ] );
+    const TrickT &t = game.current();
+    for ( int i = 0; i < t.m_played; ++i )
+        visit( t.playerAt( i ), t.m_cards[ i ], t.m_cards[ 0 ] );
+}
+
+/** @brief How often a plain suit has been led so far.
+ *  @param[in] game the game
+ *  @param[in] suit the suit
+ *  @return the number of tricks led with it
+ */
+int timesLed( const Game &game, SuitE suit )
+{
+    int n = 0;
+    for ( const TrickT &t : game.tricks() )
+        if ( !isTrump( t.m_cards[ 0 ], game.type() ) && t.m_cards[ 0 ].m_suit == suit )
+            ++n;
+    return n;
+}
+
+/** @brief The cheapest card to throw away: few points, a plain card before a trump, a low one before a high one.
+ *  @param[in] cards the choice
+ *  @param[in] type the kind of game
+ *  @return the card
+ */
+Card lowest( const std::vector<Card> &cards, GameTypeE type )
+{
+    return *std::min_element( cards.begin(), cards.end(),
+                              [type]( Card a, Card b )
+                              {
+                                  const int ka = points( a ) * 1000 + ( isTrump( a, type ) ? 500 : 0 ) + strength( a, type );
+                                  const int kb = points( b ) * 1000 + ( isTrump( b, type ) ? 500 : 0 ) + strength( b, type );
+                                  return ka < kb;
+                              } );
+}
+
+/** @brief The card that gives a partner's trick the most points without wasting a high trump.
+ *  @param[in] cards the choice
+ *  @param[in] type the kind of game
+ *  @return the card
+ */
+Card richest( const std::vector<Card> &cards, GameTypeE type )
+{
+    return *std::max_element( cards.begin(), cards.end(),
+                              [type]( Card a, Card b )
+                              {
+                                  auto key = [type]( Card c )
+                                  { return points( c ) * 10 - ( isTrump( c, type ) && strength( c, type ) >= JackLevel ? 200 : 0 ); };
+                                  return key( a ) < key( b );
+                              } );
+}
+
+/** @brief The weakest card that still takes the trick: a plain card before a trump, then the lowest trump.
+ *  @param[in] winners cards that would take the trick
+ *  @param[in] type the kind of game
+ *  @param[in] atLeast the lowest strength() of a trump to use (0: any)
+ *  @return the card
+ */
+Card cheapestWinner( const std::vector<Card> &winners, GameTypeE type, int atLeast )
+{
+    std::vector<Card> pool;
+    for ( const Card &c : winners )
+        if ( !isTrump( c, type ) || strength( c, type ) >= atLeast )
+            pool.push_back( c );
+    if ( pool.empty() )
+        pool = winners;
+    return *std::min_element( pool.begin(), pool.end(),
+                              [type]( Card a, Card b )
+                              {
+                                  const int ka = ( isTrump( a, type ) ? 1000 : 0 ) + strength( a, type );
+                                  const int kb = ( isTrump( b, type ) ? 1000 : 0 ) + strength( b, type );
+                                  return ka < kb;
+                              } );
+}
+
+/** @brief The card to lead.
+ *  @param[in] game the game
+ *  @param[in] view what the leader knows
+ *  @param[in] legal the cards he may play (his whole hand)
+ *  @return the card
+ */
+Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> &legal )
+{
+    const GameTypeE type = game.type();
+    // An ace of a black suit that has not run yet.
+    for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES } )
+    {
+        const Card ace = { suit, RankE::ACE };
+        if ( !isTrump( ace, type ) && timesLed( game, suit ) == 0 &&
+             std::find( legal.begin(), legal.end(), ace ) != legal.end() )
+            return ace;
+    }
+    std::vector<Card> trumps;
+    std::vector<Card> plain;
+    for ( const Card &c : legal )
+        ( isTrump( c, type ) ? trumps : plain ).push_back( c );
+
+    // Re with a long trump hand draws the trumps, with neither the Fuchs nor the Dulle.
+    const int seat = game.toPlay();
+    if ( view.partyOf( seat ) == PartyE::RE && trumps.size() * 2 >= legal.size() && !trumps.empty() )
+    {
+        std::vector<Card> pull;
+        for ( const Card &c : trumps )
+            if ( !( c == DiamondAce ) && !( c == HeartTen ) )
+                pull.push_back( c );
+        if ( !pull.empty() )
+            return cheapestWinner( pull, type, JackLevel );
+    }
+    // The heart ace in the first run.
+    const Card heartAce = { SuitE::HEARTS, RankE::ACE };
+    if ( !isTrump( heartAce, type ) && timesLed( game, SuitE::HEARTS ) == 0 &&
+         std::find( legal.begin(), legal.end(), heartAce ) != legal.end() )
+        return heartAce;
+    // Else a low card of the shortest plain suit, or the lowest trump.
+    if ( !plain.empty() )
+    {
+        std::array<int, SuitCount> count = {};
+        for ( const Card &c : plain )
+            ++count[ static_cast<int>( c.m_suit ) ];
+        std::vector<Card> shortest;
+        int               best = std::numeric_limits<int>::max();
+        for ( const Card &c : plain )
+            best = std::min( best, count[ static_cast<int>( c.m_suit ) ] );
+        for ( const Card &c : plain )
+            if ( count[ static_cast<int>( c.m_suit ) ] == best )
+                shortest.push_back( c );
+        return lowest( shortest, type );
+    }
+    return lowest( trumps, type );
+}
+
+/** @brief The strength of a hand for an announcement: long trumps and high trumps, against what a hand holds on average.
+ *  @param[in] hand the cards
+ *  @param[in] type the kind of game
+ *  @param[in] rules the settings (the deck)
+ *  @return true for a hand worth Re or Kontra
+ */
+bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &rules )
+{
+    int trumps = 0;
+    int high   = 0;
+    for ( const Card &c : hand )
+        if ( isTrump( c, type ) )
+        {
+            ++trumps;
+            if ( strength( c, type ) >= QueenLevel + 2 ) // Herz-Zehn, Kreuz- and Pik-Dame
+                ++high;
+        }
+    // The trumps an average hand holds: 6 of 10 without nines, 6.5 of 12 with. Measured with trick_stats: about
+    // a quarter (without nines) to a half (with nines) of the games have an announcement.
+    const double average = static_cast<double>( groupSize( TrumpGroup, type, rules ) ) * rules.handSize() /
+                           static_cast<double>( makeDeck( rules.m_nines ).size() );
+    return ( trumps >= average + 1.5 && high >= 2 ) || trumps >= average + 2.5;
+}
+
+} // namespace
+
+PartyView::PartyView( const Game &game, int seat )
+    : m_own( game.partyOf( seat ) )
+{
+    m_known[ seat ] = m_own;
+    const ContractE contract = game.contract();
+    if ( contract == ContractE::SOLO )
+    {
+        for ( int p = 0; p < PlayerCount; ++p )
+            m_known[ p ] = p == game.declarer() ? PartyE::RE : PartyE::KONTRA;
+        return;
+    }
+    if ( contract == ContractE::WEDDING )
+    {
+        m_known[ game.declarer() ] = PartyE::RE;
+        if ( game.weddingSettled() )
+            for ( int p = 0; p < PlayerCount; ++p )
+                m_known[ p ] = game.partyOf( p );
+        return;
+    }
+    if ( contract == ContractE::SILENT_WEDDING && seat == game.declarer() )
+    {
+        for ( int p = 0; p < PlayerCount; ++p )
+            m_known[ p ] = p == seat ? PartyE::RE : PartyE::KONTRA;
+        return;
+    }
+    // TSR 5.5.1: a played Kreuz-Dame, an announcement, a plain card thrown on a trump lead.
+    std::array<bool, PlayerCount> queen = {};
+    forEachPlayed( game,
+                   [&]( int player, Card card, Card led )
+                   {
+                       if ( card == ClubQueen )
+                       {
+                           m_known[ player ] = PartyE::RE;
+                           queen[ player ]   = true;
+                       }
+                       else if ( isTrump( led, game.type() ) && !isTrump( card, game.type() ) && !queen[ player ] )
+                           m_known[ player ] = PartyE::KONTRA;
+                   } );
+    for ( const CallEventT &call : game.callEvents() )
+        m_known[ call.m_player ] = call.m_party;
+    // Two of one party known: the others are the other party.
+    for ( const PartyE party : { PartyE::RE, PartyE::KONTRA } )
+    {
+        int count = 0;
+        for ( int p = 0; p < PlayerCount; ++p )
+            count += m_known[ p ] == party ? 1 : 0;
+        if ( count == 2 )
+            for ( int p = 0; p < PlayerCount; ++p )
+                if ( !m_known[ p ].has_value() )
+                    m_known[ p ] = other( party );
+    }
+}
+
+Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
+{
+    (void)style;
+    const std::vector<Card> legal = game.legal();
+    if ( legal.size() == 1 )
+        return legal.front();
+    const int       seat = game.toPlay();
+    const PartyView view( game, seat );
+    const GameTypeE type  = game.type();
+    const TrickT   &trick = game.current();
+    if ( trick.m_played == 0 )
+        return leadCard( game, view, legal );
+
+    // Who takes the trick so far.
+    int bestPos = 0;
+    for ( int i = 1; i < trick.m_played; ++i )
+        if ( beats( trick.m_cards[ i ], trick.m_cards[ bestPos ], type, game.rules() ) )
+            bestPos = i;
+    const Card best        = trick.m_cards[ bestPos ];
+    const int  bestPlayer  = trick.playerAt( bestPos );
+    const bool last        = trick.m_played == PlayerCount - 1;
+    const bool partnerWins = view.isPartner( bestPlayer );
+
+    std::vector<Card> winners;
+    for ( const Card &c : legal )
+        if ( beats( c, best, type, game.rules() ) )
+            winners.push_back( c );
+
+    if ( partnerWins )
+    {
+        // Schmieren when the partner's trick is safe: he is last but one or holds a high card.
+        const bool high = isTrump( best, type ) ? strength( best, type ) >= QueenLevel + 2
+                                                : best.m_rank == RankE::ACE && timesLed( game, best.m_suit ) == 0;
+        if ( last || high )
+            return richest( legal, type );
+        return lowest( legal, type );
+    }
+    if ( winners.empty() )
+        return lowest( legal, type );
+
+    const int  onTable = trick.points();
+    const bool ruff    = isTrump( winners.front(), type ) && !isTrump( trick.m_cards[ 0 ], type );
+    if ( last )
+        return onTable >= 5 || !isTrump( winners.front(), type ) ? cheapestWinner( winners, type, 0 )
+                                                                 : lowest( legal, type );
+    // Not last: an ace of the first run, or a ruff high enough not to be over-trumped cheaply.
+    if ( !isTrump( trick.m_cards[ 0 ], type ) && !ruff )
+        return cheapestWinner( winners, type, 0 );
+    if ( onTable >= 10 || ruff )
+        return cheapestWinner( winners, type, onTable >= 10 ? JackLevel : 0 );
+    // A small trump trick: take it now and then, else keep the trumps.
+    return rng.chance( 0.5 ) ? cheapestWinner( winners, type, 0 ) : lowest( legal, type );
+}
+
+void botCalls( Game &game, const BotStyleT &style, Rng &rng )
+{
+    // A bot decides with its full hand, before its first card, as most players do.
+    const int seat = game.toPlay();
+    if ( static_cast<int>( game.hand( seat ).size() ) != game.rules().handSize() ||
+         game.calls( game.partyOf( seat ) ) != CallE::NONE || !game.mayCall( seat, CallE::PARTY ) )
+        return;
+    if ( strongHand( game.hand( seat ), game.type(), game.rules() ) && rng.chance( style.m_callChance ) )
+        game.call( seat, CallE::PARTY );
+}
+
+Game playBotGame( const RulesT &rules, std::uint64_t seed, const BotStyleT &style )
+{
+    Rng  rng( seed );
+    Game game( rules, dealHands( rules, rng ), static_cast<int>( seed % PlayerCount ) );
+    while ( !game.isOver() )
+    {
+        botCalls( game, style, rng );
+        game.play( botCard( game, style, rng ) );
+    }
+    return game;
+}
+
+} // namespace doko
