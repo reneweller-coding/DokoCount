@@ -1,0 +1,449 @@
+# Plan: Doppelkopf-Zähltrainer (Arbeitstitel „DokoCount“)
+
+Stand: 21.11.2026. Dieser Plan ist für die Umsetzung mit Opus 5.5 geschrieben und setzt kein Wissen aus dem
+Gespräch voraus, in dem er entstanden ist.
+
+## 1. Ziel
+
+Eine App für Android und Windows, mit der man das Mitzählen der Augen beim Doppelkopf lernt: erst die Augen
+einer Partei, später beider Parteien und einzelner Mitspieler. Der Weg dorthin ist in kleine Stufen zerlegt,
+jede Stufe ist ein kurzes Spiel, und die App hebt die Schwierigkeit erst an, wenn die vorige Stufe sicher sitzt.
+
+Erfolgskriterium: Wer die App durchgespielt hat, nennt nach einem selbst gespielten Spiel gegen drei Bots ohne
+Anzeigehilfen die Augen der Gegenpartei in mindestens 8 von 10 Spielen exakt.
+
+Dazu kommt ein zweiter Lehrgang für das Mitzählen der Karten (hohe Trümpfe, Fehl, wer welche Farbe sticht,
+Trumpfzahl), aufgebaut nach demselben Stufenprinzip (Abschnitt 4a). Sein Erfolgskriterium: Nach einem selbst
+gespielten Spiel werden die noch ausstehenden Dullen und Damen sowie die Restkarten jeder Fehlfarbe in mindestens
+8 von 10 Abfragen richtig genannt.
+
+Ebenfalls in Version 1 (Renes Entscheid 21.11.2026): die Lehrgänge „Partner finden“ und „Blatt einschätzen“
+(Abschnitt 4b).
+
+Nicht im Umfang von Version 1: Online-Mehrspieler, Konten, Server, Bots auf Turnierniveau.
+
+Entscheidungen von Rene (21.11.2026): C++ statt Flutter; Kartenzählen gehört dazu; nur französisches Blatt,
+möglichst nahe am Altenburger Standard, keine Pokerkarten.
+
+## 2. Was die Recherche ergeben hat
+
+### 2.1 Erfahrungsberichte von Spielern
+
+Es gibt genug Material, vor allem im Fuchstreff-Forum (drei lange Threads 2012 bis 2017), im Wiki doko-wissen.de
+und in Skat-Foren. Die Aussagen decken sich weitgehend:
+
+| Befund aus den Berichten | Folge für die App |
+|---|---|
+| Überforderung ist das Kernproblem. Wer mehrere Zähler gleichzeitig führt (Trumpf, drei Farben, Augen), verliert alle, sobald im Spiel etwas Spannendes passiert. | Immer nur ein neuer Zähler. Zweiter Zähler erst nach nachgewiesener Sicherheit im ersten. |
+| Rat der starken Spieler: eine Disziplin nach der anderen; erst weiter, wenn sie auch nach vier bis acht Stunden Spiel noch klappt. | Stufen mit Beherrschungsprüfung; am Ende ein Ausdauer-Abend mit 24 Spielen. |
+| Die meisten zählen nur eine Partei, und zwar meist die Gegenpartei: weniger zu zählen, bei Absagen ohnehin die relevante Zahl. Bei Absagen zählt man die Partei, die weniger braucht. | Lehrgang führt über „eigene Stiche“ zu „Gegenpartei“ als Standard; beide Parteien erst spät. |
+| Erst grob, dann genau: 30er-, 25er-, 20er-Stiche einschätzen, später exakt. | Schätzmodus vor Exaktmodus. |
+| Stichwerte wiederholen sich (oft 19, 20, 21, 25, 29, 30, 31). Bilderkombinationen als feste Größen (Dame + Bube + König = 9). Manche merken sich „Bilder“ für einen 25er oder 36er Stich. | Stiche als Muster lernen, nicht als vier Einzeladditionen. Übungsstiche stammen aus simulierten echten Spielen, damit häufige Muster häufig vorkommen. |
+| Bei ungeklärter Partnerschaft können es fast alle nicht; Könner zählen je Spieler und addieren, sobald die Parteien klar sind. | Eigene späte Stufe, in der die Klärung schrittweise später kommt. |
+| Wer Augen zählt, schaut jeden Stich genauer an und behält dadurch auch anderes besser. | Augenzählen ist ein brauchbarer Einstieg ins Merken überhaupt. |
+| Nutzen: laut einem Spitzenspieler 5 bis 8 % mehr gewonnene Spiele, vor allem durch Endspielentscheidungen („darf ich den Stich durchlassen?“) und Gewinnstufen. Das ist eine Einzelmeinung, keine Messung. | Entscheidungsaufgaben im Endspiel zeigen, wofür man zählt. |
+| Warnung: stures Zählen verdrängt das Spielen („mit 117 verloren, aber richtig gezählt“). Fehl und die hohen Trümpfe sind vielen wichtiger als die Augen. | Zählen wird früh mit Zuschauen und Spielen verbunden, nicht nur isoliert gedrillt. Die App sagt ehrlich, dass Augen nur ein Teil sind. |
+| Am Bildschirm ist es leichter als am echten Tisch. | Tischmodus ohne Anzeigen; Abendprotokoll für echte Runden. |
+| Skat: mit den eigenen Augen beginnen, dann die Gegner; eine feste Reihenfolge beibehalten. Der Zähltrainer von skat-spielen.de lässt Zufallsstiche „Ich“ oder „Du“ zuordnen. | Bestätigt die Stufenfolge; feste Zählroutine wird gelehrt. |
+| Ein Spieler merkte nach zwei Jahren, dass er die Kartenwerte nicht sicher kannte. | Einstufung prüft zuerst die Kartenwerte. |
+
+Vorhandene Werkzeuge: Die großen Doppelkopf-Apps (Isar Interactive, Doppelkopf-Palast, Fuchstreff) haben keinen
+Zähl-Lehrgang. Das freie Projekt `maorun/doppelkopf-count-training` (PWA) übt das Addieren von Kartenstapeln im
+Überlebens- und Zeitmodus, aber ohne Stufenaufbau, ohne Parteien und ohne Zählen im laufenden Spiel. Blackjack-
+Zähltrainer zeigen ein bewährtes Muster: erst Kartenwerte, dann laufende Summe, erst Genauigkeit, dann Tempo,
+Abfrage in wachsenden Abständen.
+
+### 2.2 Didaktische Literatur
+
+Eine Studie zum Zählen beim Doppelkopf gibt es nicht. Die folgenden Befunde sind auf die Aufgabe übertragen;
+das ist eine begründete Ableitung, kein Nachweis.
+
+| Befund | Quelle | Folge für die App |
+|---|---|---|
+| Wiederkehrende Teilfertigkeiten automatisieren, damit Arbeitsgedächtnis frei wird; Lernaufgaben von einfach nach komplex mit Hilfen, die abgebaut werden. | Cognitive Load Theory; 4C/ID (van Merriënboer u. a. 2002) | Teilübungen für Kartenwerte, Stichsummen, laufende Summe; ganze Spiele in steigender Komplexität. |
+| Reines Teilaufgabentraining schadet dem Transfer, wenn die Teile später gleichzeitig ausgeführt werden; steigende Schwierigkeit an der ganzen Aufgabe hilft. | Wickens u. a. 2013, Metaanalyse, Human Factors | Ab Stufe 3 enthält jede Sitzung eine Ganzaufgabe (Stichfolge oder Spiel). Kein Abschluss einer Stufe nur über Drills. |
+| Hilfen, die Anfängern nützen, bremsen Fortgeschrittene. | Expertise-Reversal (Kalyuga 2007) | Einstufungstest, Überspringen, Hilfen blenden automatisch aus. |
+| Automatisierung entsteht durch viele gleichartige Abrufe; kleine Aufgabenmengen beschleunigen den Übergang zum Abruf. | Logan (Instance Theory); Rickard u. a. 2008. Die Theorie ist umstritten (Review 2021). | Stichmuster in kleinen Sätzen einführen, erst dann mischen. |
+| Verteiltes Üben und Abrufübungen wirken stark und breit; Mischen hilft bei Aufgabentypen. | Dunlosky u. a. 2013; Latimier u. a. 2021 (g = 0,74 für Verteilung) | Kurze tägliche Sitzungen, Wiederholungsplan, Abfragen statt Zeigen, gemischte Wiederholung. |
+| Lernen ist am schnellsten bei etwa 85 % Erfolgsquote. Hergeleitet für einfache Zwei-Wege-Entscheidungen, also nur ein Richtwert. | Wilson u. a. 2019, Nature Communications | Schwierigkeit wird auf 80 bis 90 % Erfolg geregelt. |
+| Allgemeines Arbeitsgedächtnistraining (n-back) überträgt kaum auf andere Aufgaben. | Metaanalysen zu Updating-Training (u. a. De Simoni & von Bastian 2018) | Kein Gehirnjogging; geübt wird ausschließlich an Karten und Stichen. |
+| Expertengedächtnis ist bereichsgebunden und beruht auf Mustern. | Chase & Simon 1973; Ericsson & Kintsch 1995 | Stichmuster und Summenanker statt Merktricks ohne Kartenbezug. |
+| Gamification wirkt klein bis mittel: kognitiv g = 0,49, motivational g = 0,36, Verhalten g = 0,25; Spielgeschichte und soziale Elemente verstärken die Wirkung auf das Verhalten. Intrinsische Motivation: g = 0,26. | Sailer & Homner 2020; Metaanalyse 2023 (ETR&D) | Spielelemente gezielt und sparsam; eine durchgehende Rahmengeschichte. |
+| Serien (Streaks) erhöhen die Rückkehrquote; belegt ist das nur durch Duolingos eigene Zahlen, nicht für den Lernerfolg. Ranglisten wirken uneinheitlich und können Schwächere entmutigen. | Duolingo-Blog; mehrere Einzelstudien | Milde Serie mit Ruhetagen und ohne Strafe; keine Rangliste, nur Vergleich mit sich selbst. |
+
+## 3. Aufgabenanalyse
+
+Das Mitzählen besteht aus sieben Teilfertigkeiten. Jede Stufe des Lehrgangs fügt genau eine hinzu.
+
+| Kürzel | Fertigkeit | Belastung |
+|---|---|---|
+| F1 | Kartenwert sofort wissen (Ass 11, Zehn 10, König 4, Dame 3, Bube 2, Neun 0) | Abruf |
+| F2 | Stichwert auf einen Blick (vier Karten, Muster) | Abruf, etwas Rechnen |
+| F3 | Laufende Summe halten und fortschreiben | Arbeitsgedächtnis |
+| F4 | Stich der richtigen Seite zuordnen (wer hat gestochen, wessen Stapel) | Regelwissen |
+| F5 | Zählen, während man zuschaut oder selbst spielt | Doppelaufgabe |
+| F6 | Mit der Zahl etwas anfangen (Schwellen 121, 90, 60, 30; Rest = 240 minus Gezähltes; Endspiel) | Schlussfolgern |
+| F7 | Mehrere Zähler bei ungeklärter Partnerschaft; beide Parteien; Ausdauer | Arbeitsgedächtnis |
+
+Feste Zahlen, die die App lehrt: 240 Augen im Spiel, je Farbe 60, im Normalspiel 110 in Trumpf und 130 in Fehl
+(Kreuz 50, Pik 50, Herz 30). Das gilt mit und ohne Neunen, weil die Neun nichts zählt.
+
+**Spiel ohne Neunen ist der Standard** (Renes Vorgabe), mit Neunen ist in den Optionen wählbar. Davon hängen ab:
+
+| | ohne Neunen (Standard) | mit Neunen |
+|---|---|---|
+| Karten, Stiche | 40 Karten, 10 Stiche | 48 Karten, 12 Stiche |
+| Augen je Stich im Schnitt | 24 | 20 |
+| Trümpfe | 24 | 26 |
+| Fehlkarten (Kreuz, Pik, Herz) | 16 (6, 6, 4) | 22 (8, 8, 6) |
+
+Alle Lektionen, Abfragen, Anker und Texte lesen diese Werte aus der Einstellung; nichts davon steht fest im Code.
+Fortschritt wird je Variante getrennt geführt, soweit er von den Zahlen abhängt (Stichbilder, Fehlbestand).
+
+## 4. Der Lehrgang
+
+Zehn Stufen. Jede Stufe besteht aus 4 bis 8 Lektionen von 2 bis 4 Minuten und endet mit einer Prüfung. Eine
+Tagessitzung dauert 5 bis 10 Minuten: kurze Wiederholung fälliger Inhalte, eine neue Lektion, eine Ganzaufgabe.
+
+| Stufe | Titel | Inhalt | Neu | Bestanden, wenn |
+|---|---|---|---|---|
+| 0 | Einstufung | 2 Minuten: Kartenwerte, drei Stiche, eine Folge von vier Stichen | – | legt die Startstufe fest (höchstens Stufe 4) |
+| 1 | Kartenwerte | Karte sehen, Wert tippen; „welche zählt mehr“; Volle, Bilder, Luschen | F1 | 95 % richtig, mittlere Antwortzeit unter 1,5 s |
+| 2 | Stichbilder | Zwei, drei, vier Karten. Erst schätzen (unter 15, um 20, um 25, 30 und mehr), dann exakt. Routine: erst die Vollen, dann die Bilder, Neunen übergehen. Anker: D+B+K = 9, D+B = 5, K+D = 7, K+B = 6, A+10 = 21 | F2 | 90 % exakt bei vier Karten, unter 4 s |
+| 3 | Mein Stapel | Folge von Stichen, alle gehören mir. Summe nach jedem Stich, dann nach jedem zweiten, dann nur am Ende. Länge 2 bis 12 Stiche | F3 | 12 Stiche, nur Endabfrage, 8 von 10 exakt |
+| 4 | Wir und die | Stiche gehen an zwei Seiten; gezählt wird nur eine. Erst ist der Gewinner markiert, dann nicht mehr. Probe: beide Seiten zusammen ergeben 240 | F4 | 8 von 10 exakt ohne Markierung |
+| 5 | Kiebitz | Ein ganzes Spiel der Bots ansehen, Parteien bekannt, Gegenpartei zählen. Abfrage nach Stich 4, 8, 12, später nur am Ende. Tempo steigt in drei Schritten | F5 (zuschauen) | 8 von 10 exakt im mittleren Tempo |
+| 6 | Wozu das Ganze | Schwellenfragen („haben die schon 90?“, „wie viel fehlt uns?“), Absagen (welche Partei zählt man), Endspielaufgaben im 10. und 11. Stich („durchlassen oder nehmen?“). Für Soli: Differenz zu 30 je abgegebenem Stich | F6 | 85 % der Entscheidungen richtig |
+| 7 | Selbst am Tisch | Selbst spielen gegen drei Bots, Parteien früh geklärt. Anzeigen verschwinden schrittweise. Endabfrage erst mit Toleranz ±5, dann exakt | F5 (spielen) | 8 von 10 exakt ohne Anzeigen |
+| 8 | Wer spielt mit wem | Partnerschaft klärt sich erst nach Stich 1, dann 2, 3, 4, später offen. Je Spieler zählen, bei Klärung addieren | F7 | 7 von 10 exakt bei Klärung nach Stich 4 |
+| 9 | Beide Seiten | Beide Parteien zählen, mit Probe über 240. Tischmodus: keine Anzeigen, Stiche werden zügig umgedreht | F7 | 7 von 10 beide Zahlen exakt |
+| 10 | Turnierabend | 24 Spiele am Stück, freiwillig; misst, ob es bei Ermüdung hält | Ausdauer | 20 von 24 exakt |
+
+Die Stichzahlen in der Tabelle sind für das Spiel mit Neunen geschrieben. Ohne Neunen (Standard) gilt
+entsprechend: Folgen bis 10 Stiche, Abfrage nach Stich 3, 6 und 10, Endspielaufgaben im 8. und 9. Stich,
+Turnierabend unverändert 24 Spiele.
+
+Regeln für die Steuerung:
+
+- Die Schwierigkeit einer Lektion hat vier Stellgrößen: Länge der Folge, Abfrageabstand, sichtbare Hilfen, Tempo.
+  Es ändert sich immer nur eine.
+- Ziel sind 80 bis 90 % Erfolg über die letzten 10 Aufgaben. Darüber wird es schwerer, unter 70 % leichter.
+- Nach zwei Fehlern in Folge kommt die zuletzt entfernte Hilfe zurück, ohne Kommentar und ohne Punktabzug.
+- Genauigkeit vor Tempo: Das Tempo steigt erst, wenn die Stufe ohne Hilfen sitzt.
+- Kein Countdown. Tempo heißt, wie schnell die Bots ausspielen („gemütliche Runde“, „Vereinsabend“, „Turnier“).
+  Ein Blitzmodus mit Uhr ist abschaltbar und standardmäßig aus.
+- Fehlerrückmeldung „Nachzählen“: Das Spiel läuft Stich für Stich noch einmal, mit laufender Summe. Die App
+  ordnet den Fehler ein und plant eine passende Wiederholung ein:
+  - Abweichung gleich dem Wert eines Stichs: Stich vergessen oder falscher Seite zugeordnet.
+  - Abweichung gleich der Zahl der Asse: Ass als 10 gezählt.
+  - Abweichung 10 oder 20: Fehler beim Zehnerübergang.
+  - sonst: Stichwert falsch, zurück zu den Stichbildern dieses Musters.
+- Wiederholung nach einem einfachen Karteikastensystem (fünf Fächer, Abstände 1, 2, 4, 8, 16 Tage) über
+  Kartenwerte, Stichmuster und Lektionstypen.
+
+## 4a. Zweiter Lehrgang: Karten mitzählen
+
+Die Berichte nennen eine recht einheitliche Rangfolge dessen, was man sich merken sollte: zuerst die sechs
+höchsten Trümpfe und die Fehlfarben (was lief, wer sticht), dann Füchse und Kreuz-Buben, dann die übrigen Damen,
+zuletzt die Gesamtzahl der Trümpfe. Der Lehrgang folgt dieser Reihenfolge. Auch hier gilt: immer nur ein neuer
+Merkposten, und der nächste erst, wenn der vorige sicher sitzt.
+
+Feste Zahlen im Normalspiel ohne Neunen (Standard): 24 Trümpfe (2 Dullen, 8 Damen, 8 Buben, 6 Karo) und
+16 Fehlkarten (Kreuz 6, Pik 6, Herz 4). Mit Neunen: 26 Trümpfe und 22 Fehlkarten (8, 8, 6). Die Beispiele in
+der Tabelle nennen die Zahlen mit Neunen; die App setzt die der gewählten Variante ein.
+
+| Stufe | Titel | Inhalt | Bestanden, wenn |
+|---|---|---|---|
+| K1 | Das Blatt kennen | Trumpfreihenfolge, Bestand je Gruppe, „wer sticht?“ an einzelnen Stichen. Zugleich Voraussetzung für Stufe 4 des Augen-Lehrgangs | 95 % richtig |
+| K2 | Die großen Sechs | Dullen, Kreuz-Damen, Pik-Damen. Stichfolge ansehen, dann antippen, welche noch draußen sind. Das eigene Blatt zählt als bekannt | 9 von 10 Folgen richtig |
+| K3 | Fehl: was lief | Je Fehlfarbe: wie oft gespielt, sind Ass und Zehn gefallen, wie viele Karten stehen noch aus. Erst nur Kreuz und Pik, dann Herz dazu | 8 von 10 richtig |
+| K4 | Wer ist frei | Wer hat welche Farbe gestochen oder abgeworfen. Frage: „Kann ich Pik nachspielen, ohne dass der Gegner sticht?“ | 85 % der Entscheidungen richtig |
+| K5 | Füchse, Karlchen, Damen | Karo-Asse und Kreuz-Buben; die übrigen Damen nach der 2-2-2-Merkweise (Herz, Karo, je zwei; jede gefallene Dame senkt die Ziffer) | 8 von 10 richtig |
+| K6 | Trumpfzahl | Wie viele Trümpfe haben die anderen noch. Zwei Wege werden gezeigt: herunterzählen, oder aus den gefallenen Fehlkarten zurückrechnen | 8 von 10 exakt |
+| K7 | Stehkarten | „Ist meine Karte hoch?“, „Geht das Ass noch durch?“ Entscheidungsaufgaben aus Spielstellungen | 85 % richtig |
+| K8 | Alles zusammen | Selbst spielen: erst ein Karten-Merkposten plus Augen der Gegenpartei, dann zwei. Der Spieler wählt, welche Posten; die App empfiehlt je nach Blatt (lange Trümpfe: Damen; Absage: Augen) | 7 von 10 Spiele, alle gewählten Posten richtig |
+
+Ablauf und Regelung wie in Abschnitt 4 (Stellgrößen, Zielband, Rückkehr der Hilfen, Wiederholungsplan). Die
+Abfrage erfolgt durch Antippen auf einem Kartenraster („was ist noch draußen?“), durch eine Zahl oder durch eine
+Ja-Nein-Entscheidung. „Nachzählen“ zeigt die Folge noch einmal und blendet das Raster mit, auf dem gefallene
+Karten verschwinden.
+
+Verzahnung: K1 ist für alle Pflicht. Danach sind beide Lehrgänge frei wählbar und laufen nebeneinander; eine
+Tagessitzung mischt sie nicht innerhalb einer Lektion. K8 setzt Stufe 7 des Augen-Lehrgangs und K6 voraus.
+
+## 4b. Lehrgänge „Partner finden“ und „Blatt einschätzen“
+
+Beide Lehrgänge lehren Urteile unter Unsicherheit. Es gibt oft keine eine richtige Antwort, sondern eine
+Wahrscheinlichkeit. Darum wird hier nicht „richtig oder falsch“ gewertet, sondern wie gut die Einschätzung zur
+Wirklichkeit passt, und die Rückmeldung zeigt immer die Begründung (welche Karte hat was verraten, wie verteilen
+sich die Ergebnisse).
+
+Voraussetzung für beide ist die Phase „Bots und Durchspielen“ (Abschnitt 8): Die Bots müssen sich so verhalten,
+dass es etwas zu lesen gibt (dem erkannten Partner schmieren, als Re eher Trumpf anspielen, Asse im ersten Lauf
+spielen, knapp überstechen), und ein Durchspieler teilt die unbekannten Karten vielfach zufällig aus und lässt
+die Bots zu Ende spielen. Alle Zahlen dieser Lehrgänge gelten gegen diese Bots; die App sagt das dazu. Ein Blatt,
+das die Bots mit 70 % gewinnen, kann am echten Tisch anders laufen.
+
+### Partner finden
+
+| Stufe | Titel | Inhalt | Bestanden, wenn |
+|---|---|---|---|
+| P1 | Sichere Zeichen | Kreuz-Dame fällt, Ansage, Hochzeit: wer ist jetzt sicher Re, wer sicher Kontra, wer offen | 95 % richtig |
+| P2 | Wer schmiert wem | Volle in den Stich eines anderen: ein starkes Zeichen. Luschen in den Stich: das Gegenteil | 85 % richtig |
+| P3 | Stechen und Anspielen | Wer sticht wessen Ass, wer spielt Trumpf an, wer spielt welche Farbe nach | 85 % richtig |
+| P4 | Wetten | Spiel ansehen; nach jedem Stich auf jeden Mitspieler Chips setzen (Re oder Kontra, mit Einsatzhöhe als Sicherheit). Früh und richtig bringt am meisten, falsche Sicherheit kostet | im Schnitt Partner nach Stich 3 richtig, Wertung über dem Bot-Vergleichswert |
+| P5 | Am Tisch | Selbst spielen; vor jeder eigenen Karte den vermuteten Partner markieren. Dazu der Sonderfall stille Hochzeit | Partner im Schnitt nach Stich 3 richtig, bei 8 von 10 Spielen |
+
+Wertung in P4 und P5 mit einer Regel, die ehrliche Einschätzungen belohnt (quadratische Wertung): Wer bei
+unklarer Lage wenig setzt, steht besser da als jemand, der rät. Die Auflösung zeigt Stich für Stich, welches
+Zeichen wie stark war.
+
+### Blatt einschätzen
+
+| Stufe | Titel | Inhalt | Bestanden, wenn |
+|---|---|---|---|
+| B1 | Blatt lesen | Trumpfzahl, hohe Trümpfe, Fehl-Asse, blanke und fehlende Farben, Füchse | 95 % richtig, zügig |
+| B2 | Wie viele Stiche | Stichzahl des eigenen Blatts schätzen; Auflösung als Verteilung aus dem Durchspielen | Schätzung im Schnitt höchstens einen Stich daneben |
+| B3 | Gewinne ich | Gewinnchance der eigenen Partei in fünf Stufen schätzen (kaum, eher nicht, offen, eher ja, fast sicher) | Einschätzung trifft die Stufe oder die Nachbarstufe in 85 % der Fälle |
+| B4 | Ansagen | Re oder Kontra sagen oder nicht. Auflösung: erwartete Punkte mit und ohne Ansage nach der Abrechnung der Turnierregeln | 85 % der Entscheidungen auf der besseren Seite |
+| B5 | Absagen | Keine 90, keine 60: wie oft bleiben die Gegner darunter, was kostet das Scheitern | 80 % auf der besseren Seite |
+| B6 | Neu einschätzen | Nach drei Stichen dieselbe Frage noch einmal: Was hat sich geändert, lohnt eine späte Ansage | 80 % auf der besseren Seite |
+
+Spielform: „Ansagen am Stammtisch“. Man sagt an oder passt, dann laufen einige der durchgespielten Partien im
+Zeitraffer über den Tisch und die Verteilung baut sich als Balken auf. Die Kladde führt eine Kalibrierkurve:
+Wie oft hat gewonnen, was ich „eher ja“ genannt habe. Soli und Vorbehalte gehören nicht dazu (Abschnitt 10).
+
+Die Schwellen für B4 und B5 leitet Opus in der Umsetzung aus den Turnierspielregeln und dem Durchspielen her;
+hier stehen keine Faustzahlen, weil ich keine belegte Quelle dafür habe.
+
+## 4c. Merktechniken, die die App lehrt
+
+Die Gedächtnisforschung kennt keinen Trick, der das Üben ersetzt. Sie erklärt aber, warum bestimmte Zählweisen
+tragen und andere zusammenbrechen. Die App lehrt die folgenden Techniken ausdrücklich, jeweils in einer eigenen
+kurzen Lektion an der Stelle, an der sie gebraucht werden. Nachgewiesen sind die Mechanismen dahinter; ihre
+Wirkung beim Kartenspiel stützt sich auf Spielerpraxis (Bridge, Skat, Doppelkopf), nicht auf Studien.
+
+| Technik | Hintergrund | Wo in der App |
+|---|---|---|
+| **Feste Fächer statt loser Zahlen.** Jeder Merkposten hat einen festen Platz in einer immer gleichen Form: Damen als Ziffernfolge 2-2-2, Fehl als 8-8-6, immer in derselben Reihenfolge abgefragt. | Abrufstrukturen im Langzeit-Arbeitsgedächtnis (Ericsson & Kintsch); der Zahlenkünstler SF kam so von 7 auf 80 Ziffern. Skatspieler raten: eine Reihenfolge fürs Leben. | K2, K3, K5 |
+| **Nur das Fehlende zählen, und herunter statt hinauf.** Vom eigenen Blatt ausgehen: „Kreuz hat 8, ich halte 2, also 6 draußen“, dann auf null herunterzählen. Die Zahl wird im Spiel kleiner und sagt direkt, worauf es ankommt. | Standardrat der Bridge-Lehrer (Cohen, kwbridge); kleinere Zahlen, weniger Fortschreiben. | K3, K6 |
+| **Zwei Zähler in zwei Kanälen.** Die Augen laufen sprachlich mit (innerlich gesprochen), der zweite Posten als Bild oder Handgriff: das Kartenraster vor dem inneren Auge, oder eine Karte im eigenen Blatt umstecken. Zwei gesprochene Zahlenreihen stören sich, Sprache und Bild kaum. | Mehrkomponentenmodell (Baddeley & Hitch; Hitch u. a. 2024): sprachlicher und räumlich-bildlicher Speicher sind weitgehend getrennt. Der Forenbericht mit den vier aufgesagten Zählern scheitert genau daran. | Stufe 9, K8 |
+| **Abweichung statt Summe.** Je Stich nur die Abweichung von 20 mitführen (25er Stich: +5, 14er: −6); die Augen sind dann 20 mal Stichzahl plus Abweichung. Beim Solo: Abweichung von 30 je abgegebenem Stich. | Kleine Zahlen um null belasten weniger; dieselbe Idee wie das Ausgleichen beim Blackjack-Zählen. Liegt nicht jedem, daher wählbar. | Stufe 6, als Wahltechnik |
+| **Bilder zerstören.** Für wenige Schlüsselkarten (Dullen, Alte, Füchse, Karlchen) ein festes Bild; fällt die Karte, geht das Bild zu Bruch. Später fragt man: welches Bild ist noch heil? | Bildhafte Merktechniken sind gut belegt (Dresler u. a. 2017: sechs Wochen Training, Wirkung nach vier Monaten erhalten). Die Zerstör-Variante stammt aus der Kartenspielpraxis (Lorayne). Nur für wenige Karten sinnvoll; für alle 48 zu langsam. | K2, K5, als Wahltechnik |
+| **Der Stich als Geschichte, das Spiel in zwölf Akten.** Wer hat ausgespielt, wer hat gestochen, was fiel hinein. Nach dem Spiel die ersten Stiche aus dem Kopf nacherzählen. | Bedeutung und Abruf festigen besser als Wiederholen; Könner rekonstruieren, statt zu speichern. | Lektionstyp „Rückblick“ ab Stufe 5 |
+| **Fester Auslöser.** Gezählt wird immer im selben Augenblick: wenn der Stich umgedreht wird. Erst Stichwert, dann neue Summe, einmal innerlich sagen. | Wenn-dann-Pläne (Gollwitzer) machen aus einem Vorsatz eine Gewohnheit. | ab Stufe 3 |
+| **Probe.** Beide Parteien zusammen 240; Trumpf plus Fehl je Farbe gleich Bestand. | Fehler fallen sofort auf, statt sich fortzupflanzen. | Stufe 4, K6 |
+
+Nicht übernommen: Gedächtnispalast und Personen-Handlung-Objekt-Systeme, mit denen Gedächtnissportler ganze
+Kartenstapel in Reihenfolge lernen. Sie brauchen Wochen Vorarbeit, binden beim Spielen die Aufmerksamkeit und
+lösen eine andere Aufgabe (Reihenfolge behalten statt wissen, was noch draußen ist).
+
+Wahltechniken werden vorgestellt, ausprobiert und dann vom Spieler behalten oder abgewählt; die App merkt sich
+die Wahl und formuliert Hilfen und „Nachzählen“ passend dazu.
+
+Abweichung statt Summe: Der Bezugswert ist der Schnitt der Variante, also 24 ohne Neunen und 20 mit. Mit 24
+rechnet es sich schlechter; die App sagt das und empfiehlt die Technik ohne Neunen nur für Soli (Abweichung
+von 30).
+
+Jede Technik wird als eigenes kleines Spiel eingeführt, nicht als Text. Das Muster ist immer gleich: erst ist
+die Merkhilfe sichtbar und wird mit der Hand bedient, dann verblasst sie, dann ist sie nur noch im Kopf.
+
+| Technik | Spielform |
+|---|---|
+| Feste Fächer | „Zählwerk“: drei Rädchen 2-2-2 (oder die Fehlreihe 6-6-4), die man selbst herunterdreht, wenn eine Karte fällt. Später drehen sie sich unsichtbar; am Ende stellt man sie aus dem Kopf ein. |
+| Nur das Fehlende | „Was fehlt mir?“: Vor dem ersten Stich aus dem eigenen Blatt die Startzahlen setzen, dann herunterzählen. Die Leiste je Farbe schrumpft sichtbar, später nicht mehr. |
+| Zwei Kanäle | „Umstecken“: Im eigenen Blatt eine Karte verschieben oder hochziehen als Merkzeichen, während die Augenzahl im Kopf läuft. Abgefragt wird beides. |
+| Abweichung | „Waage“: eine Balkenwaage, die je Stich nach oben oder unten ausschlägt; man tippt nur den Ausschlag. |
+| Bilder zerstören | „Porzellanladen“: Der Spieler wählt für jede Schlüsselkarte ein Bild aus einer Auswahl. Fällt die Karte, zerbricht es. Später zerbricht es unsichtbar; gefragt wird, was noch heil ist. |
+| Stich als Geschichte | „Nachlese“: Nach dem Spiel fragt ein Mitspieler am Tisch nach einem Stich („wer hat das Pik-Ass gestochen?“); man baut ihn aus Karten wieder zusammen. |
+| Fester Auslöser | Der Spieler dreht den Stich selbst um (Wischen oder Klick). Erst danach erscheint die Eingabe. Die Geste wird so zum Zählmoment. |
+| Probe | „Kassensturz“: Am Spielende beide Zahlen nennen; die App legt die Stapel nebeneinander und zählt hoch bis 240. |
+
+## 5. Spielelemente
+
+| Element | Begründung | Ausführung |
+|---|---|---|
+| Rahmengeschichte | Spielgeschichte verstärkt die Wirkung (Sailer & Homner) | Weg vom Küchentisch über Stammtisch und Vereinsabend zum Turnier; jede Stufe ein Ort mit drei erfundenen Mitspielern, die kommentieren. Keine realen Personen. |
+| Lektionswertung in Gewinnstufen | lehrt die Schwellen nebenbei | Jede Lektion vergibt bis zu 240 Augen. Ab 121 gewonnen, ab 151 „keine 90“, ab 181 „keine 60“, ab 211 „keine 30“, 240 „schwarz“. |
+| Sonderpunkte als Abzeichen | Kompetenzrückmeldung | „Fuchs gefangen“ (Fehlerart behoben), „Doppelkopf“ (Stich ab 40 Augen richtig gezählt), „Karlchen“ (letzte Aufgabe einer Prüfung richtig) und weitere. |
+| Serie | Rückkehr, ohne Druck | Zählt Übungstage; zwei Ruhetage je Woche frei; reißt sie, wird nichts weggenommen. |
+| Kladde | Vergleich mit sich selbst statt Rangliste | Statistik: Trefferquote je Stufe, häufigste Fehlerart, Zählprobe im Verlauf. |
+| Spiel des Tages | leichte soziale Ebene ohne Server | Ein Spiel mit festem Tagescode, für alle gleich; Ergebnis als Text teilbar. |
+| Freischaltungen | Fortschritt sichtbar | Kartenrücken, Tischdecken, Titel. Rein kosmetisch. |
+
+Bewusst weggelassen: Ranglisten, Leben oder Herzen, die das Üben sperren, Strafen für Fehler, Kaufinhalte,
+Werbung, Zeitdruck als Standard.
+
+## 6. Übertragung an den echten Tisch und Wirkungskontrolle
+
+- Tischmodus (Stufe 9): keine Zahlen, kein Stichprotokoll, Stiche werden umgedreht wie am Tisch.
+- Abendprotokoll: Für echte Runden trägt man nach jedem Spiel die eigene Zählung und das ausgezählte Ergebnis
+  ein. Die Kladde zeigt die Trefferquote am echten Tisch neben der in der App.
+- Zählprobe: Die Einstufung lässt sich jederzeit wiederholen (drei Spiele zuschauen, drei selbst spielen). Sie
+  ist die Messgröße für das Erfolgskriterium aus Abschnitt 1.
+
+## 7. Technik
+
+**C++20 mit CMake**, eine Codebasis für Windows und Android. Oberfläche mit **raylib**, wie in Renes anderen
+Spielen: 2D-Zeichnen, Texturen, Schrift, Ton und Touch sind eingebaut, und raylib läuft unter Android als
+NativeActivity über das NDK. Die Regel- und Lernlogik liegt in zwei Bibliotheken ohne raylib-Abhängigkeit und
+ist damit ohne Oberfläche testbar.
+
+Das größte technische Risiko ist der Android-Bau (NDK, Gradle oder Makefile, Signatur, Verhalten beim Wechsel
+in den Hintergrund, Bildschirmgrößen). Darum beweist Phase 0 zuerst genau das: ein leeres Fenster mit einer
+Karte, Touch und Ton läuft auf dem Telefon und übersteht Pausieren und Drehen. Scheitert das an raylib, ist
+SDL3 der Ersatz (ausgereiftes Android-Gerüst); weil die Logik getrennt liegt, betrifft der Wechsel nur `app/`.
+
+Vor Phase 0 zu prüfen (konnte beim Planen nicht geprüft werden): Android-NDK und Java vorhanden, aktuelle
+raylib-Version und deren Android-Anleitung (Dokumentation lesen, nicht aus dem Gedächtnis), Android-SDK unter
+`C:\Android-Buildtools\sdk`.
+
+```
+DokoCount/
+  src/
+    doko_core/      Karten, Blatt, Regeln, Stichgewinner, erlaubte Züge, Abrechnung, Bots, Spielgenerator
+    trainer_core/   Fertigkeitsmodell, Aufgabengeneratoren, Schwierigkeitsregelung, Wiederholungsplan,
+                    Fehlereinordnung, Fortschritt (JSON)
+    app/            raylib-Oberfläche: Karte, Tisch, Eingabe, Kartenraster, Lehrgangskarte, Kladde, Einstellungen
+  tests/            Unit-Tests (doctest) für doko_core und trainer_core
+  tools/            Kommandozeilenprogramme: Stichstatistik, simulierte Lernende, Lehrgangsdurchlauf
+  assets/           Kartenbilder, Schrift, Ton, Texte
+  android/          Android-Projekt
+  docs/             PLAN.md, STYLE.md, Regelquellen
+  build.ps1         Bauen nach Voreinstellung; Ausgabe in bin/<preset>, Pakete in dist/, Zwischenstände in work/
+```
+
+Aufbau, Benennung, Doxygen und clang-format (120 Spalten) wie in Renes übrigen Repos; `docs/STYLE.md` aus einem
+davon übernehmen. Fremdcode nur als Quelltext im Repo: raylib, doctest, eine JSON-Bibliothek (nlohmann/json).
+Die Oberfläche rechnet in einer festen Bezugsgröße und skaliert auf das Fenster, Hoch- und Querformat.
+
+Festlegungen:
+
+- Regeln nach den Turnierspielregeln des DDV (Stand 21.02.2026, PDF auf doko-verband.de). Opus liest das PDF in
+  Phase 1 und belegt jede Regel mit Abschnittsnummer; nichts aus dem Gedächtnis. Abweichend davon ist das Spiel
+  **ohne Neunen der Standard**; mit Neunen ist in den Optionen wählbar. Ebenfalls einstellbar: Regel für die
+  zweite Herz-Zehn. Ein Wechsel der Variante gilt ab dem nächsten Spiel; Tests und Simulationen laufen für beide. Version 1 enthält Normalspiel und Hochzeit; Soli folgen in Phase 8.
+- Bots regelbasiert und nur so gut, dass die Spiele plausibel aussehen (bedienen, schmieren zum Partner, knapp
+  überstechen). Prüfgröße ist die Verteilung der Stichwerte, nicht die Spielstärke.
+- Jede Aufgabe ist aus einem Startwert reproduzierbar.
+- Speicherung lokal als JSON, kein Konto, kein Netz. Export und Import einer Fortschrittsdatei für den Wechsel
+  zwischen Telefon und PC.
+- Kartenbild: französisches Blatt im Berliner Bild, so wie man es vom Altenburger Doppelkopfblatt kennt:
+  doppelköpfige Hofkarten, deutsche Indizes B, D, K, A, Format 59 × 91 mm, Index in zwei Ecken, klassische
+  Farbzeichen. Keine Pokerkarten (kein J/Q/K, keine Jumbo-Indizes). Die Zeichnungen von ASS Altenburger selbst
+  sind geschützt und werden nicht kopiert. Vorgehen in Phase 4: Zahlenkarten, Asse und Indizes im Code zeichnen;
+  für die zwölf Hofkarten zuerst gemeinfreie historische Vorlagen des Berliner Bilds suchen (Wikimedia Commons,
+  Lizenz je Datei prüfen und in `docs/` festhalten) und nachzeichnen. Gibt es keine brauchbaren, Rene fragen,
+  bevor ein anderer Weg (lokal erzeugte Bilder) eingeschlagen wird. Rene sieht einen Bogen aller 24 Karten,
+  bevor weitergebaut wird. Option in den Einstellungen: große Indizes.
+- Eingabe: großes Zahlenfeld; unter Windows Zifferntasten und Enter. Im Schätzmodus vier Schaltflächen.
+- Sprache der Oberfläche Deutsch, Texte in einer Sprachdatei. Code, Bezeichner und Kommentare nach `docs/STYLE.md`.
+- Schrift mit Umlauten und Kartenzeichen als Datei im Repo (freie Lizenz), nicht die raylib-Standardschrift.
+- Ton abschaltbar; alle automatischen Läufe mit `--mute`.
+
+Tests, je Phase einmal vor dem Commit:
+
+- `doko_core`: Stichgewinner gegen eine Tabelle aus den Turnierspielregeln; Invarianten (jedes Spiel 240 Augen,
+  12 Stiche, nur erlaubte Züge); 10.000 Bot-Spiele ohne Abbruch.
+- `trainer_core`: simulierte Lernende mit einstellbarer Fehlerquote und Lernrate. Geprüft wird, dass die
+  Erfolgsquote im Zielband bleibt, dass niemand in einer Stufe festhängt und dass die Fehlereinordnung
+  eingestreute Fehlerarten erkennt.
+- `app`: Start mit `--autoplay --mute`, ein simulierter Lernender durchläuft beide Lehrgänge ohne Eingriff und
+  mit festem Zeitlimit; Bildschirmfotos einzelner Ansichten zur Sichtprüfung.
+
+## 8. Phasen
+
+Jede Phase endet mit Tests, einem Commit und einer kurzen Notiz, was offen blieb. Nach den Phasen 4, 6, 8, 11
+und 12 spielt Rene selbst (Spielprobe); erst danach geht es weiter.
+
+| Phase | Inhalt | Fertig, wenn |
+|---|---|---|
+| 0 | Werkzeuge prüfen, Repo anlegen, CMake-Gerüst, `build.ps1`, `STYLE.md`; Android-Beweis: Fenster, eine Karte, Touch, Ton, Pausieren, Drehen | läuft auf Windows und auf dem Telefon |
+| 1 | `doko_core`: Karten, Regeln, Stichgewinner, Abrechnung, Einstellungen | Regeltests grün, jede Regel mit Quelle |
+| 2 | Bots, Spielgenerator, Stichkorpus; `tools/trick_stats` gibt die Verteilung der Stichwerte aus | je Variante 10.000 Spiele; Verteilung plausibel (Mittel 24 ohne, 20 mit Neunen) |
+| 3 | `trainer_core`: Fertigkeitsmodell, Aufgabentypen der Stufen 0 bis 5, Regelung, Wiederholungsplan, Fehlereinordnung | Simulation: Zielband gehalten, kein Festhängen |
+| 4 | App: Kartenbilder (Bogen zur Abnahme), Tisch, Eingabe, Lektionsablauf, Wertung in Gewinnstufen, Stufen 0 bis 3 und K1 spielbar | **Spielprobe 1** auf Telefon und PC |
+| 5 | Stufen 4 bis 6: Zuordnung, Kiebitz mit Tempostufen, Schwellen- und Endspielaufgaben, „Nachzählen“ | Durchlauf mit simuliertem Lernenden |
+| 6 | Stufen 7 bis 9: selbst spielen, ungeklärte Partnerschaft, beide Seiten, Tischmodus | **Spielprobe 2** |
+| 7 | Karten-Lehrgang K2 bis K5: Kartenraster als Eingabe, Aufgabentypen, Regelung | Durchlauf mit simuliertem Lernenden |
+| 8 | Karten-Lehrgang K6 bis K8: Trumpfzahl, Stehkarten, Verbindung mit dem Augenzählen | **Spielprobe 3** |
+| 9 | Bots und Durchspielen: Bots mit lesbarem Verhalten (schmieren, Trumpfanspiel, Asse im ersten Lauf, Ansagen), Durchspieler mit zufälligen Verteilungen in einem Hintergrundfaden, `tools/rollout` | Zeichen messbar (z. B. Schmieren trifft in über 80 % den Partner); 1.000 Durchläufe eines Blatts in unter 2 s auf dem Telefon; gleiche Ergebnisse bei gleichem Startwert |
+| 10 | Lehrgang „Partner finden“ P1 bis P5 mit Wett-Eingabe und Auflösung je Stich | Durchlauf mit simuliertem Lernenden |
+| 11 | Lehrgang „Blatt einschätzen“ B1 bis B6 mit Verteilungsanzeige und Kalibrierkurve | **Spielprobe 4** |
+| 12 | Rahmengeschichte, Lehrgangskarte für alle vier Lehrgänge, Abzeichen, Serie, Kladde, Spiel des Tages, Ton | **Spielprobe 5** |
+| 13 | Abendprotokoll, Turnierabend, Zählprobe, Soli, Regelvarianten | beide Erfolgskriterien messbar |
+| 14 | Einstieg für Neulinge, Barrierefreiheit, Handbuch, Pakete (APK, Windows-Zip) | Version 1.0.0 gebaut |
+
+Zu Phase 9: Das ist der unsicherste Teil des Plans. Wie gut einfache Regel-Bots Doppelkopf spielen, ist nicht
+geprüft. Sind sie zu schwach, lehrt „Blatt einschätzen“ Zahlen, die am echten Tisch nicht stimmen. Darum prüft
+Phase 9 die Bots an bekannten Fällen (ein Blatt mit beiden Alten, beiden Dullen und zwei Assen muss klar
+gewinnen; ein Blatt mit drei Trümpfen klar verlieren) und Rene schaut sich vor Phase 11 einige durchgespielte
+Partien an. Die Lehrgänge der Phasen 3 bis 8 hängen nicht davon ab.
+
+Aufwand: Phasen 1 bis 3 sind reine Logik und gut automatisch prüfbar. Der Wert der App entscheidet sich in den
+Phasen 4 bis 8 an den Spielproben; dort ist mit Nachbesserungen an Stufenlänge und Schwellen zu rechnen. Die
+Zahlen in den Abschnitten 4 und 4a (Bestehensgrenzen, Zeiten) sind Startwerte und werden nach den Spielproben
+angepasst.
+
+## 9. Offene Entscheidungen für Rene
+
+1. Name. „DokoCount“ ist nur der Ordnername.
+2. Weitere Hausregeln der eigenen Runde (zweite Herz-Zehn, Schweinchen, Sonderpunkte); ohne Neunen ist gesetzt.
+   Solange Rene nichts anderes sagt, gelten die Turnierregeln des DDV. Das blockiert den Start nicht, weil die
+   Regeln als Einstellungen gebaut werden.
+3. Privat bleiben oder später veröffentlichen (bestimmt Lizenz, Datenschutztext, Store-Vorgaben).
+4. Welche der Lehrgänge aus Abschnitt 10 nach Version 1 gebaut werden sollen, und in welcher Reihenfolge.
+
+## 10. Ausbau nach Version 1: was es beim Doppelkopf sonst zu lernen gibt
+
+Ein Spitzenspieler im Forum nennt drei Säulen: Karteneinschätzung (wann sage ich was an), Spielverständnis
+(welche Karten sind noch im Spiel) und Mitzählen. Version 1 deckt die zweite und dritte ab. Die übrigen Themen
+eignen sich für dasselbe Stufenprinzip, sind aber eigene Lehrgänge und nicht Teil von Version 1. Geordnet nach
+dem, was Aufsteigern nach den Berichten am meisten bringt:
+
+| Lehrgang | Inhalt | Aufgabenform | Aufwand |
+|---|---|---|---|
+| Fehl behandeln | Welches Ass spielt man zuerst, wann läuft ein Ass noch (erster, zweiter Lauf), Farbe nachspielen oder nicht, Stechen und Abwerfen | Entscheidungsaufgaben aus Stellungen, Auflösung durch Durchspielen | mittel |
+| Schmieren und Sparen | Wann Volle zum Partner, wann Luschen; knapp überstechen statt hoch; den Fuchs heimbringen oder fangen | Entscheidungsaufgaben | gering |
+| Sitzposition und Endspiel | Wer sitzt hinten; Stich durchlassen, um später hinten zu sitzen; Karlchen und Doppelkopf im Endspiel | Stellungen aus den letzten drei Stichen, exakt lösbar (die App rechnet sie durch) | mittel; exakter Löser für wenige Karten nötig |
+| Signale und Konventionen | Zehn oder Lusche im ersten Lauf, Fuchs als Stärkezeichen, Anspielkonventionen (Essener System) | Signal erkennen und deuten | hoch; Konventionen sind je Runde verschieden und müssen wählbar sein |
+| Soli und Hochzeit | Wann lohnt ein Solo, welches; Ausspiel im Solo; Verhalten gegen ein Solo; Hochzeit klären | Blatt einschätzen plus Durchspielen | mittel |
+
+„Partner finden“ und „Blatt einschätzen“ sind in Version 1 gewandert (Abschnitt 4b). Die übrigen Lehrgänge mit
+Entscheidungsaufgaben nutzen den Durchspieler aus Phase 9.
+
+Sonstiger Ausbau: Duell zu zweit an einem Gerät, englische Oberfläche, Linux und Steam Deck.
+
+## 11. Quellen
+
+Erfahrungsberichte und Praxis
+
+- Fuchstreff-Forum, „Zähltechniken“ (2012): https://www.fuchstreff.de/forum/diskussionen/3923-z-hltechniken/kommentare
+- Fuchstreff-Forum, „Wie zählt und merkt ihr euch Karten?“ (2013): https://www.fuchstreff.de/forum/diskussionen/7869-wie-z-hlt-und-merkt-ihr-euch-karten/kommentare
+- Fuchstreff-Forum, „Mitzählen“ (2017): https://www.fuchstreff.de/forum/diskussionen/26324-mitz-hlen
+- Fuchstreff-Forum, „Merk-Methoden“: https://www.fuchstreff.de/forum/diskussionen/21315-merk-methoden/kommentare
+- doko-wissen.de, „Mitzählen“: https://www.doko-wissen.de/index.php?title=Mitz%C3%A4hlen
+- skat-spielen.de, Zähltrainer: https://www.skat-spielen.de/zaehltrainer.php
+- skatstube.de, „Tricks für Punkte und Karten zu zählen“: https://www.skatstube.de/forum/diskussionen/5165-tricks-f-r-punkten-und-karten-zu-z-hlen/kommentare
+- 32karten.de, „Richtig mitzählen“: https://32karten.de/forum/viewtopic.php?f=31&t=5124
+- maorun/doppelkopf-count-training: https://github.com/maorun/doppelkopf-count-training
+- DDV, Turnierspielregeln: https://doko-verband.de/shared-files/11534/
+
+Literatur
+
+- Sailer & Homner (2020), The Gamification of Learning: a Meta-analysis: https://link.springer.com/article/10.1007/s10648-019-09498-w
+- Metaanalyse Gamification und intrinsische Motivation (2023): https://link.springer.com/article/10.1007/s11423-023-10337-7
+- Wilson, Shenhav, Straccia & Cohen (2019), The Eighty Five Percent Rule for optimal learning: https://pmc.ncbi.nlm.nih.gov/articles/PMC6831579
+- Wickens u. a. (2013), Part-task training and increasing-difficulty training, Metaanalyse: https://journals.sagepub.com/doi/10.1177/0018720812451994
+- Leppink & van den Heuvel (2015), The evolution of cognitive load theory: https://link.springer.com/article/10.1007/s40037-015-0192-x
+- Kalyuga (2007), Expertise Reversal Effect: https://link.springer.com/article/10.1007/s10648-007-9054-3
+- Weinstein u. a. (2018), Teaching the science of learning (Überblick zu Verteilung, Abruf, Mischen; verweist auf Dunlosky u. a. 2013): https://cognitiveresearchjournal.springeropen.com/articles/10.1186/s41235-017-0087-y
+- Rickard, Lau & Pashler (2008), Spacing and the transition from calculation to retrieval: https://link.springer.com/article/10.3758/PBR.15.3.656
+- De Simoni & von Bastian (2018), Working memory updating and binding training: https://eprints.whiterose.ac.uk/id/eprint/129434/1/DeSimoni_vonBastian.2018.JEPG.pdf
+- Ericsson, Superior Working Memory in Experts (Cambridge Handbook of Expertise): https://www.cambridge.org/core/books/cambridge-handbook-of-expertise-and-expert-performance/superior-working-memory-in-experts/8979912B089C15FC7049AC46F940D012
+- Duolingo zur Serie (Herstellerangaben): https://blog.duolingo.com/how-duolingo-streak-builds-habit
+- Dresler u. a. (2017), Mnemonic training reshapes brain networks: https://pmc.ncbi.nlm.nih.gov/articles/PMC5439266
+- Hitch, Allen & Baddeley (2024), The multicomponent model of working memory fifty years on: https://eprints.whiterose.ac.uk/id/eprint/224362/1/hitch-et-al-2024-the-multicomponent-model-of-working-memory-fifty-years-on.pdf
+- Larry Cohen, Introduction to Counting as Declarer (Bridge): https://www.larryco.com/bridge-articles/introduction-to-counting-as-declarer
+- kwbridge, Counting the hand: https://kwbridge.com/counting-1.htm
+- Karten merken durch „zerstörte“ Bilder (nach Lorayne): https://changingminds.org/techniques/memory/remembering_cards.htm
