@@ -1,0 +1,319 @@
+/** @file Course.cpp
+ *  @brief Difficulty, stage tests, repetition and the progress file.
+ *  @author DokoCount
+ */
+#include "trainer_core/Course.h"
+
+#include "json.hpp"
+
+#include <algorithm>
+
+namespace trainer
+{
+
+namespace
+{
+
+constexpr int BoxDays[ BoxCount ] = { 1, 2, 4, 8, 16 }; ///< the days until an item of each box comes again
+constexpr int ProgressVersion     = 1;                  ///< the format of the progress file
+
+/** @brief The share right in a window of results.
+ *  @param[in] window the results
+ *  @return 0 to 1 (0 for an empty window)
+ */
+double share( const std::vector<bool> &window )
+{
+    if ( window.empty() )
+        return 0.0;
+    return static_cast<double>( std::count( window.begin(), window.end(), true ) ) / window.size();
+}
+
+} // namespace
+
+bool Course::unlocked( const std::string &id ) const
+{
+    const LessonT *lesson = findLesson( id );
+    if ( lesson == nullptr )
+        return false;
+    for ( const std::string &need : lesson->m_requires )
+        if ( !mastered( need ) )
+            return false;
+    return true;
+}
+
+bool Course::mastered( const std::string &id ) const
+{
+    const auto it = m_progress.m_lessons.find( id );
+    return it != m_progress.m_lessons.end() && it->second.m_mastered;
+}
+
+LessonStateT Course::state( const std::string &id ) const
+{
+    const auto it = m_progress.m_lessons.find( id );
+    return it == m_progress.m_lessons.end() ? LessonStateT() : it->second;
+}
+
+TaskT Course::next( const std::string &id, std::uint64_t seed ) const
+{
+    const LessonT *lesson = findLesson( id );
+    if ( lesson == nullptr )
+        return TaskT();
+    const LessonStateT s = state( id );
+    if ( s.m_testing )
+        return makeTask( *lesson, lesson->m_mastery.m_rung, true, m_progress.m_rules, seed );
+    return makeTask( *lesson, s.m_rung, false, m_progress.m_rules, seed );
+}
+
+FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, double seconds, int day )
+{
+    FeedbackT      feedback;
+    const LessonT *lesson = findLesson( task.m_lesson );
+    if ( lesson == nullptr )
+        return feedback;
+    feedback.m_correct = true;
+    for ( size_t i = 0; i < task.m_questions.size(); ++i )
+    {
+        const int    given = i < answers.size() ? answers[ i ] : -1;
+        const ErrorE error = classify( task, static_cast<int>( i ), given );
+        feedback.m_right.push_back( error == ErrorE::NONE );
+        feedback.m_errors.push_back( error );
+        if ( error != ErrorE::NONE )
+        {
+            feedback.m_correct = false;
+            ++m_progress.m_errors[ errorKey( error ) ];
+        }
+    }
+
+    // Repetition: the cards and patterns seen, and what the mistakes point to.
+    for ( size_t i = 0; i < task.m_questions.size(); ++i )
+    {
+        const QuestionT &q    = task.m_questions[ i ];
+        const StepT     &step = task.m_steps[ q.m_afterStep ];
+        if ( q.m_prompt == "q.card_value" && !step.m_cards.empty() )
+            review( "card:" + doko::code( step.m_cards[ 0 ] ), feedback.m_right[ i ], day );
+        else if ( q.m_prompt == "q.trick_sum" )
+            review( "pattern:" + patternKey( step.m_cards ), feedback.m_right[ i ], day );
+        switch ( feedback.m_errors[ i ] )
+        {
+        case ErrorE::MISSED_TRICK:
+        case ErrorE::CARRY: review( "lesson:A3", false, day ); break;
+        case ErrorE::WRONG_SIDE: review( "lesson:A4", false, day ); break;
+        case ErrorE::ACE_AS_TEN:
+            for ( const char *ace : { "card:CA", "card:SA", "card:HA", "card:DA" } )
+                review( ace, false, day );
+            break;
+        case ErrorE::TRICK_VALUE:
+            for ( int s = 0; s <= q.m_afterStep; ++s )
+                if ( task.m_steps[ s ].m_cards.size() > 1 && task.m_steps[ s ].m_counted )
+                    review( "pattern:" + patternKey( task.m_steps[ s ].m_cards ), false, day );
+            break;
+        default: break;
+        }
+    }
+    if ( m_progress.m_days.empty() || m_progress.m_days.back() != day )
+        m_progress.m_days.push_back( day );
+
+    LessonStateT &s = m_progress.m_lessons[ task.m_lesson ];
+    ++s.m_tasks;
+    s.m_right += feedback.m_correct ? 1 : 0;
+
+    if ( task.m_test && s.m_testing )
+    {
+        ++s.m_testDone;
+        s.m_testRight += feedback.m_correct ? 1 : 0;
+        s.m_testSeconds += seconds;
+        const MasteryT &m = lesson->m_mastery;
+        if ( s.m_testDone >= m.m_tasks )
+        {
+            const bool quick = m.m_maxSeconds <= 0.0 || s.m_testSeconds / s.m_testDone <= m.m_maxSeconds;
+            s.m_testing      = false;
+            if ( s.m_testRight >= m.m_correct && quick )
+            {
+                s.m_mastered       = true;
+                feedback.m_passed  = true;
+            }
+            else
+            {
+                feedback.m_failed = true;
+                s.m_rung          = m.m_rung;
+            }
+            s.m_window.clear();
+            s.m_wrongStreak = 0;
+        }
+        return feedback;
+    }
+
+    s.m_window.push_back( feedback.m_correct );
+    if ( static_cast<int>( s.m_window.size() ) > WindowSize )
+        s.m_window.erase( s.m_window.begin() );
+    s.m_wrongStreak = feedback.m_correct ? 0 : s.m_wrongStreak + 1;
+
+    const int    top  = static_cast<int>( lesson->m_rungs.size() ) - 1;
+    const double rate = share( s.m_window );
+    const bool   full = static_cast<int>( s.m_window.size() ) >= WindowSize;
+    if ( s.m_wrongStreak >= 2 || ( s.m_window.size() >= 6 && rate < StepDown ) )
+    {
+        if ( s.m_rung > 0 )
+        {
+            --s.m_rung;
+            feedback.m_easier = true;
+        }
+        s.m_window.clear();
+        s.m_wrongStreak = 0;
+    }
+    else if ( full && rate >= StepUp )
+    {
+        if ( !s.m_mastered && s.m_rung >= lesson->m_mastery.m_rung )
+        {
+            s.m_testing            = true;
+            s.m_testDone           = 0;
+            s.m_testRight          = 0;
+            s.m_testSeconds        = 0.0;
+            feedback.m_testStarted = true;
+        }
+        if ( s.m_rung < top )
+        {
+            ++s.m_rung;
+            feedback.m_harder = true;
+        }
+        s.m_window.clear();
+    }
+    return feedback;
+}
+
+int Course::place( const TaskT &task, const std::vector<int> &answers, const std::vector<double> &seconds )
+{
+    const int skipped = placementResult( task, answers, seconds );
+    m_progress.m_lessons[ "A0" ].m_mastered = true;
+    const char *ladder[]                    = { "A1", "A2", "A3" };
+    for ( int i = 0; i < skipped; ++i )
+        m_progress.m_lessons[ ladder[ i ] ].m_mastered = true;
+    return skipped;
+}
+
+std::vector<std::string> Course::due( int day ) const
+{
+    std::vector<std::string> keys;
+    for ( const auto &[ key, item ] : m_progress.m_review )
+        if ( item.m_due <= day )
+            keys.push_back( key );
+    return keys;
+}
+
+void Course::review( const std::string &key, bool right, int day )
+{
+    ReviewItemT &item = m_progress.m_review[ key ];
+    item.m_box        = right ? std::min( item.m_box + 1, BoxCount - 1 ) : 0;
+    item.m_due        = day + BoxDays[ item.m_box ];
+}
+
+int sessionPoints( int right, int total )
+{
+    return total <= 0 ? 0 : ( doko::DeckPoints * right ) / total;
+}
+
+int winLevel( int points )
+{
+    if ( points >= 240 )
+        return 5;
+    if ( points >= 211 )
+        return 4;
+    if ( points >= 181 )
+        return 3;
+    if ( points >= 151 )
+        return 2;
+    return points >= 121 ? 1 : 0;
+}
+
+std::string patternKey( const std::vector<doko::Card> &cards )
+{
+    static const char letters[] = { '9', 'B', 'D', 'K', 'T', 'A' };
+    std::string       key;
+    for ( const doko::Card &c : cards )
+        key += letters[ static_cast<int>( c.m_rank ) ];
+    std::sort( key.begin(), key.end(),
+               []( char a, char b )
+               {
+                   const std::string order = "ATKDB9";
+                   return order.find( a ) < order.find( b );
+               } );
+    return key;
+}
+
+std::string saveProgress( const ProgressT &progress )
+{
+    nlohmann::json j;
+    j[ "version" ]                       = ProgressVersion;
+    j[ "rules" ][ "nines" ]              = progress.m_rules.m_nines;
+    j[ "rules" ][ "secondTenBeatsFirst" ] = progress.m_rules.m_secondTenBeatsFirst;
+    j[ "rules" ][ "specialPoints" ]      = progress.m_rules.m_specialPoints;
+    for ( const auto &[ id, s ] : progress.m_lessons )
+    {
+        nlohmann::json l;
+        l[ "rung" ]        = s.m_rung;
+        l[ "window" ]      = s.m_window;
+        l[ "wrongStreak" ] = s.m_wrongStreak;
+        l[ "testing" ]     = s.m_testing;
+        l[ "testDone" ]    = s.m_testDone;
+        l[ "testRight" ]   = s.m_testRight;
+        l[ "testSeconds" ] = s.m_testSeconds;
+        l[ "mastered" ]    = s.m_mastered;
+        l[ "tasks" ]       = s.m_tasks;
+        l[ "right" ]       = s.m_right;
+        j[ "lessons" ][ id ] = l;
+    }
+    for ( const auto &[ key, item ] : progress.m_review )
+        j[ "review" ][ key ] = { item.m_box, item.m_due };
+    j[ "errors" ]  = progress.m_errors;
+    j[ "choices" ] = progress.m_choices;
+    j[ "days" ]    = progress.m_days;
+    return j.dump( 1 );
+}
+
+bool loadProgress( const std::string &text, ProgressT &progress )
+{
+    progress            = ProgressT();
+    nlohmann::json j    = nlohmann::json::parse( text, nullptr, false );
+    if ( j.is_discarded() || !j.is_object() )
+        return false;
+    try
+    {
+        if ( j.contains( "rules" ) )
+        {
+            progress.m_rules.m_nines               = j[ "rules" ].value( "nines", false );
+            progress.m_rules.m_secondTenBeatsFirst = j[ "rules" ].value( "secondTenBeatsFirst", false );
+            progress.m_rules.m_specialPoints       = j[ "rules" ].value( "specialPoints", true );
+        }
+        if ( j.contains( "lessons" ) )
+            for ( const auto &[ id, l ] : j[ "lessons" ].items() )
+            {
+                LessonStateT s;
+                s.m_rung        = l.value( "rung", 0 );
+                s.m_window      = l.value( "window", std::vector<bool>() );
+                s.m_wrongStreak = l.value( "wrongStreak", 0 );
+                s.m_testing     = l.value( "testing", false );
+                s.m_testDone    = l.value( "testDone", 0 );
+                s.m_testRight   = l.value( "testRight", 0 );
+                s.m_testSeconds = l.value( "testSeconds", 0.0 );
+                s.m_mastered    = l.value( "mastered", false );
+                s.m_tasks       = l.value( "tasks", 0 );
+                s.m_right       = l.value( "right", 0 );
+                progress.m_lessons[ id ] = s;
+            }
+        if ( j.contains( "review" ) )
+            for ( const auto &[ key, v ] : j[ "review" ].items() )
+                progress.m_review[ key ] = { v.at( 0 ).get<int>(), v.at( 1 ).get<int>() };
+        progress.m_errors  = j.value( "errors", std::map<std::string, int>() );
+        progress.m_choices = j.value( "choices", std::map<std::string, std::string>() );
+        progress.m_days    = j.value( "days", std::vector<int>() );
+    }
+    catch ( const nlohmann::json::exception & )
+    {
+        // A file written by hand or broken: start afresh rather than stop (the code throws nothing itself).
+        progress = ProgressT();
+        return false;
+    }
+    return true;
+}
+
+} // namespace trainer

@@ -1,0 +1,178 @@
+/** @file Course.h
+ *  @brief The player's progress and the rules that steer it: difficulty, stage tests, repetition (PLAN 4).
+ *
+ *  - The difficulty of a lesson aims at 80 to 90 % right: nine of the last ten right make it harder, fewer than
+ *    seven of ten easier, two mistakes in a row step back at once (the last aid comes back).
+ *  - At the test rung with nine of ten right the stage test starts; passed, the lesson is mastered.
+ *  - Cards, trick patterns and lessons go into a box system (five boxes, 1, 2, 4, 8, 16 days).
+ *
+ *  @author DokoCount
+ */
+#pragma once
+
+#include "trainer_core/Errors.h"
+#include "trainer_core/Lessons.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace trainer
+{
+
+constexpr int    WindowSize = 10;   ///< the results the difficulty looks at
+constexpr double StepUp     = 0.9;  ///< this share right makes it harder
+constexpr double StepDown   = 0.7;  ///< below this share it gets easier
+constexpr int    BoxCount   = 5;    ///< the boxes of the repetition
+
+/** Where a player stands in one lesson. */
+struct LessonStateT
+{
+    int               m_rung        = 0;     ///< the current difficulty
+    std::vector<bool> m_window;              ///< the last results at this rung, newest last
+    int               m_wrongStreak = 0;     ///< mistakes in a row
+    bool              m_testing     = false; ///< the stage test is running
+    int               m_testDone    = 0;     ///< tasks of the test done
+    int               m_testRight   = 0;     ///< tasks of the test right
+    double            m_testSeconds = 0.0;   ///< time spent in the test
+    bool              m_mastered    = false; ///< the stage test has been passed
+    int               m_tasks       = 0;     ///< tasks done in this lesson
+    int               m_right       = 0;     ///< of them right
+};
+
+/** One item of the repetition. */
+struct ReviewItemT
+{
+    int m_box = 0; ///< 0 (every day) to 4 (every 16 days)
+    int m_due = 0; ///< the day it is due
+};
+
+/** Everything that is saved. */
+struct ProgressT
+{
+    doko::RulesT                        m_rules;      ///< the deck and the house rules
+    std::map<std::string, LessonStateT> m_lessons;    ///< by lesson id
+    std::map<std::string, ReviewItemT>  m_review;     ///< by item key ("card:HA", "pattern:ATK9", "lesson:A3")
+    std::map<std::string, int>          m_errors;     ///< how often each kind of mistake happened
+    std::map<std::string, std::string>  m_choices;    ///< chosen memory techniques and other choices
+    std::vector<int>                    m_days;       ///< the days on which the player practised
+};
+
+/** What a submitted task did. */
+struct FeedbackT
+{
+    bool                m_correct     = false; ///< every question right
+    std::vector<bool>   m_right;               ///< per question
+    std::vector<ErrorE> m_errors;              ///< per question (NONE when right)
+    bool                m_harder      = false; ///< the difficulty went up
+    bool                m_easier      = false; ///< the difficulty went down
+    bool                m_testStarted = false; ///< the stage test begins with the next task
+    bool                m_passed      = false; ///< the stage test was passed with this task
+    bool                m_failed      = false; ///< the stage test was failed with this task
+};
+
+/** The course: lessons, their states and the repetition. */
+class Course
+{
+public:
+    /** @brief Works on a player's progress.
+     *  @param[in,out] progress the progress; the course changes it
+     */
+    explicit Course( ProgressT &progress )
+        : m_progress( progress )
+    {
+    }
+
+    /** @brief Whether a lesson may be played: the lessons it needs are mastered.
+     *  @param[in] id the lesson
+     *  @return true when open
+     */
+    bool unlocked( const std::string &id ) const;
+
+    /** @brief Whether a lesson's test has been passed.
+     *  @param[in] id the lesson
+     *  @return true when mastered
+     */
+    bool mastered( const std::string &id ) const;
+
+    /** @brief The state of a lesson.
+     *  @param[in] id the lesson
+     *  @return it (a fresh one if the lesson was never played)
+     */
+    LessonStateT state( const std::string &id ) const;
+
+    /** @brief The next task of a lesson, at its current difficulty or as part of its test.
+     *  @param[in] id the lesson
+     *  @param[in] seed the task's seed
+     *  @return the task
+     */
+    TaskT next( const std::string &id, std::uint64_t seed ) const;
+
+    /** @brief Records the answers to a task and steers the difficulty.
+     *  @param[in] task the task as shown
+     *  @param[in] answers one per question
+     *  @param[in] seconds the time the whole task took
+     *  @param[in] day the day number (days since some fixed day)
+     *  @return what happened
+     */
+    FeedbackT submit( const TaskT &task, const std::vector<int> &answers, double seconds, int day );
+
+    /** @brief Records the placement test: the lessons it lets the player skip count as mastered.
+     *  @param[in] task the placement task
+     *  @param[in] answers its answers
+     *  @param[in] seconds the time per question
+     *  @return how many lessons were skipped
+     */
+    int place( const TaskT &task, const std::vector<int> &answers, const std::vector<double> &seconds );
+
+    /** @brief The repetition items due on a day.
+     *  @param[in] day the day number
+     *  @return their keys
+     */
+    std::vector<std::string> due( int day ) const;
+
+    /** @brief Records a repetition item as right or wrong.
+     *  @param[in] key the item
+     *  @param[in] right whether it was right
+     *  @param[in] day the day number
+     */
+    void review( const std::string &key, bool right, int day );
+
+private:
+    ProgressT &m_progress; ///< the player's progress
+};
+
+/** @brief The points a session earns: the share right of 240 (PLAN 5).
+ *  @param[in] right tasks right
+ *  @param[in] total tasks
+ *  @return 0 to 240
+ */
+int sessionPoints( int right, int total );
+
+/** @brief The level a session's points reach: 0 lost, 1 won (121), 2 keine 90 (151), 3 keine 60 (181),
+ *         4 keine 30 (211), 5 schwarz (240).
+ *  @param[in] points 0 to 240
+ *  @return 0 to 5
+ */
+int winLevel( int points );
+
+/** @brief The repetition key of a trick pattern: its ranks, highest first ("ATK9" ...).
+ *  @param[in] cards the cards
+ *  @return the key
+ */
+std::string patternKey( const std::vector<doko::Card> &cards );
+
+/** @brief Writes the progress as JSON.
+ *  @param[in] progress the progress
+ *  @return the text
+ */
+std::string saveProgress( const ProgressT &progress );
+
+/** @brief Reads the progress from JSON; a broken text gives a fresh progress.
+ *  @param[in] text the text
+ *  @param[out] progress the progress read
+ *  @return false when the text could not be read
+ */
+bool loadProgress( const std::string &text, ProgressT &progress );
+
+} // namespace trainer
