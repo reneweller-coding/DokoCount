@@ -212,7 +212,7 @@ void makePlacement( TaskT &task, doko::Rng &rng )
         task.m_steps.push_back( s );
     }
     task.m_questions.push_back(
-        detail::numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, sum, "q.running_sum" ) );
+        detail::numberQuestion( static_cast<int>( task.m_steps.size() ) - 1, sum, "q.placement_sum" ) );
 }
 
 } // namespace
@@ -650,7 +650,7 @@ int placementResult( const TaskT &task, const std::vector<int> &answers, const s
     if ( task.m_type != TaskTypeE::PLACEMENT || answers.size() < task.m_questions.size() )
         return 0;
     auto right = [&]( int i ) { return answers[ i ] == task.m_questions[ i ].m_answer; };
-    // Cards: all five right and quick.
+    // Cards: all five right and without long thinking (5 seconds each on average, reading the question included).
     double cardTime = 0.0;
     bool   cards    = true;
     for ( int i = 0; i < 5; ++i )
@@ -658,7 +658,7 @@ int placementResult( const TaskT &task, const std::vector<int> &answers, const s
         cards = cards && right( i );
         cardTime += i < static_cast<int>( seconds.size() ) ? seconds[ i ] : 99.0;
     }
-    if ( !cards || cardTime / 5.0 > 2.0 )
+    if ( !cards || cardTime / 5.0 > 5.0 )
         return 0;
     if ( !( right( 5 ) && right( 6 ) && right( 7 ) ) )
         return 1;

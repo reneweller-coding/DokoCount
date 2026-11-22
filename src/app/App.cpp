@@ -49,7 +49,7 @@ std::string defaultProfile()
  */
 bool countQuestion( const trainer::QuestionT &q )
 {
-    return q.m_prompt == "q.running_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
+    return q.m_prompt == "q.running_sum" || q.m_prompt == "q.placement_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
            q.m_prompt == "q.watch_now" || q.m_prompt == "q.opp_points" || q.m_prompt == "q.missing" ||
            q.m_prompt == "q.threshold" || q.m_prompt == "q.solo_left";
 }

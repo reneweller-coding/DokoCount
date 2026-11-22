@@ -15,7 +15,7 @@ namespace trainer
 namespace
 {
 
-constexpr double MarkLoss = 0.3; ///< a card that costs at least this many game points on average is marked
+constexpr double MarkLoss = 0.5; ///< a card that costs at least this many game points on average is marked
 constexpr double Utility  = 40.0; ///< the strong bot's utility per game point (see Strong.cpp)
 
 /** @brief A simple reason for a costly card, read from the trick it fell in.
@@ -152,6 +152,7 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
                             m.m_loss   = loss;
                             m.m_augen  = values.front().m_points - chosen->m_points;
                             m.m_reason = reasonFor( replay, after, seat, card );
+                            m.m_before.assign( t.m_cards.begin(), t.m_cards.begin() + i );
                             review.m_moves.push_back( m );
                             review.m_total += loss;
                         }

@@ -1,0 +1,2 @@
+// The program icon for the Explorer and the taskbar; tools/make_icon.py draws DokoCount.ico.
+IDI_ICON1 ICON "DokoCount.ico"

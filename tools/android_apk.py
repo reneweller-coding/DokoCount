@@ -60,8 +60,11 @@ def main() -> None:
     unaligned = work / "unaligned.apk"
     aligned = work / "aligned.apk"
 
+    # The icon (android/res, drawn by tools/make_icon.py) is compiled first.
+    resources = work / "res.zip"
+    run( [ tools / "aapt2.exe", "compile", "--dir", ROOT / "android" / "res", "-o", resources ] )
     run( [ tools / "aapt2.exe", "link", "-o", linked, "--manifest", ROOT / "android" / "AndroidManifest.xml", "-I",
-           platform, "-A", ROOT / "assets" ] )
+           platform, "-A", ROOT / "assets", resources ] )
 
     with zipfile.ZipFile( linked ) as source, zipfile.ZipFile( unaligned, "w" ) as target:
         for item in source.infolist():

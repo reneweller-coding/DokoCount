@@ -22,6 +22,7 @@ struct ReviewMoveT
     double      m_loss   = 0.0;    ///< what it cost on average: game points (about)
     double      m_augen  = 0.0;    ///< and Augen of his party
     std::string m_reason;          ///< a text key for the reason ("review.fox" ...), empty when none fits
+    std::vector<doko::Card> m_before; ///< the cards already in the trick, empty when he led
 };
 
 /** The review of a game. */

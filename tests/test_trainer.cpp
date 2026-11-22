@@ -205,7 +205,7 @@ TEST_CASE( "the placement test skips at most up to stage 4" )
     CHECK( placementResult( task, answers, seconds ) == 2 );
     answers[ 6 ] += 4;
     CHECK( placementResult( task, answers, seconds ) == 1 );
-    std::vector<double> slowTimes( answers.size(), 3.0 );
+    std::vector<double> slowTimes( answers.size(), 6.0 );
     CHECK( placementResult( task, answers, slowTimes ) == 0 );
     CHECK( course.place( task, rightAnswers( task ), seconds ) == 3 );
     CHECK( course.mastered( "A3" ) );

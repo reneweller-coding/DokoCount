@@ -521,3 +521,14 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Messlatte `tools/bot_bench`: feste Stellungen, in denen eine einfache Regel und eine tiefe Rechnung
     (300 Stichproben) mit mindestens einem halben Spielpunkt Abstand übereinstimmen. Stand 1.2.0, 25 je Art
     (schmieren/billig/holen/Partner lassen): Stufe 0 87 %, 1 95 %, 2 97 %, 3 99 %, 4 100 %.
+- **Version 1.2.1** (Renes erste Spielprobe, 22.11.2026):
+  - Einstufung: Die Kartenwerte dürfen im Schnitt 5 s statt 2 s dauern (die Zeit enthält das Lesen der Frage;
+    Rene wurde trotz richtiger Antworten auf Stufe 0 gesetzt). Der letzte Teil sagt vorher, was zu zählen ist
+    („alle vier Stiche zusammen“), und zeigt keine Parteien mehr. Das Fenster wird beim Start auf die
+    Bildschirmhöhe verkleinert, damit das Zahlenfeld nicht unter dem Bildschirmrand liegt.
+  - Hand im Spiel nach dem Spieltyp sortiert: Trümpfe zuerst (stärkster links, Schweine ganz vorn), dann Kreuz,
+    Pik, Herz, Karo.
+  - Auswertung: markiert erst ab 0,5 statt 0,3 Spielpunkten (0,3 lag im Rauschen der Stichproben: eine
+    Pik-Zehn statt einer kleinen Trumpf-Dame im Ausspiel schwankte je Startwert zwischen 0,1 und 0,3) und nennt,
+    ob der Spieler ausgespielt hat oder auf welche Karten er gelegt hat.
+  - Icon (selbst gezeichnet, `tools/make_icon.py`): Fenster, Windows-Programm, Android, Linux.

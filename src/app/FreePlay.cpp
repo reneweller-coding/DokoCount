@@ -215,7 +215,9 @@ void App::freePlay()
             return;
         }
         m_ui.draw( m_ui.text( "ui.hand" ), CanvasW * 0.5f, 186.0f, 28.0f, colours::Light, AlignE::CENTRE );
-        drawHand( hand, 226.0f, 110.0f, {} );
+        // Sorted as in a normal game: the trumps first.
+        const doko::Game normal( r.m_rules, r.m_hands, 0 );
+        drawHand( hand, 226.0f, 110.0f, {}, {}, &normal );
         float y = 430.0f;
         if ( r.m_tournament )
         {
@@ -363,7 +365,7 @@ void App::freeTable()
     if ( f.m_tip && mine )
         for ( const doko::Card &c : g.hand( 0 ) )
             raised.push_back( c == *f.m_tip );
-    const int hit = drawHand( g.hand( 0 ), 720.0f, 100.0f, legal, raised );
+    const int hit = drawHand( g.hand( 0 ), 720.0f, 100.0f, legal, raised, &g );
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     if ( f.m_tip && mine )
@@ -733,12 +735,18 @@ void App::reviewScreen()
         const int tenths = static_cast<int>( m.m_loss * 10 + 0.5 );
         m_ui.draw( m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), cardName( m.m_best ) } ),
                    210.0f, y + 4.0f, 24.0f, colours::Light );
+        // Where the card was played: led, or onto which cards.
+        std::string before;
+        for ( const doko::Card &c : m.m_before )
+            before += ( before.empty() ? "" : ", " ) + cardName( c );
+        m_ui.draw( before.empty() ? m_ui.text( "review.led" ) : m_ui.text( "review.onto", { before } ), 210.0f, y + 34.0f,
+                   22.0f, colours::Soft );
         m_ui.draw( m_ui.text( "review.cost", { std::to_string( tenths / 10 ) + "," + std::to_string( tenths % 10 ),
                                                std::to_string( static_cast<int>( m.m_augen + 0.5 ) ) } ),
-                   210.0f, y + 36.0f, 22.0f, colours::Soft );
+                   210.0f, y + 60.0f, 22.0f, colours::Soft );
         if ( !m.m_reason.empty() )
-            m_ui.draw( m_ui.text( m.m_reason ), 210.0f, y + 64.0f, 22.0f, colours::Gold );
-        y += 70.0f * CardRatio + 14.0f;
+            m_ui.draw( m_ui.text( m.m_reason ), 210.0f, y + 86.0f, 22.0f, colours::Gold );
+        y += std::max( 70.0f * CardRatio, m.m_reason.empty() ? 86.0f : 112.0f ) + 14.0f;
     }
     m_ui.drawWrapped( m_ui.text( "review.note" ), CanvasW * 0.5f, 1050.0f, CanvasW - 80.0f, 22.0f, colours::Soft, AlignE::CENTRE );
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) ||

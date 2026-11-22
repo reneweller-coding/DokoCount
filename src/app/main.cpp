@@ -95,9 +95,30 @@ int main( int argc, char **argv )
         SetTraceLogLevel( LOG_WARNING );
     SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT );
     InitWindow( options.m_width, options.m_height, "DokoCount " DOKO_VERSION );
+#if !defined( __ANDROID__ )
+    // A window taller than the screen hides the bottom (the keypad): shrink it to fit, upright as before.
+    {
+        const int monitor = GetCurrentMonitor();
+        const int room    = GetMonitorHeight( monitor ) - 120;
+        if ( room > 200 && GetScreenHeight() > room )
+        {
+            SetWindowSize( GetScreenWidth() * room / GetScreenHeight(), room );
+            SetWindowPosition( ( GetMonitorWidth( monitor ) - GetScreenWidth() ) / 2, 40 );
+        }
+    }
+#endif
     SetExitKey( KEY_NULL ); // Escape and the phone's back key go back a screen
     SetTargetFPS( options.m_autoplay ? 0 : 60 );
     enterAssets();
+#if !defined( __ANDROID__ )
+    // The window's icon (the program's own comes from DokoCount.rc on Windows).
+    if ( FileExists( "icon.png" ) )
+    {
+        Image icon = LoadImage( "icon.png" );
+        SetWindowIcon( icon );
+        UnloadImage( icon );
+    }
+#endif
 
     app::Ui ui;
     ui.load( !options.m_mute );

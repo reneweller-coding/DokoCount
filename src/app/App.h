@@ -297,10 +297,12 @@ private:
      *  @param[in] width the card width
      *  @param[in] legal the cards that may be tapped (empty: none)
      *  @param[in] raised cards drawn raised
-     *  @return the index of the tapped card, -1 for none
+     *  @param[in] game when given, the cards are shown in its order: trumps first, strongest left, then Kreuz, Pik,
+     *             Herz and Karo
+     *  @return the index of the tapped card in cards, -1 for none
      */
     int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                  const std::vector<bool> &raised = {} );
+                  const std::vector<bool> &raised = {}, const doko::Game *game = nullptr );
     /** @brief The cards of a step laid out in a row.
      *  @param[in] count how many
      *  @return their boxes

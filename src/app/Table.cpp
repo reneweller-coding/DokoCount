@@ -135,23 +135,42 @@ void App::drawTrick( const std::vector<doko::Card> &trick, int leader, int count
 }
 
 int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                   const std::vector<bool> &raised )
+                   const std::vector<bool> &raised, const doko::Game *game )
 {
     if ( cards.empty() )
         return -1;
+    // The order on screen; the indices stay those of cards.
+    std::vector<size_t> order( cards.size() );
+    for ( size_t i = 0; i < order.size(); ++i )
+        order[ i ] = i;
+    if ( game )
+    {
+        const doko::GameTypeE type = game->type();
+        const doko::Card      fox  = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+        const bool swines = game->swinesSeat() == 0 && doko::isTrump( fox, type );
+        auto rank = [&]( doko::Card c )
+        {
+            const int group = doko::followGroup( c, type );
+            const int top   = swines && c == fox ? 1000 : doko::strength( c, type );
+            return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - top;
+        };
+        std::stable_sort( order.begin(), order.end(),
+                          [&]( size_t a, size_t b ) { return rank( cards[ a ] ) < rank( cards[ b ] ); } );
+    }
     const float span = CanvasW - 40.0f - width;
     const float step = cards.size() > 1 ? std::min( width + 6.0f, span / ( cards.size() - 1 ) ) : 0.0f;
     const float left = ( CanvasW - ( step * ( cards.size() - 1 ) + width ) ) * 0.5f;
     int         hit  = -1;
-    for ( size_t i = 0; i < cards.size(); ++i )
+    for ( size_t at = 0; at < cards.size(); ++at )
     {
-        const bool lift = i < raised.size() && raised[ i ];
-        const bool ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
-        Rectangle  box  = { left + i * step, y - ( lift ? 26.0f : 0.0f ), width, width * CardRatio };
+        const size_t i    = order[ at ];
+        const bool   lift = i < raised.size() && raised[ i ];
+        const bool   ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
+        Rectangle    box  = { left + at * step, y - ( lift ? 26.0f : 0.0f ), width, width * CardRatio };
         m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
         // The visible strip of an overlapped card is what a tap hits.
         Rectangle hitBox = box;
-        if ( i + 1 < cards.size() )
+        if ( at + 1 < cards.size() )
             hitBox.width = step;
         if ( m_ui.tapped( hitBox ) )
             hit = static_cast<int>( i );
@@ -194,13 +213,18 @@ int App::drawTable()
     {
         const bool parties = s.m_revealed && t.m_type != trainer::TaskTypeE::RUNNING_SUM &&
                              t.m_type != trainer::TaskTypeE::CARD_TRACK && t.m_type != trainer::TaskTypeE::PARTY_SIGNS &&
-                             t.m_type != trainer::TaskTypeE::PARTY_BETS && t.m_type != trainer::TaskTypeE::DECISION;
+                             t.m_type != trainer::TaskTypeE::PARTY_BETS && t.m_type != trainer::TaskTypeE::DECISION &&
+                             t.m_type != trainer::TaskTypeE::PLACEMENT;
         const bool decision = t.m_type == trainer::TaskTypeE::DECISION;
         drawSeats( parties || decision );
         drawTrick( step.m_cards, step.m_leader, 4, step.m_winner, step.m_showSide && step.m_counted );
         if ( s.m_phase == PhaseE::SHOW && t.m_tempoMs == 0 )
             m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom - 20.0f, 30.0f, colours::Light,
                        AlignE::CENTRE );
+        // The placement's last part: say what to count before the tricks come.
+        if ( t.m_type == trainer::TaskTypeE::PLACEMENT && s.m_phase == PhaseE::SHOW )
+            m_ui.drawWrapped( m_ui.text( "ui.placement_count" ), CanvasW * 0.5f, TableBottom + 30.0f, CanvasW - 80.0f,
+                              30.0f, colours::Gold, AlignE::CENTRE );
         if ( m_ui.tapped( { 60.0f, 120.0f, CanvasW - 120.0f, 500.0f } ) )
             result = doko::PlayerCount;
         break;
@@ -457,7 +481,7 @@ void App::playFrame()
     const std::vector<doko::Card> legal = mine ? g.legal() : std::vector<doko::Card>();
     std::vector<bool>     &raised = s.m_widget.m_raised;
     raised.resize( g.hand( 0 ).size(), false );
-    const int hit = drawHand( g.hand( 0 ), HandY, 100.0f, legal, raised );
+    const int hit = drawHand( g.hand( 0 ), HandY, 100.0f, legal, raised, &g );
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     drawWidget();

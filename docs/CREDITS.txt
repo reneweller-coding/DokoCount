@@ -1,10 +1,13 @@
-DokoCount 1.2.0 - Herkunft der Bestandteile
+DokoCount 1.2.1 - Herkunft der Bestandteile
 
 Kartenbilder
   Bube, Dame, Koenig und die Rueckseite nach einem Blatt im Berliner Bild von Joh. Mueller, Schaffhausen,
   1863-1873 (Bibliotheque nationale de France, Gallica ark:/12148/btv1b105232922; Scans auf Wikimedia Commons,
   Kategorie "Berlin Pattern (Single Cards)"), gemeinfrei. Bearbeitet mit tools/make_cards.py; Einzelheiten in
   docs/CARD_SOURCES.md. Ass, Zehn, Neun und die Farbzeichen sind selbst gezeichnet.
+
+Icon
+  Selbst gezeichnet mit tools/make_icon.py.
 
 Schrift
   Barlow Regular, SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
