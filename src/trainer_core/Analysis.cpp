@@ -182,6 +182,12 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
                             m.m_trick  = replay.trickIndex();
                             m.m_played = card;
                             m.m_best   = values.front().m_card;
+                            for ( size_t k = 1; k < values.size(); ++k )
+                                if ( values[ k ].m_card != card && values[ k ].m_card != m.m_best &&
+                                     ( values.front().m_value - values[ k ].m_value ) / Utility < SameValue &&
+                                     std::find( m.m_alsoGood.begin(), m.m_alsoGood.end(), values[ k ].m_card ) ==
+                                         m.m_alsoGood.end() )
+                                    m.m_alsoGood.push_back( values[ k ].m_card );
                             m.m_loss   = loss;
                             m.m_augen  = values.front().m_points - chosen->m_points;
                             m.m_reason = reasonFor( replay, after, seat, card );

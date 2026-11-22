@@ -733,8 +733,16 @@ void App::reviewScreen()
         m_ui.drawCard( m.m_played, { 40.0f, y, 70.0f, 70.0f * CardRatio } );
         m_ui.drawCard( m.m_best, { 120.0f, y, 70.0f, 70.0f * CardRatio }, Color{ 255, 255, 200, 255 } );
         const int tenths = static_cast<int>( m.m_loss * 10 + 0.5 );
-        m_ui.draw( m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), cardName( m.m_best ) } ),
-                   210.0f, y + 4.0f, 24.0f, colours::Light );
+        // The best card and the ones nearly as good: "Pik-Dame (fast so gut: Herz-Dame)".
+        std::string best = cardName( m.m_best ), others;
+        for ( const doko::Card &c : m.m_alsoGood )
+            others += ( others.empty() ? "" : ", " ) + cardName( c );
+        if ( !others.empty() )
+            best += " " + m_ui.text( "review.also", { others } );
+        const float head = m_ui.drawWrapped(
+            m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), best } ), 210.0f,
+            y + 4.0f, CanvasW - 230.0f, 24.0f, colours::Light ) - 24.0f * 1.15f;
+        y += std::max( 0.0f, head );
         // Where the card was played: led, or onto which cards.
         std::string before;
         for ( const doko::Card &c : m.m_before )

@@ -23,7 +23,13 @@ struct ReviewMoveT
     double      m_augen  = 0.0;    ///< and Augen of his party
     std::string m_reason;          ///< a text key for the reason ("review.fox" ...), empty when none fits
     std::vector<doko::Card> m_before; ///< the cards already in the trick, empty when he led
+    std::vector<doko::Card> m_alsoGood; ///< other cards nearly as good as m_best (less than SameValue behind it)
 };
+
+/** Cards less than this many game points behind the best count as nearly as good. The check with 300 deals
+ *  scatters by about 0.06; the Herz-Dame behind the Pik-Dame in Rene's first game was 0.08 to 0.10 behind with
+ *  3000 deals. */
+constexpr double SameValue = 0.15;
 
 /** The review of a game. */
 struct GameReviewT

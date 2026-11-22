@@ -536,3 +536,8 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     „Volle in eine Farbe ausgespielt, in der ein Gegner schon frei ist“. Die Zeile nennt, ob der Spieler
     ausgespielt hat oder auf welche Karten er gelegt hat.
   - Icon (selbst gezeichnet, `tools/make_icon.py`): Fenster, Windows-Programm, Android, Linux.
+- **Version 1.2.3** (Renes Rückfrage zur Pik-Dame, 22.11.2026): Die Auswertung nennt Karten, die weniger als
+  0,15 Spielpunkte hinter der besten liegen, als „fast so gut“ („Pik-Zehn statt Pik-Dame (fast so gut:
+  Herz-Dame)“, `ReviewMoveT::m_alsoGood`). Grundlage: Die Nachprüfung mit 300 Verteilungen streut um etwa 0,06;
+  im Fall aus der Spielprobe lag die Herz-Dame mit 3000 Verteilungen (vier Startwerte) stets 0,08 bis 0,10 hinter
+  der Pik-Dame, die Pik-Zehn 0,28 bis 0,34.
