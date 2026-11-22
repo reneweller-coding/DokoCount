@@ -80,7 +80,8 @@ App::App( Ui &ui, const OptionsT &options )
         const auto it = m_progress.m_choices.find( key );
         return it == m_progress.m_choices.end() ? fallback : std::atoi( it->second.c_str() );
     };
-    m_ui.setSound( choice( "sound", 1 ) != 0 );
+    // The loudness; before 1.2.4 there was only "sound" on or off.
+    m_ui.setVolume( choice( "volume", choice( "sound", 1 ) != 0 ? 2 : 0 ) );
     m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
     m_screen = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;

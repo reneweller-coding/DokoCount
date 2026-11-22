@@ -135,10 +135,11 @@ void App::settings()
         rules.m_swinesCovert  = next == 2;
         changed               = true;
     }
-    if ( row( m_ui.text( m_ui.soundOn() ? "set.sound.on" : "set.sound.off" ) ) )
+    if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
     {
-        m_ui.setSound( !m_ui.soundOn() );
-        set( "sound", m_ui.soundOn() ? 1 : 0 );
+        m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
+        set( "volume", m_ui.volume() );
+        m_ui.soundRight(); // to hear the new loudness
         changed = true;
     }
     const int text = get( "text", 100 );

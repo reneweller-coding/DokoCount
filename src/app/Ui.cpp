@@ -14,35 +14,48 @@ namespace app
 namespace
 {
 
-/** @brief A sound made of tones in a row, each with a soft start and end; or a short noise when hz is 0.
- *  @param[in] notes pairs of pitch and length in seconds
+/** @brief A soft sound: chimes that overlap and die away like a struck bell (a plain sine with a faint octave, a
+ *         slow start against clicks, an exponential decay); or, for a pitch of 0, a short muffled rustle.
+ *  @param[in] notes pairs of pitch and start in seconds
+ *  @param[in] seconds the whole length
  *  @param[in] volume 0 to 1
+ *  @param[in] decay how fast a chime dies away, per second
  *  @return the sound
  */
-Sound synth( const std::vector<std::pair<float, float>> &notes, float volume )
+Sound synth( const std::vector<std::pair<float, float>> &notes, float seconds, float volume, float decay )
 {
-    const int          rate = 44100;
-    std::vector<short> data;
+    const int          rate   = 44100;
+    const int          frames = static_cast<int>( rate * seconds );
+    std::vector<float> mix( frames, 0.0f );
     unsigned           noise = 12345;
-    for ( const auto &[ hz, seconds ] : notes )
+    for ( const auto &[ hz, start ] : notes )
     {
-        const int frames = static_cast<int>( rate * seconds );
-        float     low    = 0.0f;
-        for ( int i = 0; i < frames; ++i )
+        float low = 0.0f, lower = 0.0f;
+        for ( int i = static_cast<int>( rate * start ); i < frames; ++i )
         {
-            const float t    = static_cast<float>( i ) / rate;
-            const float fade = std::min( 1.0f, std::min( t * 200.0f, ( seconds - t ) * 30.0f ) );
-            float       v    = 0.0f;
+            const float t      = static_cast<float>( i ) / rate - start;
+            const float attack = std::min( 1.0f, t * 120.0f ); // about 8 ms: no click
+            float       v      = 0.0f;
             if ( hz > 0.0f )
-                v = std::sin( 6.2831853f * hz * t ) * 0.8f + std::sin( 6.2831853f * hz * 2.0f * t ) * 0.2f;
+                v = ( std::sin( 6.2831853f * hz * t ) * 0.9f + std::sin( 6.2831853f * hz * 2.0f * t ) * 0.1f ) *
+                    std::exp( -t * decay );
             else
             {
+                // Noise through two low passes: a soft brush, not a hiss.
                 noise = noise * 1664525u + 1013904223u;
-                low += ( ( static_cast<float>( noise >> 9 ) / 8388608.0f - 1.0f ) - low ) * 0.35f;
-                v = low * std::exp( -t * 40.0f );
+                low += ( ( static_cast<float>( noise >> 9 ) / 8388608.0f - 1.0f ) - low ) * 0.18f;
+                lower += ( low - lower ) * 0.18f;
+                v = lower * 2.5f * std::exp( -t * 45.0f );
             }
-            data.push_back( static_cast<short>( 26000.0f * volume * fade * v ) );
+            mix[ i ] += attack * v;
         }
+    }
+    std::vector<short> data( frames );
+    for ( int i = 0; i < frames; ++i )
+    {
+        // The last 30 ms fade out, so nothing is cut off.
+        const float end = std::min( 1.0f, ( frames - i ) / ( rate * 0.03f ) );
+        data[ i ]       = static_cast<short>( std::clamp( 22000.0f * volume * end * mix[ i ], -32000.0f, 32000.0f ) );
     }
     Wave wave       = {};
     wave.frameCount = static_cast<unsigned>( data.size() );
@@ -104,9 +117,11 @@ void Ui::load( bool sound )
     }
     if ( m_audio )
     {
-        m_right = synth( { { 660.0f, 0.09f }, { 880.0f, 0.16f } }, 0.35f );
-        m_wrong = synth( { { 220.0f, 0.22f } }, 0.3f );
-        m_card  = synth( { { 0.0f, 0.08f } }, 0.5f );
+        // Right: G5 then C6, a soft rising fourth. Wrong: a low E4 to C4, quiet and short. Card: a brush.
+        m_right = synth( { { 784.0f, 0.0f }, { 1046.5f, 0.09f } }, 0.6f, 0.22f, 9.0f );
+        m_wrong = synth( { { 329.6f, 0.0f }, { 261.6f, 0.11f } }, 0.5f, 0.16f, 11.0f );
+        m_card  = synth( { { 0.0f, 0.0f } }, 0.1f, 0.35f, 0.0f );
+        setVolume( m_volume );
     }
 }
 
@@ -413,21 +428,30 @@ void Ui::drawBack( Rectangle box ) const
                     { 0, 0 }, 0.0f, tint );
 }
 
+void Ui::setVolume( int level )
+{
+    m_volume = std::clamp( level, 0, VolumeLevels - 1 );
+    // Off, quiet, middle, loud.
+    const float master[ VolumeLevels ] = { 0.0f, 0.3f, 0.6f, 1.0f };
+    if ( m_audio )
+        SetMasterVolume( master[ m_volume ] );
+}
+
 void Ui::soundRight() const
 {
-    if ( m_audio && m_soundOn )
+    if ( m_audio && m_volume > 0 )
         PlaySound( m_right );
 }
 
 void Ui::soundWrong() const
 {
-    if ( m_audio && m_soundOn )
+    if ( m_audio && m_volume > 0 )
         PlaySound( m_wrong );
 }
 
 void Ui::soundCard() const
 {
-    if ( m_audio && m_soundOn )
+    if ( m_audio && m_volume > 0 )
         PlaySound( m_card );
 }
 

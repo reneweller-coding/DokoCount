@@ -183,15 +183,17 @@ public:
     /** @brief Plays the sound of a card or trick being turned. */
     void soundCard() const;
 
-    /** @brief Switches the sound on or off.
-     *  @param[in] on true for on
+    /** @brief Sets the loudness.
+     *  @param[in] level 0 (off) to VolumeLevels - 1 (loud)
      */
-    void setSound( bool on ) { m_soundOn = on; }
+    void setVolume( int level );
 
-    /** @brief Whether the sound is on.
-     *  @return true when on
+    /** @brief The loudness.
+     *  @return 0 (off) to VolumeLevels - 1
      */
-    bool soundOn() const { return m_soundOn; }
+    int volume() const { return m_volume; }
+
+    static constexpr int VolumeLevels = 4; ///< off, quiet, middle, loud
 
     /** @brief Sets the look (PLAN 5 unlocks, PLAN 8 phase 14 accessibility).
      *  @param[in] felt the table colour, 0 to 2
@@ -217,9 +219,9 @@ private:
     std::map<int, Texture2D>           m_cards;             ///< kindOf() to picture
     Texture2D                          m_back     = {};     ///< the back
     bool                               m_audio    = false;  ///< the sound device is open
-    bool                               m_soundOn  = true;   ///< the player wants sound
-    Sound                              m_right    = {};     ///< two rising tones
-    Sound                              m_wrong    = {};     ///< a low tone
+    int                                m_volume   = 2;      ///< the loudness, 0 for off
+    Sound                              m_right    = {};     ///< two soft rising chimes
+    Sound                              m_wrong    = {};     ///< two soft falling low tones
     Sound                              m_card     = {};     ///< a short rustle
     float                              m_scale    = 1.0f;   ///< canvas to window
     bool                               m_split    = false;  ///< the landscape view split in two

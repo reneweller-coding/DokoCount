@@ -109,7 +109,7 @@ dann nur noch im Kopf.
 Vorgabe sind diese Hausregeln: ohne Neunen (40 Karten, 10 Stiche), die zweite Herz-Zehn sticht die erste, und
 Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), verdeckt ausspielbar: Sie gelten ab dem ersten
 gespielten Karo-Ass. Jede Regel lässt sich umstellen: mit Neunen (48 Karten, 12 Stiche), erste Herz-Zehn gewinnt
-(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton, Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
+(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton (aus, leise, mittel, laut), Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
 (weitere werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
 `DokoCount-Fortschritt.json` in die Dokumente (Windows) bzw. in den App-Ordner auf dem Speicher
 (`Android/data/app.dokocount.trainer/files`) und liest sie dort; so kommt der Stand vom Telefon auf den PC und zurück.

@@ -541,3 +541,7 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   Herz-Dame)“, `ReviewMoveT::m_alsoGood`). Grundlage: Die Nachprüfung mit 300 Verteilungen streut um etwa 0,06;
   im Fall aus der Spielprobe lag die Herz-Dame mit 3000 Verteilungen (vier Startwerte) stets 0,08 bis 0,10 hinter
   der Pik-Dame, die Pik-Zehn 0,28 bis 0,34.
+- **Version 1.2.4** (Rene: Töne nervig): weichere Klänge (Glockenton mit langsamem Einsatz und abklingendem
+  Ende statt gleichbleibender Töne; richtig G5–C6, falsch leise E4–C4; Karte als gedämpftes Wischen) und die
+  Lautstärke in vier Stufen (aus, leise, mittel, laut; Vorgabe mittel). Der alte Schalter „Ton an/aus“ wird
+  übernommen.
