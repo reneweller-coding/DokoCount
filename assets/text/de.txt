@@ -123,6 +123,7 @@ rank.4 = Zehn
 rank.5 = Ass
 
 q.card_value = Wie viele Augen zählt diese Karte?
+q.card_value_fast = Wie viele Augen zählt diese Karte? So schnell wie möglich eintippen.
 q.card_compare = Welche Karte zählt mehr?
 q.trick_estimate = Wie viel ist das ungefähr?
 q.trick_sum = Wie viele Augen liegen hier?
@@ -276,6 +277,7 @@ msg.test = Jetzt kommt die Prüfung dieser Stufe.
 msg.passed = Stufe geschafft!
 msg.failed = Die Prüfung klappt beim nächsten Mal – weiter üben.
 msg.placed = Einstufung fertig: {0} Stufen übersprungen.
+msg.placed_slow = Die Kartenwerte stimmten, kamen aber zu langsam: im Schnitt {0} s je Karte, verlangt sind höchstens 2 s. Darum beginnst du bei den Kartenwerten; die Einstufung kannst du jederzeit wiederholen.
 msg.badge = Neues Abzeichen: {0}
 
 home.kladde = Kladde
@@ -526,11 +528,12 @@ review.move = Stich {0}: {1} statt {2}
 review.led = du spielst aus
 review.onto = auf {0}
 review.cost = kostet im Schnitt etwa {0} Punkte ({1} Augen)
-review.note = Gerechnet aus deiner Sicht damals: viele mögliche Verteilungen der Karten, gegen die Bots dieser App.
+review.note = Gerechnet aus deiner Sicht damals: viele mögliche Verteilungen der Karten, auffällige Karten mit 300 Verteilungen nachgeprüft, gegen die Bots dieser App.
 review.fox = Fuchs an die Gegenpartei verloren
 review.over_partner = Den sicheren Stich des Partners übernommen
 review.no_smear = Partner hatte den Stich: Volle wären hier gut gewesen
 review.left_trick = Einen reichen Stich den Gegnern gelassen
+review.void_lead = Volle in eine Farbe ausgespielt, in der ein Gegner schon frei ist
 review.gift = Volle in einen Stich der Gegner gegeben
 
 title.0 = Kiebitz

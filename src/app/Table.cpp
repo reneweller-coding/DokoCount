@@ -203,7 +203,7 @@ int App::drawTable()
                 m_ui.drawBack( { 250.0f + i * 22.0f, 230.0f + i * 6.0f, 170.0f, 170.0f * CardRatio } );
         if ( t.m_type == trainer::TaskTypeE::PLACEMENT && step.m_counted && s.m_phase == PhaseE::SHOW )
         {
-            m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom - 30.0f, 32.0f, colours::Light, AlignE::CENTRE );
+            m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom - 44.0f, 32.0f, colours::Light, AlignE::CENTRE );
             if ( !boxes.empty() && m_ui.tapped( { boxes.front().x, boxes.front().y, boxes.back().x + boxes.back().width - boxes.front().x, boxes.front().height } ) )
                 result = doko::PlayerCount;
         }
@@ -219,7 +219,7 @@ int App::drawTable()
         drawSeats( parties || decision );
         drawTrick( step.m_cards, step.m_leader, 4, step.m_winner, step.m_showSide && step.m_counted );
         if ( s.m_phase == PhaseE::SHOW && t.m_tempoMs == 0 )
-            m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom - 20.0f, 30.0f, colours::Light,
+            m_ui.draw( m_ui.text( "ui.tap_trick" ), CanvasW * 0.5f, TableBottom - 40.0f, 30.0f, colours::Light,
                        AlignE::CENTRE );
         // The placement's last part: say what to count before the tricks come.
         if ( t.m_type == trainer::TaskTypeE::PLACEMENT && s.m_phase == PhaseE::SHOW )
@@ -295,7 +295,10 @@ void App::drawInput()
     SessionT                 &s    = m_session;
     const trainer::QuestionT &q    = s.m_task.m_questions[ s.m_question ];
     const float               top  = s.m_game ? 120.0f : 720.0f;
-    const float               used = m_ui.drawWrapped( promptText( q ), CanvasW * 0.5f, top, CanvasW - 60.0f, 38.0f,
+    // The placement's card values count only when quick (trainer::PlacementSeconds): say so.
+    const bool  fast = s.m_task.m_type == trainer::TaskTypeE::PLACEMENT && q.m_prompt == "q.card_value";
+    const float used = m_ui.drawWrapped( fast ? m_ui.text( "q.card_value_fast" ) : promptText( q ), CanvasW * 0.5f, top,
+                                         CanvasW - 60.0f, 38.0f,
                                                        colours::Light, AlignE::CENTRE );
     const float               y0   = std::max( top + used + 20.0f, s.m_game ? 260.0f : 810.0f );
 

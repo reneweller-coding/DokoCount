@@ -523,6 +523,17 @@ void App::finishTask()
     {
         const int skipped = m_course.place( s.m_task, s.m_answers, s.m_seconds );
         s.m_messages.push_back( m_ui.text( "msg.placed", { std::to_string( skipped ) } ) );
+        // All card values right but too slow: say why nothing was skipped.
+        const double each = trainer::placementCardTime( s.m_task, s.m_seconds );
+        bool         cards = s.m_answers.size() >= 5;
+        for ( int i = 0; cards && i < 5; ++i )
+            cards = trainer::isRight( s.m_task.m_questions[ i ], s.m_answers[ i ] );
+        if ( skipped == 0 && cards && each > trainer::PlacementSeconds )
+        {
+            const int tenths = static_cast<int>( each * 10 + 0.5 );
+            s.m_messages.push_back( m_ui.text( "msg.placed_slow", { std::to_string( tenths / 10 ) + "," +
+                                                                        std::to_string( tenths % 10 ) } ) );
+        }
     }
     else
     {

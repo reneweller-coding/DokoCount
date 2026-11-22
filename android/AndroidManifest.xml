@@ -2,8 +2,8 @@
 <!-- DokoCount as a NativeActivity: no Java code, the program is lib/arm64-v8a/libmain.so (raylib's android_main). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="app.dokocount.trainer"
-          android:versionCode="121"
-          android:versionName="1.2.1">
+          android:versionCode="122"
+          android:versionName="1.2.2">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <application android:label="DokoCount"

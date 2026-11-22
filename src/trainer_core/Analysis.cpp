@@ -15,8 +15,28 @@ namespace trainer
 namespace
 {
 
-constexpr double MarkLoss = 0.5; ///< a card that costs at least this many game points on average is marked
-constexpr double Utility  = 40.0; ///< the strong bot's utility per game point (see Strong.cpp)
+constexpr double MarkLoss     = 0.1; ///< a card that costs at least this many game points on average is marked
+constexpr int    CheckSamples = 300; ///< a card that seems to cost is checked again with this many deals
+constexpr double Utility      = 40.0; ///< the strong bot's utility per game point (see Strong.cpp)
+
+/** @brief Whether a player has shown that he holds no card of a suit (he did not follow it).
+ *  @param[in] game the game so far
+ *  @param[in] player the player
+ *  @param[in] group the suit, a doko::followGroup() below doko::TrumpGroup
+ *  @return true when he did not follow it in a finished trick
+ */
+bool shownVoid( const doko::Game &game, int player, int group )
+{
+    for ( const doko::TrickT &t : game.tricks() )
+    {
+        if ( doko::followGroup( t.m_cards[ 0 ], game.type() ) != group )
+            continue;
+        for ( int i = 1; i < doko::PlayerCount; ++i )
+            if ( t.playerAt( i ) == player && doko::followGroup( t.m_cards[ i ], game.type() ) != group )
+                return true;
+    }
+    return false;
+}
 
 /** @brief A simple reason for a costly card, read from the trick it fell in.
  *  @param[in] before the game just before the card
@@ -38,6 +58,12 @@ std::string reasonFor( const doko::Game &before, const doko::Game &after, int se
     if ( card == fox && lost )
         return "review.fox";
     const bool last = trick.m_played == doko::PlayerCount - 1;
+    // A full card led into a suit an opponent has shown he holds no more of: he trumps it.
+    const int group = doko::followGroup( card, before.type() );
+    if ( trick.m_played == 0 && group != doko::TrumpGroup && doko::points( card ) >= 10 )
+        for ( int p = 0; p < doko::PlayerCount; ++p )
+            if ( p != seat && view.isOpponent( p ) && shownVoid( before, p, group ) )
+                return "review.void_lead";
     if ( trick.m_played > 0 )
     {
         int best = 0;
@@ -129,12 +155,19 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
             const doko::Card card = t.m_cards[ i ];
             if ( replay.toPlay() == seat )
             {
-                const std::vector<doko::CardValueT> values = doko::evaluateCards( replay, samples, ++moment );
+                std::vector<doko::CardValueT> values = doko::evaluateCards( replay, samples, ++moment );
                 if ( values.size() > 1 )
                 {
                     ++review.m_decisions;
-                    const auto chosen = std::find_if( values.begin(), values.end(),
+                    auto chosen = std::find_if( values.begin(), values.end(),
                                                       [&]( const doko::CardValueT &v ) { return v.m_card == card; } );
+                    // A card that seems to cost is checked again with many more deals, so that only what holds is shown.
+                    if ( chosen != values.end() && ( values.front().m_value - chosen->m_value ) / Utility >= MarkLoss )
+                    {
+                        values = doko::evaluateCards( replay, CheckSamples, ++moment );
+                        chosen = std::find_if( values.begin(), values.end(),
+                                               [&]( const doko::CardValueT &v ) { return v.m_card == card; } );
+                    }
                     if ( chosen != values.end() )
                     {
                         const double loss = ( values.front().m_value - chosen->m_value ) / Utility;

@@ -92,6 +92,15 @@ int estimateRange( int points );
  */
 int placementResult( const TaskT &task, const std::vector<int> &answers, const std::vector<double> &seconds );
 
+constexpr double PlacementSeconds = 2.0; ///< the placement's card values: at most this long each on average
+
+/** @brief The placement's average time per card value.
+ *  @param[in] task the placement task
+ *  @param[in] seconds the time per question
+ *  @return seconds per card, reading the question included
+ */
+double placementCardTime( const TaskT &task, const std::vector<double> &seconds );
+
 /** @brief The probe (PLAN 6, Zählprobe): three games watched, three played, the points of the other party each.
  *  @param[in] rules the deck
  *  @param[in] seed the seed

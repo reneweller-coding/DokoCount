@@ -645,20 +645,26 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     return task;
 }
 
+double placementCardTime( const TaskT &task, const std::vector<double> &seconds )
+{
+    if ( task.m_type != TaskTypeE::PLACEMENT )
+        return 0.0;
+    double sum = 0.0;
+    for ( int i = 0; i < 5; ++i )
+        sum += i < static_cast<int>( seconds.size() ) ? seconds[ i ] : 99.0;
+    return sum / 5.0;
+}
+
 int placementResult( const TaskT &task, const std::vector<int> &answers, const std::vector<double> &seconds )
 {
     if ( task.m_type != TaskTypeE::PLACEMENT || answers.size() < task.m_questions.size() )
         return 0;
     auto right = [&]( int i ) { return answers[ i ] == task.m_questions[ i ].m_answer; };
-    // Cards: all five right and without long thinking (5 seconds each on average, reading the question included).
-    double cardTime = 0.0;
-    bool   cards    = true;
+    // Cards: all five right and quick, reading the question included (the question says so).
+    bool cards = true;
     for ( int i = 0; i < 5; ++i )
-    {
         cards = cards && right( i );
-        cardTime += i < static_cast<int>( seconds.size() ) ? seconds[ i ] : 99.0;
-    }
-    if ( !cards || cardTime / 5.0 > 5.0 )
+    if ( !cards || placementCardTime( task, seconds ) > PlacementSeconds )
         return 0;
     if ( !( right( 5 ) && right( 6 ) && right( 7 ) ) )
         return 1;
