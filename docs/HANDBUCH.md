@@ -79,6 +79,29 @@ Dullen, Kreuz-Damen, Fehl-Asse, ganz freie Fehlfarben); auf der ersten Stufe ste
 Soli und Hochzeiten kommen hier nicht vor. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
 verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
 
+**Spielführung** (S1 bis S3, Reiter „Spielführung“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
+Grundsatz der Stufe, auf der du stehst.
+
+- **Schmieren oder sparen** (S1): Ein Stich aus einem Spiel der Bots läuft, du bist dran. Oben stehen die anderen mit
+  Partei, Ansage, fehlenden Farben und ihrer Karte im Stich (gold umrandet: die Karte, die vorn liegt); darunter die
+  Karten, die du legen darfst (höchstens vier). Welche gibst du zu? Partner sicher vorn: eine Volle hinein. Gegner
+  vorn: eine Lusche, oder knapp übernehmen. Den Fuchs bringst du heim, den Gegnern gibst du ihn nicht; einen hohen
+  Trumpf behältst du lieber, und manchmal wird mit deiner Karte ein Doppelkopf. Erst legst du zuletzt (mit Hinweis,
+  dann ohne), dann kommt nach dir noch jemand, dann gemischt. Richtig ist, was der starke Bot über 300 Verteilungen
+  der verdeckten Karten als klar beste Karte findet (mindestens 10 bis 12 Augen, ein Viertel Spielpunkt, vor der
+  nächsten); gefragt werden nur Stiche, die einer der Grundsätze erklärt.
+- **Endspiel** (S2): die letzten zwei, dann drei Stiche mit offenen Karten, zuletzt verdeckt (du siehst nur, welche
+  Karten noch draußen sind und wer welche Farbe nicht mehr hat, und kommst heraus). Welche Karte bringt deiner Partei
+  am meisten Spielpunkte? Es geht um 121 (Kontra: 120), um 90, 60, 30 und um die Sonderpunkte: Doppelkopf, Fuchs
+  gefangen, Karlchen. Die App rechnet die Stiche exakt durch (alle spielen bestmöglich); verdeckt über 60 passende
+  Verteilungen. Die Parteien sind immer bekannt.
+- **Solo oder nicht?** (S3): dein Blatt vor dem Spiel; du spielst zum ersten Stich auf. Kein Solo, Damensolo,
+  Bubensolo, Farbsolo oder Fleischloser? Auf der ersten Stufe stehen die Trumpfzahlen je Spielart unter dem Blatt.
+  Richtig ist, was im Durchspielen gegen die Bots im Schnitt am meisten bringt (der Solist schreibt dreifach), mit
+  mindestens 1 bzw. 0,6 Spielpunkten Vorsprung.
+
+Die Prüfung läuft jeweils auf der letzten Stufe (8 von 10). Auch hier gilt: gegen die Bots dieser App gerechnet.
+
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,
 Kassensturz. Jede Technik wird kurz erklärt; ihre Hilfe ist erst sichtbar und wird von Hand bedient, dann blass,
 dann nur noch im Kopf.

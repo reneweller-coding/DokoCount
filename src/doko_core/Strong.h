@@ -27,6 +27,16 @@ namespace doko
  */
 int solveEndgame( const Game &game, PartyE party );
 
+constexpr int EndgameScoreUnit = 1000; ///< solveEndgameScore(): one game point, worth more than all Augen together
+
+/** @brief Like solveEndgame(), but what counts first is the game's result in game points (TSR 7.2, with the
+ *         announcements and the special points of 7.2.3: Doppelkopf, Fuchs, Karlchen), and only then the Augen.
+ *  @param[in] game the game; at most three tricks may be left, or it takes long
+ *  @param[in] party the party whose result counts
+ *  @return the party's game points times EndgameScoreUnit plus its Augen, with best play by both sides
+ */
+int solveEndgameScore( const Game &game, PartyE party );
+
 /** How the strong bot thinks; the defaults are what the levels use (tools/arena compares settings). */
 struct StrongOptionsT
 {

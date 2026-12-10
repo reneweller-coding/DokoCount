@@ -41,7 +41,8 @@ enum class TaskTypeE : std::uint8_t
     PARTY_SIGNS,    ///< what the play tells about the parties (P1 to P3)
     PARTY_BETS,     ///< a game watched, bets on each player's party after every trick (P4)
     HAND_JUDGE,     ///< a hand to judge: read it, its tricks, its chances, announce or not (B1 to B8)
-    SUIT_RUN        ///< a plain-suit card led: how likely it goes through (K9)
+    SUIT_RUN,       ///< a plain-suit card led: how likely it goes through (K9)
+    CARD_PLAY       ///< Spielführung: which card to add, the endgame, solo or not (S1 to S3)
 };
 
 /** What a step shows. */
@@ -70,6 +71,19 @@ enum class GradeE : std::uint8_t
     SET        ///< a choice; m_answer is a bit mask of the choices that count as right
 };
 
+/** The table around a card choice of the course Spielführung (S1, S2): what the player can see there. */
+struct TableViewT
+{
+    bool                                   m_shown  = false; ///< there is a table to show
+    std::array<std::vector<doko::Card>, 4> m_hands  = {};    ///< each seat's open hand (seat 0 unused; empty: hidden)
+    std::array<int, 4>                     m_voids  = {};    ///< per seat the groups it is out of (bits 0 to 4)
+    std::vector<doko::Card>                m_trick;          ///< the running trick so far
+    int                                    m_leader = 0;     ///< the seat that led it
+    std::vector<doko::Card>                m_pool;           ///< the cards the others still hold, whose is unknown
+    std::array<int, 2>                     m_points = {};    ///< the Augen of Re and Kontra in the finished tricks
+    std::array<int, 2>                     m_calls  = {};    ///< the announcements of Re and Kontra (doko::CallE)
+};
+
 /** One thing shown. */
 struct StepT
 {
@@ -82,6 +96,7 @@ struct StepT
     bool                     m_reveal   = false;            ///< the parties are shown from this step on
     std::string              m_text;                        ///< SITUATION: the text key
     std::vector<std::string> m_args;                        ///< SITUATION: values for the text
+    TableViewT               m_view;                        ///< SITUATION (S1, S2): the table around the choice
 };
 
 /** One question. */

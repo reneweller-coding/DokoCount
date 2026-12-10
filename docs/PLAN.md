@@ -410,7 +410,8 @@ dem, was Aufsteigern nach den Berichten am meisten bringt:
 | Soli und Hochzeit | Wann lohnt ein Solo, welches; Ausspiel im Solo; Verhalten gegen ein Solo; Hochzeit klären | Blatt einschätzen plus Durchspielen | mittel |
 
 „Partner finden“ und „Blatt einschätzen“ sind in Version 1 gewandert (Abschnitt 4b). Die übrigen Lehrgänge mit
-Entscheidungsaufgaben nutzen den Durchspieler aus Phase 9.
+Entscheidungsaufgaben nutzen den Durchspieler aus Phase 9. Aus „Schmieren und Sparen“, „Sitzposition und Endspiel“
+und „Soli“ ist in 1.3.0 der Lehrgang „Spielführung“ (S1 bis S3) geworden, aus „Fehl behandeln“ K9 (Abschnitt 13).
 
 Sonstiger Ausbau: Duell zu zweit an einem Gerät, englische Oberfläche, Linux und Steam Deck.
 
@@ -582,3 +583,49 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     (60 Verteilungen wie die Auswertung). Die Statistik zeigt die drei teuersten Gründe mit je einem Rat.
   - Autoplay-Bildschirme `freestelle` und `freepractice` (der Spieler spielt dort wie Stufe 0, damit es etwas
     auszuwerten gibt).
+- **Version 1.3.0 – Lehrgang Spielführung** (Renes Auftrag, 11.12.2026; aus Abschnitt 10): eigener Reiter
+  „Spielführung“ (Buchstabe S), offen nach K7; S2 und S3 nach S1. Jede Sitzung beginnt mit dem Grundsatz der Stufe,
+  auf der sie steht (`intro.S<n>.<Stufe>`). Prüfung je 8 von 10 auf der letzten Stufe. Aufgabentyp `CARD_PLAY`
+  (`trainer_core/LessonsPlay.cpp`); die Karten zur Wahl sind die vorhandene Kartenwahl (Situation mit Karten), darüber
+  zeigt `app/PlayView.cpp` die drei anderen Plätze (Partei, Ansage, gezeigte Fehlfarben, Karte im laufenden Stich,
+  offene Hände oder die Karten, die noch draußen sind).
+  - **S1 „Schmieren oder sparen“**: ein laufender Stich aus einem Bot-Spiel (ab Stich 2, mindestens drei Karten auf
+    der Hand, alle Parteien für den Spieler erkennbar, keine Schweine), davor das eigene Blatt mit Augenstand.
+    Gefragt: welche Karte zugeben (höchstens vier zur Wahl: die richtigen, die nächstbeste falsche, die falsche mit
+    den meisten Augen, dann zufällig). Stufen: zuletzt legen mit Hinweis, wer vorn liegt; zuletzt legen ohne; es
+    kommt noch jemand; gemischt. Wahrheit: `doko::evaluateCards` (Nutzen = Spielpunkte × 40 + Augen) mit 300
+    Verteilungen, die letzten zwei Stiche je Verteilung exakt (der Bot nimmt drei; damit dauert eine Aufgabe am PC
+    0,3 bis 0,5 s, mit zwei etwa 0,04 s). Gefragt wird nur, wenn die beste Karte 12 (Stufen 1 und 2) bzw. 10 (Stufen 3
+    und 4) Nutzenpunkte vor der nächsten liegt (Karten bis 3 dahinter zählen mit, höchstens zwei richtige), nach
+    einem Vorblick mit 40 Verteilungen, und nur, wenn einer der Grundsätze die Karte erklärt: schmieren, früh
+    schmieren, sparen, eine Volle behalten, die ein hoher Trumpf ist, Lusche, Fuchs nicht hergeben, Fuchs
+    heimbringen, knapp übernehmen, hoch übernehmen, Partnerstich sichern, Kreuz-Buben für Karlchen aufheben,
+    Doppelkopf machen (TSR 7.2.3). Die Hälfte der Aufgaben hat den Partner vorn, „knapp übernehmen“ nur jedes zweite
+    Mal (sonst wäre es fast immer die Antwort). Geprüft: Bei 12 Stellungen mit 10 Punkten Vorsprung lag die Karte bei
+    einer zweiten Zählung mit anderen Verteilungen stets höchstens 3 hinter der besten. Etwa 0,04 s je Aufgabe am
+    PC (selten bis 0,15 s).
+  - **S2 „Endspiel“**: die letzten zwei, dann drei Stiche aus einem Bot-Spiel mit offenen Karten (der Spieler an
+    beliebiger Stelle im Stich), zuletzt verdeckt: Der Spieler kommt zum drittletzten Stich heraus und sieht die
+    Karten, die noch draußen sind, und die gezeigten Fehlfarben. Wahrheit: der exakte Löser des starken Bots, ergänzt
+    um `doko::solveEndgameScore` (dieselbe Alpha-Beta-Suche; der Wert am Ende sind die Spielpunkte nach TSR 7.1 und
+    7.2 mit An- und Absagen und den Sonderpunkten Doppelkopf, Fuchs, Karlchen nach 7.2.3, erst bei Gleichstand die
+    Augen; das Verhalten des Bots ist unverändert). Offen ist richtig, was die meisten Spielpunkte bringt; gefragt nur,
+    wo eine Karte weniger bringt. Verdeckt: Mittel über 60 Verteilungen der unbekannten Karten (passend zu den
+    Fehlfarben und den gezeigten Parteien), je exakt gelöst, auf allen Kernen; richtig alles bis 0,1 unter dem
+    Besten, gefragt ab 0,4 Spielpunkten Vorsprung. Die Auflösung spielt die beste und die nächstbeste Karte
+    bestmöglich zu Ende und nennt, worum es ging (Karlchen, Doppelkopf, Fuchs oder eine Grenze). Offen unter 0,01 s,
+    verdeckt etwa 0,05 s je Aufgabe am PC.
+  - **S3 „Solo oder nicht?“**: Blatt vor dem Spiel, der Spieler spielt auf (beim Lustsolo der linke Nachbar des
+    Gebers, TSR 4.3.1; der Solist schreibt dreifach, 7.2.4). Antwort: kein Solo, Damen-, Buben-, Farbsolo (das beste
+    der vier) oder Fleischloser (TSR 2.3.5 bis 2.3.7). Wahrheit wie `doko::bestSolo`: `doko::rollout` (Normalspiel)
+    gegen `doko::rolloutSolo` je Art mit 120 Verteilungen (dieselben für alle Soli; Soli mit weniger als halb
+    Trümpfen bzw. Assen und Zehnen werden wie dort nicht gespielt). Gefragt ab 1,0 (Stufen 1 und 2) bzw. 0,6
+    Spielpunkten Vorsprung. Vorher wird gelost, ob „kein Solo“ (40 %) oder ein Solo richtig sein soll; Solo-Blätter
+    werden gebaut (sieben bis neun Trümpfe einer Art bzw. vier bis sechs Asse, der Rest zufällig), weil zufällige
+    Blätter fast nie eins sind. Etwa 0,05 s je Aufgabe am PC (die Arten parallel), selten bis 0,3 s.
+  - Abweichungen: Die Solo-Antwort fasst die vier Farbsoli zusammen (die Auflösung nennt die Farbe). In S1 und S2
+    sind Schweine ausgenommen, in S2 sind die Parteien immer gezeigt. Alle Schwellen sind Startwerte; auf dem Telefon
+    nicht gemessen. Befunde aus den Probeläufen: In S1 ist „Fuchs nicht hergeben“ häufig; Stellungen, in denen der Bot
+    den Fuchs freiwillig abgibt (weil er ohnehin verloren ist), werden nicht gefragt. In S3 sind Buben-, Damensolo und
+    Fleischloser als Antwort selten (gegen die Bots bringt meist das Farbsolo mehr). Der Reiter „Spielführung“ ist
+    mit sechs Reitern in kleinerer Schrift.
