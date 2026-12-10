@@ -1,7 +1,7 @@
 /** @file arena.cpp
  *  @brief The arena: how much better one kind of player is than another, in game points per game.
  *
- *      arena <deals> <A> <B> [threads, default 16]
+ *      arena <deals> <A> <B> [threads, default 16] [field]
  *
  *  A and B are players such as L1 (the simple bot) or L3 (the strong bot with 30 samples), optionally with
  *  settings of the strong bot after slashes: L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the older
@@ -11,8 +11,9 @@
  *
  *  Duplicate play: every deal is played once with four B, and four more times with A in one seat and B in the
  *  others. A's gain is his seat's score minus B's score in the same seat of the same deal; the good and bad hands
- *  cancel out. Games are the dealt normal games (weddings included as dealt, no solos). The program runs at a low
- *  priority on Windows.
+ *  cancel out. With a field (e.g. L1), A and B instead take turns in the same seat of the same deal with the field
+ *  in the other seats: much cheaper for comparing two settings of the strong bot. Games are the dealt normal
+ *  games (weddings included as dealt, no solos). The program runs at a low priority on Windows.
  *
  *  @author DokoCount
  */
@@ -26,6 +27,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -120,9 +122,10 @@ void move( Game &game, const PlayerT &p, std::uint64_t moment )
  *  @param[in] a the player in seat aSeat
  *  @param[in] b the players in the other seats
  *  @param[in] aSeat A's seat, -1 for four B
+ *  @param[in] field when given, the players in the other seats (B is not used then)
  *  @return the finished game
  */
-Game play( std::uint64_t seed, const PlayerT &a, const PlayerT &b, int aSeat )
+Game play( std::uint64_t seed, const PlayerT &a, const PlayerT &b, int aSeat, const PlayerT *field = nullptr )
 {
     const RulesT rules;
     Rng          deal( seed );
@@ -131,7 +134,7 @@ Game play( std::uint64_t seed, const PlayerT &a, const PlayerT &b, int aSeat )
     {
         const int           seat   = game.toPlay();
         const std::uint64_t moment = seed * 1000 + static_cast<std::uint64_t>( game.trickIndex() * 4 + game.current().m_played );
-        move( game, seat == aSeat ? a : b, moment * 4 + static_cast<std::uint64_t>( seat ) );
+        move( game, seat == aSeat ? a : field ? *field : b, moment * 4 + static_cast<std::uint64_t>( seat ) );
     }
     return game;
 }
@@ -157,6 +160,8 @@ int main( int argc, char **argv )
     const PlayerT a       = parse( argv[ 2 ] );
     const PlayerT b       = parse( argv[ 3 ] );
     const int     threads = argc > 4 ? std::max( 1, std::atoi( argv[ 4 ] ) ) : 16;
+    const bool    fielded = argc > 5;
+    const PlayerT field   = fielded ? parse( argv[ 5 ] ) : PlayerT();
 
     std::mutex       lock;
     std::atomic<int> next{ 0 };
@@ -168,12 +173,15 @@ int main( int argc, char **argv )
         for ( int d = next++; d < deals; d = next++ )
         {
             const std::uint64_t seed = 90000 + static_cast<std::uint64_t>( d );
-            const Game          base = play( seed, a, b, -1 );
+            std::optional<Game> base0;
+            if ( !fielded )
+                base0 = play( seed, a, b, -1 );
             // One sample per deal: the mean over A's four seats, so the deals are independent for the error bar.
             double gain = 0.0, gainAugen = 0.0, won = 0.0, baseWon = 0.0;
             for ( int seat = 0; seat < PlayerCount; ++seat )
             {
-                const Game g = play( seed, a, b, seat );
+                const Game g    = fielded ? play( seed, a, b, seat, &field ) : play( seed, a, b, seat );
+                const Game base = fielded ? play( seed, b, b, seat, &field ) : *base0;
                 gain += g.score().m_playerScores[ seat ] - base.score().m_playerScores[ seat ];
                 gainAugen += g.pointsOf( g.partyOf( seat ) ) - base.pointsOf( base.partyOf( seat ) );
                 won += g.score().m_winner && *g.score().m_winner == g.partyOf( seat ) ? 1.0 : 0.0;
@@ -197,7 +205,8 @@ int main( int argc, char **argv )
     const double seconds = std::chrono::duration<double>( std::chrono::steady_clock::now() - start ).count();
     const double mean    = sum / n;
     const double sd      = std::sqrt( std::max( 0.0, squares / n - mean * mean ) );
-    std::printf( "%s vs %s: %d deals x 4 seats, %.0f s\n", argv[ 2 ], argv[ 3 ], n, seconds );
+    std::printf( "%s vs %s%s%s: %d deals x 4 seats, %.0f s\n", argv[ 2 ], argv[ 3 ], fielded ? " among " : "",
+                 fielded ? argv[ 5 ] : "", n, seconds );
     std::printf( "  gain %+.3f game points per game (95%%: +-%.3f), %+.1f Augen for its party\n", mean,
                  1.96 * sd / std::sqrt( static_cast<double>( n ) ), augen / n );
     std::printf( "  won %.1f %% of the games, B in the same seat %.1f %%\n", 100.0 * wins / n, 100.0 * baseWins / n );

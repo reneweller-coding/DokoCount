@@ -89,6 +89,11 @@ dann nur noch im Kopf.
   Stark, Profi). Vor dem Spiel sagst du gesund, eine Hochzeit (angesagt oder still) oder ein Solo; ab „Mittel“ spielen
   die Bots selbst Soli, wenn es sich für sie rechnet. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über
   alle Spiele. Ein angefangenes Spiel wird nach jedem Zug gespeichert und geht beim nächsten Öffnen weiter.
+  - **Gegner mit Charakter:** Am Tisch sitzen drei von acht erfundenen Figuren, jede mit eigener Art: Greta sagt
+    gern an, Anton ist vorsichtig mit Ansagen, Ilse zieht gern Trumpf, Bruno spielt gern Solo, Frieda spielt nach
+    Lehrbuch, Konrad ist vorsichtig und zieht Trumpf, Wilma wagt Ansagen und Soli, Henning spielt selten ein Solo.
+    Wie gut sie spielen, bestimmt die Stufe; der Charakter bestimmt, wie. Mit jeder neuen Liste kommen andere an
+    den Tisch; wer dasitzt, steht vor dem Spiel unter deinem Blatt.
   - **Turnier:** 24 Spiele mit einem Pflichtsolo für jeden nach den Turnierregeln: Beim Pflichtsolo spielt der
     Solist auf, danach gibt derselbe Geber noch einmal; ein Lustsolo gibt es erst nach dem eigenen Pflichtsolo; wer
     am Ende noch eins schuldet, wird vorgeführt. Platz und Punkte kommen in die Statistik.

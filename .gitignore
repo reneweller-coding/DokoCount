@@ -6,3 +6,4 @@ work/
 dist/
 __pycache__/
 android/debug.keystore
+.claude/worktrees/
