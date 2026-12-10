@@ -205,13 +205,17 @@ void App::home()
                26.0f, colours::Soft, AlignE::RIGHT );
 
     // The courses as tabs.
-    const char tabs[] = { 'A', 'K', 'P', 'B', 'T' };
-    for ( int i = 0; i < 5; ++i )
+    const char tabs[] = { 'A', 'K', 'P', 'B', 'S', 'T' };
+    const int  count  = static_cast<int>( sizeof( tabs ) );
+    const float tabW  = ( CanvasW - 40.0f - ( count - 1 ) * 6.0f ) / count;
+    for ( int i = 0; i < count; ++i )
     {
-        const Rectangle box = { 20.0f + i * 138.0f, 130.0f, 130.0f, 64.0f };
-        const bool      on  = m_tab == tabs[ i ];
-        if ( m_ui.button( box, m_ui.text( std::string( "course." ) + tabs[ i ] ), 28.0f, true,
-                          on ? colours::Gold : Fade( colours::Paper, 0.8f ) ) )
+        const Rectangle   box   = { 20.0f + i * ( tabW + 6.0f ), 130.0f, tabW, 64.0f };
+        const bool        on    = m_tab == tabs[ i ];
+        const std::string label = m_ui.text( std::string( "course." ) + tabs[ i ] );
+        // The longer names a little smaller, so that six tabs fit.
+        const float size = std::min( 28.0f, 28.0f * ( tabW - 12.0f ) / std::max( 1.0f, m_ui.width( label, 28.0f ) ) );
+        if ( m_ui.button( box, label, size, true, on ? colours::Gold : Fade( colours::Paper, 0.8f ) ) )
         {
             m_tab    = tabs[ i ];
             m_scroll = 0.0f;
@@ -300,8 +304,8 @@ void App::startSession( const std::string &lesson )
     m_session.m_errorsBefore  = m_progress.m_errors;
     m_screen                  = ScreenE::SESSION;
     startTask();
-    if ( l && l->m_course == 'T' )
-        m_session.m_phase = PhaseE::INTRO; // the technique is explained first
+    if ( l && ( l->m_course == 'T' || l->m_course == 'S' ) )
+        m_session.m_phase = PhaseE::INTRO; // the technique, or the stage's principle (Spielführung), is explained first
 }
 
 void App::startProbe()
@@ -471,7 +475,8 @@ void App::answer( int value )
     }
     if ( s.m_task.m_type == trainer::TaskTypeE::SUIT_RUN && q.m_kind == trainer::AnswerE::CHOICE )
         s.m_explain += " " + m_ui.text( "ui.run_note" );
-    if ( s.m_task.m_lesson.size() == 2 && s.m_task.m_lesson[ 0 ] == 'B' && s.m_task.m_lesson != "B1" )
+    if ( s.m_task.m_lesson.size() == 2 && ( ( s.m_task.m_lesson[ 0 ] == 'B' && s.m_task.m_lesson != "B1" ) ||
+                                         s.m_task.m_lesson == "S1" || s.m_task.m_lesson == "S3" ) )
         s.m_explain += " " + m_ui.text( "ui.bots_note" );
     if ( s.m_task.m_lesson == "B3" )
         m_progress.m_calibration.push_back(
@@ -652,8 +657,11 @@ void App::session()
             const int mean = doko::DeckPoints / s.m_task.m_rules.trickCount();
             args           = { std::to_string( mean ), std::to_string( mean + 5 ), "5" };
         }
-        m_ui.drawWrapped( m_ui.text( "tech." + s.m_lesson + ".intro", args ), 50.0f, 160.0f, CanvasW - 100.0f, 34.0f,
-                          colours::Light );
+        // Spielführung: the principle of the stage the session starts at.
+        const std::string key = s.m_lesson.rfind( "S", 0 ) == 0
+                                    ? "intro." + s.m_lesson + "." + std::to_string( s.m_task.m_rung )
+                                    : "tech." + s.m_lesson + ".intro";
+        m_ui.drawWrapped( m_ui.text( key, args ), 50.0f, 160.0f, CanvasW - 100.0f, 34.0f, colours::Light );
         if ( m_ui.button( { 160.0f, 1100.0f, 400.0f, 100.0f }, m_ui.text( "ui.start" ), 42.0f ) || autoNow )
         {
             m_autoAt    = m_now + 0.05;
@@ -678,6 +686,8 @@ void App::session()
 
     const int tapped = drawTable();
     drawWidget();
+    if ( s.m_task.m_type == trainer::TaskTypeE::CARD_PLAY && s.m_step < static_cast<int>( s.m_task.m_steps.size() ) )
+        drawPlayView( s.m_task.m_steps[ s.m_step ] );
     if ( s.m_phase == PhaseE::SHOW )
     {
         const trainer::StepT &step = s.m_task.m_steps[ s.m_step ];

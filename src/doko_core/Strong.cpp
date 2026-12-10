@@ -34,24 +34,39 @@ std::vector<Card> distinctLegal( const Game &game )
     return out;
 }
 
+/** @brief The value of a finished game for a party: its Augen, or (scored) its game points first, then its Augen.
+ *  @param[in] game the finished game
+ *  @param[in] party the party
+ *  @param[in] scored count the game points (TSR 7.2, special points included) before the Augen
+ *  @return the value
+ */
+int endValue( const Game &game, PartyE party, bool scored )
+{
+    if ( !scored )
+        return game.pointsOf( party );
+    const int value = game.score().m_value; // seen from Re: Re's lines minus Kontra's
+    return ( party == PartyE::RE ? value : -value ) * EndgameScoreUnit + game.pointsOf( party );
+}
+
 /** @brief Alpha-beta search of the rest of a game with all hands open.
  *  @param[in] game the position
- *  @param[in] party the party whose Augen are maximised
+ *  @param[in] party the party whose value is maximised
  *  @param[in] alpha the best the maximising side has already
  *  @param[in] beta the best the minimising side has already
- *  @return the party's Augen at the end
+ *  @param[in] scored the value is endValue() with the game points, not only the Augen
+ *  @return the party's value at the end
  */
-int search( const Game &game, PartyE party, int alpha, int beta )
+int search( const Game &game, PartyE party, int alpha, int beta, bool scored = false )
 {
     if ( game.isOver() )
-        return game.pointsOf( party );
+        return endValue( game, party, scored );
     const bool maximise = game.partyOf( game.toPlay() ) == party;
-    int        best     = maximise ? -1 : DeckPoints + 1;
+    int        best     = maximise ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
     for ( const Card &c : distinctLegal( game ) )
     {
         Game next = game;
         next.play( c );
-        const int v = search( next, party, alpha, beta );
+        const int v = search( next, party, alpha, beta, scored );
         if ( maximise )
         {
             best  = std::max( best, v );
@@ -109,6 +124,11 @@ void playOut( Game &game, Rng &rng, int exactTricks, const BotStyleT &style )
 int solveEndgame( const Game &game, PartyE party )
 {
     return search( game, party, -1, DeckPoints + 1 );
+}
+
+int solveEndgameScore( const Game &game, PartyE party )
+{
+    return search( game, party, std::numeric_limits<int>::min(), std::numeric_limits<int>::max(), true );
 }
 
 namespace

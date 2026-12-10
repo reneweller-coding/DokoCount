@@ -1,10 +1,10 @@
 /** @file Lessons.h
- *  @brief The lessons of the four courses and the memory techniques, their difficulty ladders and stage tests,
+ *  @brief The lessons of the five courses and the memory techniques, their difficulty ladders and stage tests,
  *         and the making of tasks.
  *
- *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K9), 4b (Partner P1 to P8, Blatt B1 to B8) and 4c (techniques T1
- *  to T8). Each lesson has a ladder of rungs; one rung differs from the next in one knob only. Its test is played
- *  at one rung.
+ *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K9), 4b (Partner P1 to P8, Blatt B1 to B8), 10 and 13
+ *  (Spielführung S1 to S3) and 4c (techniques T1 to T8). Each lesson has a ladder of rungs; one rung differs from the
+ *  next in one knob only. Its test is played at one rung.
  *
  *  @author DokoCount
  */
@@ -47,7 +47,7 @@ struct LessonT
     std::vector<RungT>       m_rungs;              ///< the ladder, easiest first
     MasteryT                 m_mastery;            ///< its test
     std::vector<std::string> m_requires;           ///< lessons that must be mastered first
-    char                     m_course     = 'A';   ///< 'A' Augen, 'K' Karten, 'P' Partner, 'B' Blatt, 'T' techniques
+    char                     m_course     = 'A';   ///< 'A' Augen, 'K' Karten, 'P' Partner, 'B' Blatt, 'S' Spielführung, 'T' techniques
     int                      m_session    = 12;    ///< tasks in one session
     bool                     m_directTest = false; ///< every task is part of the test (the tournament evening)
     std::string              m_widget;             ///< techniques: the widget the tasks show

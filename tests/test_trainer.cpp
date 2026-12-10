@@ -12,6 +12,10 @@
 #include "trainer_core/Simulation.h"
 #include "trainer_core/SuitRun.h"
 
+#include "doko_core/Strong.h"
+
+#include <algorithm>
+
 #include <numeric>
 
 using namespace trainer;
@@ -57,8 +61,12 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
         doko::RulesT rules;
         rules.m_nines = nines;
         for ( const LessonT &lesson : lessons() )
+        {
+            // The rollouts and the strong bot's counts take a while: fewer seeds there.
+            const bool          slow  = lesson.m_type == TaskTypeE::HAND_JUDGE || lesson.m_type == TaskTypeE::CARD_PLAY;
+            const std::uint64_t seeds = slow ? 4u : 30u;
             for ( int rung = 0; rung < static_cast<int>( lesson.m_rungs.size() ); ++rung )
-                for ( std::uint64_t seed = 1; seed <= ( lesson.m_type == TaskTypeE::HAND_JUDGE ? 4u : 30u ); ++seed )
+                for ( std::uint64_t seed = 1; seed <= seeds; ++seed )
                 {
                     INFO( lesson.m_id << " rung " << rung << " seed " << seed );
                     TaskT task = makeTask( lesson, rung, false, rules, seed );
@@ -102,6 +110,7 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
                         CHECK( count->m_afterStep == static_cast<int>( task.m_steps.size() ) - 1 );
                     }
                 }
+        }
     }
 }
 
@@ -531,6 +540,180 @@ TEST_CASE( "the tasks of K9 and B8" )
         CHECK( task.m_questions[ 0 ].m_choices.size() == 3 );
         CHECK( task.m_questions[ 0 ].m_explainArgs.size() == 9 );
     }
+}
+
+namespace
+{
+
+/** @brief A number written with a decimal comma and maybe a sign ("+0,7", "-3", "0,0").
+ *  @param[in] text the text
+ *  @return the number
+ */
+double number( std::string text )
+{
+    std::replace( text.begin(), text.end(), ',', '.' );
+    return std::atof( text.c_str() );
+}
+
+/** @brief The cards of a choice question that count as right.
+ *  @param[in] q the question
+ *  @return their codes
+ */
+std::vector<std::string> rightChoices( const QuestionT &q )
+{
+    std::vector<std::string> out;
+    for ( size_t i = 0; i < q.m_choices.size(); ++i )
+        if ( q.m_grade == GradeE::SET ? ( ( q.m_answer >> i ) & 1 ) != 0 : static_cast<int>( i ) == q.m_answer )
+            out.push_back( q.m_choices[ i ] );
+    return out;
+}
+
+} // namespace
+
+/** @brief Test: S1's principles fit the cards: a smeared card is full and goes to the partner, a Lusche is the
+ *         smallest, the right card is ahead of the wrong one in the strong bot's averages. */
+TEST_CASE( "the tasks of S1: schmieren oder sparen" )
+{
+    const LessonT *s1 = findLesson( "S1" );
+    REQUIRE( s1 != nullptr );
+    int smear = 0;
+    for ( int rung = 0; rung < static_cast<int>( s1->m_rungs.size() ); ++rung )
+        for ( std::uint64_t seed = 1; seed <= 6; ++seed )
+        {
+            const TaskT task = makeTask( *s1, rung, false, doko::RulesT(), seed );
+            INFO( "rung " << rung << " seed " << seed );
+            REQUIRE( task.m_type == TaskTypeE::CARD_PLAY );
+            REQUIRE( task.m_steps.size() == 2 );
+            const StepT     &sit = task.m_steps[ 1 ];
+            const QuestionT &q   = task.m_questions.at( 0 );
+            CHECK( sit.m_view.m_shown );
+            CHECK( q.m_afterStep == 1 );
+            CHECK( sit.m_cards.size() == q.m_choices.size() );
+            CHECK( q.m_choices.size() >= 2 );
+            CHECK( bitCount( q.m_grade == GradeE::SET ? q.m_answer : 1 ) <= 2 );
+            // The seat that plays last at the first rungs is seat 0: three cards lie in the trick.
+            if ( rung <= 1 )
+                CHECK( sit.m_view.m_trick.size() == 3 );
+            if ( rung == 2 )
+                CHECK( sit.m_view.m_trick.size() < 3 );
+            const std::vector<std::string> right = rightChoices( q );
+            REQUIRE_FALSE( right.empty() );
+            CHECK( right.size() < q.m_choices.size() );
+            const doko::Card best = *doko::parseCard( q.m_explainArgs[ 0 ].substr( 5 ) );
+            CHECK( std::find( right.begin(), right.end(), doko::code( best ) ) != right.end() );
+            // The right card's utility (game points times 40 plus Augen) is ahead of the wrong one's.
+            const double r = number( q.m_explainArgs[ 2 ] ) * 40.0 + number( q.m_explainArgs[ 1 ] );
+            const double w = number( q.m_explainArgs[ 5 ] ) * 40.0 + number( q.m_explainArgs[ 4 ] );
+            CHECK( r >= w );
+            CHECK( q.m_explain != "why.s1.other" );
+            const int ahead = std::atoi( q.m_explainArgs[ 6 ].substr( 5 ).c_str() );
+            if ( q.m_explain == "why.s1.smear" )
+            {
+                ++smear;
+                CHECK( doko::points( best ) >= 10 );
+                CHECK( task.m_parties[ ahead ] == task.m_parties[ 0 ] );
+            }
+            if ( q.m_explain == "why.s1.lusche" )
+            {
+                CHECK( task.m_parties[ ahead ] != task.m_parties[ 0 ] );
+                for ( const std::string &c : q.m_choices )
+                    CHECK( doko::points( best ) <= doko::points( *doko::parseCard( c ) ) );
+            }
+        }
+    CHECK( smear > 0 );
+}
+
+/** @brief Test: the strong bot's judgement of S1 is steady: where the best card is ahead by the lesson's margin,
+ *         a second count with other deals finds it about as good. */
+TEST_CASE( "S1's truth is steady between two counts" )
+{
+    doko::StrongOptionsT options;
+    options.m_exactTricks = 2;
+    int asked = 0, steady = 0;
+    for ( std::uint64_t seed = 1; seed <= 60; ++seed )
+    {
+        const doko::Game full = doko::playBotGame( doko::RulesT(), seed );
+        if ( full.contract() != doko::ContractE::NORMAL || full.swinesSeat() >= 0 )
+            continue;
+        // The first clear moment from the fourth trick on in which seat 0 plays last.
+        for ( int k = 3; k + 2 < static_cast<int>( full.tricks().size() ); ++k )
+        {
+            if ( full.tricks()[ k ].m_leader != 1 )
+                continue;
+            doko::Game game( full.rules(), { full.dealt( 0 ), full.dealt( 1 ), full.dealt( 2 ), full.dealt( 3 ) },
+                             full.tricks()[ 0 ].m_leader );
+            for ( int t = 0; t < k; ++t )
+                for ( const doko::Card &c : full.tricks()[ t ].m_cards )
+                    game.play( c );
+            for ( int i = 0; i < 3; ++i )
+                game.play( full.tricks()[ k ].m_cards[ i ] );
+            const auto a = doko::evaluateCards( game, 300, 11, options );
+            if ( a.size() < 2 || a[ 0 ].m_value - a[ 1 ].m_value < 10.0 )
+                continue;
+            const auto b = doko::evaluateCards( game, 300, 99, options );
+            ++asked;
+            for ( const doko::CardValueT &v : b )
+                if ( v.m_card == a[ 0 ].m_card && v.m_value >= b[ 0 ].m_value - 3.0 )
+                    ++steady;
+            break;
+        }
+    }
+    MESSAGE( "S1: the best card stayed within 3 of the best in " << steady << " of " << asked << " moments" );
+    CHECK( asked >= 5 );
+    CHECK( steady >= asked - 1 );
+}
+
+/** @brief Test: S2's right card brings more game points than the wrong one, solved exactly; S3's answer is the best
+ *         of its averages, and both „kein Solo“ and a solo come up. */
+TEST_CASE( "the tasks of S2 and S3" )
+{
+    const LessonT *s2 = findLesson( "S2" );
+    REQUIRE( s2 != nullptr );
+    for ( int rung = 0; rung < static_cast<int>( s2->m_rungs.size() ); ++rung )
+        for ( std::uint64_t seed = 1; seed <= 5; ++seed )
+        {
+            const TaskT task = makeTask( *s2, rung, false, doko::RulesT(), seed );
+            INFO( "rung " << rung << " seed " << seed );
+            REQUIRE( task.m_steps.size() == 1 );
+            const QuestionT &q    = task.m_questions.at( 0 );
+            const StepT     &sit  = task.m_steps[ 0 ];
+            const bool       open = !s2->m_rungs[ rung ].m_estimate;
+            CHECK( rightChoices( q ).size() < q.m_choices.size() );
+            // Open: every other hand shown; hidden: the cards still out, as many as the others hold.
+            int others = 0;
+            for ( int p = 1; p < doko::PlayerCount; ++p )
+                others += static_cast<int>( sit.m_view.m_hands[ p ].size() );
+            CHECK( ( open ? others : static_cast<int>( sit.m_view.m_pool.size() ) ) > 0 );
+            CHECK( ( open ? sit.m_view.m_pool.size() : static_cast<size_t>( others ) ) == 0 );
+            if ( open )
+                CHECK( std::atoi( q.m_explainArgs[ 3 ].c_str() ) > std::atoi( q.m_explainArgs[ 6 ].c_str() ) );
+            else
+                CHECK( number( q.m_explainArgs[ 2 ] ) >= number( q.m_explainArgs[ 5 ] ) );
+        }
+
+    const LessonT *s3 = findLesson( "S3" );
+    REQUIRE( s3 != nullptr );
+    int none = 0, solo = 0;
+    for ( std::uint64_t seed = 1; seed <= 8; ++seed )
+    {
+        const TaskT      task = makeTask( *s3, 2, false, doko::RulesT(), seed );
+        const QuestionT &q    = task.m_questions.at( 0 );
+        REQUIRE( q.m_choices.size() == 5 );
+        // The averages per answer are {0}, {1}, {2}, {4}, {5}; "–" for one not played out.
+        const int at[]  = { 0, 1, 2, 4, 5 };
+        double    top   = -1e9;
+        int       which = -1;
+        for ( int i = 0; i < 5; ++i )
+            if ( q.m_explainArgs[ at[ i ] ] != "–" && number( q.m_explainArgs[ at[ i ] ] ) > top )
+            {
+                top   = number( q.m_explainArgs[ at[ i ] ] );
+                which = i;
+            }
+        CHECK( q.m_answer == which );
+        ( q.m_answer == 0 ? none : solo ) += 1;
+    }
+    CHECK( none > 0 );
+    CHECK( solo > 0 );
 }
 
 /** @brief Test: the error profile adds the reviewed games by reason, queues games and is saved and read again. */

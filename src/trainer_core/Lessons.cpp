@@ -587,6 +587,34 @@ const std::vector<LessonT> &lessons()
           'B',
           8 },
 
+        // Spielführung (PLAN 10, 13): opens after K7. m_variant the lesson, m_length where the player sits (S1) or
+        // the tricks left (S2), m_estimate the hands hidden (S2), m_tolerance the margin (S1: Augen, the strong
+        // bot's utility of 40 a game point; S2 hidden and S3: tenths of a game point).
+        { "S1",
+          T::CARD_PLAY,
+          { { 0, 0, 1, 0, false, 1, 12 },
+            { 0, 0, 0, 0, false, 1, 12 },
+            { 1, 0, 0, 0, false, 1, 10 },
+            { 2, 0, 0, 0, false, 1, 10 } },
+          { 3, 10, 8, 0.0 },
+          { "K7" },
+          'S',
+          8 },
+        { "S2",
+          T::CARD_PLAY,
+          { { 2, 0, 0, 0, false, 2 }, { 3, 0, 0, 0, false, 2 }, { 3, 0, 0, 0, true, 2, 4 } },
+          { 2, 10, 8, 0.0 },
+          { "S1" },
+          'S',
+          8 },
+        { "S3",
+          T::CARD_PLAY,
+          { { 1, 0, 1, 0, false, 3, 10 }, { 1, 0, 0, 0, false, 3, 10 }, { 1, 0, 0, 0, false, 3, 6 } },
+          { 2, 10, 8, 0.0 },
+          { "S1" },
+          'S',
+          8 },
+
         // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
         { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },
         { "T4", T::RUNNING_SUM, { { 4, 0, 2 }, { 6, 0, 1 }, { 6, 0, 0 } }, { 2, 10, 8, 0.0 }, { "A3" }, 'T', 6, false, "waage", "A3" },
@@ -656,6 +684,7 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     case TaskTypeE::PARTY_BETS: detail::makePartyTask( task, r, rng ); break;
     case TaskTypeE::HAND_JUDGE: detail::makeHandTask( task, r, rng ); break;
     case TaskTypeE::SUIT_RUN: detail::makeSuitRunTask( task, r, rng ); break;
+    case TaskTypeE::CARD_PLAY: detail::makePlayTask( task, r, rng ); break;
     }
     if ( lesson.m_type == TaskTypeE::PLAY && lesson.m_id == "P5" )
         task.m_passShare = 0.7;

@@ -136,6 +136,13 @@ void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng );
  */
 void makeSuitRunTask( TaskT &task, const RungT &rung, doko::Rng &rng );
 
+/** @brief S1 to S3, Spielführung: which card to add, the endgame, solo or not.
+ *  @param[in,out] task the task
+ *  @param[in] rung the difficulty
+ *  @param[in,out] rng random numbers
+ */
+void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng );
+
 /** @brief B1 to B8: judging a hand.
  *  @param[in,out] task the task
  *  @param[in] rung the difficulty

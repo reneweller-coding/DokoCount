@@ -300,6 +300,13 @@ private:
      */
     void drawRunFacts( const trainer::StepT &step );
 
+    /** @brief Spielführung (PlayView.cpp): above the cards to choose from, the other seats with their party, what
+     *         they have announced and shown to be out of, their card in the running trick and their open hands, or
+     *         the cards still out.
+     *  @param[in] step the situation step; its m_view says what to show
+     */
+    void drawPlayView( const trainer::StepT &step );
+
     /** @brief Draws the table with the current step and returns a tapped card or trick.
      *  @return the index of a tapped card in the step, PlayerCount for the whole trick, -1 for none
      */
