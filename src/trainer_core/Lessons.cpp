@@ -544,6 +544,14 @@ const std::vector<LessonT> &lessons()
           'K',
           10 },
         { "K8", T::PLAY, { { -1, 0, 1, 0, false, 8 }, { -1, 0, 0, 0, false, 8 } }, { 1, 10, 7, 0.0 }, { "A7", "K6" }, 'K', 2 },
+        // Läuft die Farbe? First run with the count as a help, first run, second run, voids shown (up to 5 tricks).
+        { "K9",
+          T::SUIT_RUN,
+          { { 1, 0, 1, 0, false, 1 }, { 1, 0, 0, 0, false, 1 }, { 4, 0, 0, 0, false, 2 }, { 5, 0, 0, 0, false, 3 } },
+          { 3, 10, 8, 0.0 },
+          { "K7" },
+          'K',
+          8 },
 
         // Partner finden.
         { "P1",
@@ -570,6 +578,14 @@ const std::vector<LessonT> &lessons()
         { "B5", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 5 } }, { 0, 20, 16, 0.0 }, { "B4" }, 'B', 10 },
         { "B6", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 6 } }, { 0, 20, 16, 0.0 }, { "B5" }, 'B', 10 },
         { "B7", T::HAND_JUDGE, { { 1, 0, 0, 0, false, 7 } }, { 0, 16, 12, 0.0 }, { "B6" }, 'B', 8 },
+        // Ansage-Trainer: nothing, Re/Kontra or with keine 90; m_tolerance is the margin in tenths of a game point.
+        { "B8",
+          T::HAND_JUDGE,
+          { { 1, 0, 1, 0, false, 8, 6 }, { 1, 0, 0, 0, false, 8, 6 }, { 1, 0, 0, 0, false, 8, 3 } },
+          { 2, 16, 13, 0.0 },
+          { "B5" },
+          'B',
+          8 },
 
         // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
         { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },
@@ -639,6 +655,7 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     case TaskTypeE::PARTY_SIGNS:
     case TaskTypeE::PARTY_BETS: detail::makePartyTask( task, r, rng ); break;
     case TaskTypeE::HAND_JUDGE: detail::makeHandTask( task, r, rng ); break;
+    case TaskTypeE::SUIT_RUN: detail::makeSuitRunTask( task, r, rng ); break;
     }
     if ( lesson.m_type == TaskTypeE::PLAY && lesson.m_id == "P5" )
         task.m_passShare = 0.7;

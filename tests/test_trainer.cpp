@@ -7,6 +7,7 @@
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Play.h"
 #include "trainer_core/Simulation.h"
+#include "trainer_core/SuitRun.h"
 
 #include <numeric>
 
@@ -69,7 +70,9 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
                     for ( const QuestionT &q : task.m_questions )
                     {
                         REQUIRE( q.m_afterStep < static_cast<int>( task.m_steps.size() ) );
-                        if ( q.m_kind == AnswerE::CHOICE )
+                        if ( q.m_kind == AnswerE::CHOICE && q.m_grade == GradeE::SET )
+                            CHECK( ( q.m_answer > 0 && q.m_answer < ( 1 << q.m_choices.size() ) ) );
+                        else if ( q.m_kind == AnswerE::CHOICE )
                             CHECK( q.m_answer < static_cast<int>( q.m_choices.size() ) );
                     }
                     if ( !nines )
@@ -375,5 +378,154 @@ TEST_CASE( "the tip's reason for a lead" )
             CHECK( key == "tip.trump_lead" );
         else
             CHECK( ( key == "tip.ace" ) == ( c.m_rank == doko::RankE::ACE ) );
+    }
+}
+
+namespace
+{
+
+/** @brief The binomial coefficient as a floating number.
+ *  @param[in] n from
+ *  @param[in] k choose
+ *  @return n over k, 0 when k is out of range
+ */
+double choose( int n, int k )
+{
+    if ( k < 0 || k > n )
+        return 0.0;
+    double c = 1.0;
+    for ( int i = 1; i <= k; ++i )
+        c = c * ( n - k + i ) / i;
+    return c;
+}
+
+/** @brief A query for a first run: the own hand from codes, nothing played, full hands for the others.
+ *  @param[in] nines with nines
+ *  @param[in] own the own hand as codes
+ *  @param[in] card the led card's code
+ *  @return the query
+ */
+SuitRunQueryT freshQuery( bool nines, const char *own, const char *card )
+{
+    SuitRunQueryT q;
+    q.m_rules.m_nines = nines;
+    q.m_own           = doko::parseCards( own );
+    const int size    = q.m_rules.handSize();
+    q.m_handSizes     = { size, size, size };
+    q.m_card          = *doko::parseCard( card );
+    return q;
+}
+
+/** @brief The chance that each of three hands of h cards gets at least one of m cards among 3h unseen ones
+ *         (inclusion and exclusion over the empty hands).
+ *  @param[in] m the cards of the suit out
+ *  @param[in] h the cards per hand
+ *  @return the chance
+ */
+double allFollow( int m, int h )
+{
+    const double all = choose( 3 * h, m );
+    return 1.0 - 3.0 * choose( 2 * h, m ) / all + 3.0 * choose( h, m ) / all;
+}
+
+} // namespace
+
+/** @brief Test: K9's dealing gives the chances counted by hand: first runs with one to three cards of the suit,
+ *         with and without nines, a second run, a void in another suit, a void in the suit. */
+TEST_CASE( "a plain card goes through as often as the combinatorics say" )
+{
+    struct CaseT
+    {
+        bool        m_nines; ///< the deck
+        const char *m_own;   ///< the own hand
+        const char *m_card;  ///< the led card
+        double      m_want;  ///< the chance counted by hand
+    };
+    // Without nines Kreuz has 6 cards and Herz 4; 30 cards unseen, 10 a hand. With nines 8 and 6; 36, 12 a hand.
+    const CaseT cases[] = {
+        { false, "CA HT HT CQ SQ HQ DQ CJ SJ DA", "CA", allFollow( 5, 10 ) },  // 67.9 %
+        { false, "CA CK HT CQ SQ HQ DQ CJ SJ DA", "CA", allFollow( 4, 10 ) },  // 49.3 %
+        { false, "CA CK CT CQ SQ HQ DQ CJ SJ DA", "CA", allFollow( 3, 10 ) },  // 24.6 %
+        { false, "HA HT HT CQ SQ HQ DQ CJ SJ DA", "HA", allFollow( 3, 10 ) },  // Herz: 3 left, 24.6 %
+        { false, "HA HK HT CQ SQ HQ DQ CJ SJ DA", "HA", 0.0 },                 // 2 Herz for three players
+        { false, "CT HT HT CQ SQ HQ DQ CJ SJ DA", "CT", 0.0 },                 // both aces are out
+        { true, "CA HT HT CQ SQ HQ DQ CJ SJ DA D9 DK", "CA", allFollow( 7, 12 ) }, // 87.6 %
+        { true, "SA S9 HT CQ SQ HQ DQ CJ SJ DA D9 DK", "SA", allFollow( 6, 12 ) }, // 79.4 %
+    };
+    CHECK( allFollow( 5, 10 ) == doctest::Approx( 0.6789 ).epsilon( 0.001 ) );
+    CHECK( allFollow( 4, 10 ) == doctest::Approx( 0.4926 ).epsilon( 0.001 ) );
+    CHECK( allFollow( 7, 12 ) == doctest::Approx( 0.8759 ).epsilon( 0.001 ) );
+    std::uint64_t seed = 1;
+    for ( const CaseT &c : cases )
+    {
+        INFO( c.m_own << " lead " << c.m_card );
+        const SuitRunQueryT q = freshQuery( c.m_nines, c.m_own, c.m_card );
+        CHECK( suitRunExact( q ) == doctest::Approx( c.m_want ).epsilon( 1e-9 ) );
+        const SuitRunT r = suitRunChance( q, 4000, seed++ );
+        CHECK( r.m_deals == 4000 );
+        CHECK( std::abs( r.m_chance - c.m_want ) < 0.025 ); // 4000 deals: a standard error under 0.008
+    }
+
+    // A second run with nines: Kreuz ran once (all followed), the player keeps the other ace; 3 Kreuz are left
+    // among 33 cards, 11 a hand: they must lie one in each hand, (22/32) * (11/31).
+    SuitRunQueryT second  = freshQuery( true, "CA HT HT CQ SQ HQ DQ CJ SJ DA DK", "CA" );
+    second.m_played       = doko::parseCards( "C9 CA CK CT" );
+    second.m_handSizes    = { 11, 11, 11 };
+    const double wantTwo  = 22.0 / 32.0 * 11.0 / 31.0;
+    CHECK( suitRunExact( second ) == doctest::Approx( wantTwo ).epsilon( 1e-9 ) );
+    CHECK( std::abs( suitRunChance( second, 4000, 77 ).m_chance - wantTwo ) < 0.025 );
+
+    // Left (seat 1) has shown no Herz: his ten cards come from the 26 others, among them the 5 Kreuz; the rest
+    // is shared by the two others, ten each.
+    SuitRunQueryT voidHerz = freshQuery( false, "CA HT HT CQ SQ HQ DQ CJ SJ DA", "CA" );
+    voidHerz.m_voids[ 0 ][ 2 ] = true;
+    double want = 0.0;
+    for ( int k = 1; k <= 5; ++k )
+    {
+        const int    left = 5 - k;
+        const double both = left == 0 ? 0.0 : 1.0 - 2.0 * choose( 20 - left, 10 ) / choose( 20, 10 );
+        want += choose( 5, k ) * choose( 21, 10 - k ) / choose( 26, 10 ) * both;
+    }
+    // He has more room for Kreuz, but the two others hold all four Herz and so less: one of them is out of Kreuz
+    // a little more often.
+    CHECK( want < allFollow( 5, 10 ) );
+    CHECK( suitRunExact( voidHerz ) == doctest::Approx( want ).epsilon( 1e-9 ) );
+    CHECK( std::abs( suitRunChance( voidHerz, 4000, 78 ).m_chance - want ) < 0.025 );
+
+    // Out of the suit itself: it is trumped.
+    SuitRunQueryT voidKreuz = voidHerz;
+    voidKreuz.m_voids[ 1 ][ 0 ] = true;
+    CHECK( suitRunExact( voidKreuz ) == 0.0 );
+    CHECK( suitRunChance( voidKreuz, 1000, 79 ).m_chance == 0.0 );
+
+    // The same seed gives the same count.
+    CHECK( suitRunChance( voidHerz, 500, 5 ).m_through == suitRunChance( voidHerz, 500, 5 ).m_through );
+}
+
+/** @brief Test: K9's tasks ask for the highest card still out, and B8's answer is the best of the rollout. */
+TEST_CASE( "the tasks of K9 and B8" )
+{
+    for ( const bool nines : { false, true } )
+    {
+        doko::RulesT rules;
+        rules.m_nines = nines;
+        const LessonT *k9 = findLesson( "K9" );
+        REQUIRE( k9 != nullptr );
+        for ( int rung = 0; rung < static_cast<int>( k9->m_rungs.size() ); ++rung )
+            for ( std::uint64_t seed = 1; seed <= 6; ++seed )
+            {
+                const TaskT task = makeTask( *k9, rung, false, rules, seed );
+                REQUIRE( task.m_type == TaskTypeE::SUIT_RUN );
+                const QuestionT &p = task.m_questions.back();
+                CHECK( p.m_grade == GradeE::SET );
+                CHECK( bitCount( p.m_answer ) <= 2 );
+                CHECK( ( rung == 0 ) == ( task.m_questions.size() == 2 ) );
+            }
+        const LessonT *b8 = findLesson( "B8" );
+        REQUIRE( b8 != nullptr );
+        const TaskT task = makeTask( *b8, 0, false, rules, 3 );
+        REQUIRE( task.m_questions.size() == 1 );
+        CHECK( task.m_questions[ 0 ].m_choices.size() == 3 );
+        CHECK( task.m_questions[ 0 ].m_explainArgs.size() == 9 );
     }
 }

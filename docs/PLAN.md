@@ -545,3 +545,26 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   Ende statt gleichbleibender Töne; richtig G5–C6, falsch leise E4–C4; Karte als gedämpftes Wischen) und die
   Lautstärke in vier Stufen (aus, leise, mittel, laut; Vorgabe mittel). Der alte Schalter „Ton an/aus“ wird
   übernommen.
+- **Version 1.3.0**, Teil „neue Lektionen“ (Renes Auftrag, 10.12.2026):
+  - **K9 „Läuft die Farbe?“** (nach K7; aus „Fehl behandeln“, Abschnitt 10): eigenes Blatt, was von der Farbe
+    gefallen ist und wer welche Farbe nicht mehr hat; Frage, wie wahrscheinlich die höchste eigene Karte einer
+    Fehlfarbe durchgeht (unter 30, 30 bis 60, 60 bis 85, über 85 %). Stufen: erster Lauf mit Zählfrage, erster Lauf,
+    später im Spiel ohne gezeigte Fehlfarben (erster oder zweiter Lauf), mit gezeigten Fehlfarben (Stellungen aus
+    Bot-Spielen, bis Stich 5). Prüfung 8 von 10 auf der letzten Stufe. Wahrheit: `trainer::suitRunChance`, 4000
+    gleichverteilte Verteilungen der unbekannten Karten passend zu den Fehlfarben (TSR 5.2.2); geprüft gegen
+    `suitRunExact` und von Hand gezählte Werte (ohne Neunen erster Lauf: Ass allein 67,9 %, Ass und eine weitere
+    49,3 %, drei Karten 24,6 %; mit Neunen 87,6 % und 79,4 %; zweiter Lauf mit Neunen, drei Karten draußen,
+    24,4 %). Vereinfachung (in der Lektion genannt): Wer frei ist, sticht (TSR 5.2.3 erlaubt auch Abwerfen), wer
+    höher hat, legt es; die gleiche Karte verliert gegen die vorgespielte (TSR 5.3.3). Nahe einer Grenze (±3 Punkte)
+    zählen beide Bereiche. Befund: Eine gezeigte Fehlfarbe in einer anderen Farbe senkt die Chance meist leicht (die
+    beiden anderen halten dann mehr von jener Farbe und haben weniger Platz für diese). Auf der letzten Stufe ist
+    „unter 30 %“ ohne Neunen in etwa drei von vier Aufgaben richtig – so ist es im Spiel; nach der Spielprobe ansehen.
+  - **B8 „Ansage-Trainer“** (nach B5): Blatt vor der ersten Karte, Antwort „Nichts“, „Re“/„Kontra“ (je nach
+    Kreuz-Dame) oder dazu „keine 90“ (TSR 6.2.2, 6.3.2, 6.3.4: vor der ersten Karte ist alles rechtzeitig).
+    Wahrheit: `doko::rollout` mit 400 Verteilungen; gefragt werden nur Blätter, deren beste Antwort 0,6 (Stufen 1
+    und 2) bzw. 0,3 Spielpunkte (Stufe 3) vor der zweiten liegt; ein Vorblick mit 100 Verteilungen sortiert unklare
+    Blätter aus (höchstens 12 Blätter, sonst das klarste). Etwa 0,08 s je Aufgabe am PC; auf dem Telefon nicht
+    gemessen. Abweichung vom Auftrag: B8 steht im Lehrgang „Blatt“ (neben B4 und B5, die dieselbe Rechnung nutzen),
+    nicht im Lehrgang „Karten“. Befund: Gegen die Bots ist „keine 90“ bei klaren Blättern fast nie die beste
+    Antwort; die Aufgaben verteilen sich auf „Nichts“ und „Re/Kontra“.
+  - Das Blatt in den Lektionen (Schritt „Dein Blatt“) ist wie im Spiel sortiert: Trümpfe zuerst.

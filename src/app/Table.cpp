@@ -33,7 +33,8 @@ std::string App::cardName( doko::Card card ) const
 
 std::string App::argText( const std::string &arg ) const
 {
-    if ( arg.rfind( "party.", 0 ) == 0 || arg.rfind( "seat.", 0 ) == 0 || arg.rfind( "suit.", 0 ) == 0 )
+    if ( arg.rfind( "party.", 0 ) == 0 || arg.rfind( "seat.", 0 ) == 0 || arg.rfind( "suit.", 0 ) == 0 ||
+         arg.rfind( "run.", 0 ) == 0 )
         return m_ui.text( arg );
     if ( arg.rfind( "card.", 0 ) == 0 )
         if ( const std::optional<doko::Card> c = doko::parseCard( arg.substr( 5 ) ) )
@@ -71,6 +72,15 @@ std::string App::answerText( const trainer::QuestionT &q, int value ) const
         for ( size_t i = 0; i < q.m_choices.size(); ++i )
             if ( ( value >> i ) & 1 )
                 out += ( out.empty() ? "" : ", " ) + label( q.m_choices[ i ] );
+        return out.empty() ? "–" : out;
+    }
+    if ( q.m_grade == trainer::GradeE::SET )
+    {
+        // Several choices count: name them all.
+        std::string out;
+        for ( size_t i = 0; i < q.m_choices.size(); ++i )
+            if ( ( value >> i ) & 1 )
+                out += ( out.empty() ? "" : " " + m_ui.text( "ui.or" ) + " " ) + label( q.m_choices[ i ] );
         return out.empty() ? "–" : out;
     }
     if ( value < 0 || value >= static_cast<int>( q.m_choices.size() ) )
@@ -230,9 +240,23 @@ int App::drawTable()
         break;
     }
     case trainer::StepKindE::HAND:
+    {
         m_ui.draw( m_ui.text( "ui.hand" ), CanvasW * 0.5f, 200.0f, 34.0f, colours::Light, AlignE::CENTRE );
-        drawHand( step.m_cards, 280.0f, 110.0f, {} );
+        // Sorted as in a normal game: trumps first, then Kreuz, Pik, Herz (only the own hand matters for that).
+        const doko::Game sorter( t.m_rules, { step.m_cards, {}, {}, {} }, 0 );
+        drawHand( step.m_cards, 280.0f, 110.0f, {}, {}, &sorter );
+        if ( t.m_type == trainer::TaskTypeE::SUIT_RUN )
+            drawRunFacts( step );
+        else if ( !step.m_text.empty() )
+        {
+            std::vector<std::string> args;
+            for ( const std::string &a : step.m_args )
+                args.push_back( argText( a ) );
+            m_ui.drawWrapped( m_ui.text( step.m_text, args ), CanvasW * 0.5f, 490.0f, CanvasW - 80.0f, 30.0f,
+                              colours::Gold, AlignE::CENTRE );
+        }
         break;
+    }
     case trainer::StepKindE::SITUATION:
     {
         std::vector<std::string> args;
@@ -288,6 +312,35 @@ int App::drawTable()
             m_ui.drawCorner( order[ i ], { 30.0f + i * ( w + 4.0f ), TableBottom - 96.0f, w, w * 1.6f } );
     }
     return result;
+}
+
+void App::drawRunFacts( const trainer::StepT &step )
+{
+    // m_args: the suit's text key, the codes of its cards played, the voids ("seat:group ..."), the tricks played.
+    if ( step.m_args.size() < 4 )
+        return;
+    const std::string suit = argText( step.m_args[ 0 ] );
+    if ( step.m_text == "run.fresh" )
+    {
+        m_ui.drawWrapped( m_ui.text( "run.fresh", { suit } ), CanvasW * 0.5f, 490.0f, CanvasW - 80.0f, 30.0f,
+                          colours::Gold, AlignE::CENTRE );
+        return;
+    }
+    const std::vector<doko::Card> run = doko::parseCards( step.m_args[ 1 ] );
+    m_ui.draw( m_ui.text( "run.facts", { step.m_args[ 3 ], suit } ) + ( run.empty() ? " " + m_ui.text( "run.none" ) : "" ),
+               40.0f, 470.0f, 28.0f, colours::Gold );
+    for ( size_t i = 0; i < run.size(); ++i )
+        m_ui.drawCorner( run[ i ], { 40.0f + i * 56.0f, 508.0f, 50.0f, 80.0f } );
+    std::string voids;
+    for ( size_t at = 0; at < step.m_args[ 2 ].size(); at += 4 )
+    {
+        // "s:g" pairs, separated by spaces.
+        const std::string seat  = "seat." + step.m_args[ 2 ].substr( at, 1 );
+        const std::string group = "suit." + step.m_args[ 2 ].substr( at + 2, 1 );
+        voids += ( voids.empty() ? "" : " · " ) + m_ui.text( "run.void", { m_ui.text( seat ), m_ui.text( group ) } );
+    }
+    m_ui.drawWrapped( voids.empty() ? m_ui.text( "run.no_void" ) : voids, 40.0f, run.empty() ? 510.0f : 600.0f,
+                      CanvasW - 80.0f, 28.0f, colours::Light );
 }
 
 void App::drawInput()
