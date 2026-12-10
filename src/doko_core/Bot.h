@@ -57,7 +57,12 @@ struct BotStyleT
 {
     double m_callChance  = 1.0;  ///< how often a bot with a strong hand announces (0: never)
     bool   m_conventions = true; ///< plays the DDV's usual conventions (Dame or Dulle vorspielen, Schmier-Regeln)
-    bool   m_countRuns   = true; ///< leads a plain ace only when runChance() gives it at least half a chance
+    bool   m_countRuns   = true; ///< leads the plain ace with the best runChance(), if at least m_aceChance
+    double m_aceChance   = 0.0;  ///< the least runChance() for leading an ace (m_countRuns); measured: always lead it
+    int    m_callEase    = 0;    ///< announces with this many trumps fewer than strongHand() asks (a character)
+    bool   m_pullTrumps  = false; ///< draws trumps with a long trump hand also as Kontra (a character)
+    int    m_leadRules   = 0;    ///< tried lead rules (tools/arena): 1 the plain suit with the best run chance instead
+                                 ///< of the shortest; 2 a low trump when no plain suit has a fifth of a chance
 };
 
 /** @brief The chance that a plain suit led now goes round once without being trumped: every other player still

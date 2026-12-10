@@ -136,6 +136,12 @@ void App::freeResume()
         freeFinish();
 }
 
+std::string App::seatName( int seat ) const
+{
+    const int who = m_free.m_round.characterAt( seat );
+    return who < 0 ? m_ui.text( "seat.0" ) : m_ui.text( std::string( "char." ) + doko::character( who ).m_id );
+}
+
 void App::dealFreeGame()
 {
     FreeT &f = m_free;
@@ -146,6 +152,7 @@ void App::dealFreeGame()
         f.m_round             = doko::Round();
         f.m_round.m_level     = level;
         f.m_round.m_tournament = true;
+        f.m_round.castFrom( static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
     }
     const std::uint64_t seed =
         static_cast<std::uint64_t>( std::time( nullptr ) ) * 31 + static_cast<std::uint64_t>( f.m_round.m_games ) + m_seed++;
@@ -235,6 +242,7 @@ void App::freePlay()
             r.m_level            = level;
             r.m_tournament       = tournament;
             r.m_dealer           = 3;
+            r.castFrom( m_options.m_autoplay ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
             dealFreeGame();
             m_toast      = m_ui.text( "free.new_list" );
             m_toastUntil = m_now + 1.5;
@@ -244,13 +252,24 @@ void App::freePlay()
         // Sorted as in a normal game: the trumps first.
         const doko::Game normal( r.m_rules, r.m_hands, 0 );
         drawHand( hand, 226.0f, 110.0f, {}, {}, &normal );
-        float y = 430.0f;
+        // Who sits at the table, and how they play.
+        {
+            std::string cast;
+            for ( int p = 1; p < doko::PlayerCount; ++p )
+            {
+                const std::string id = doko::character( r.characterAt( p ) ).m_id;
+                cast += ( cast.empty() ? "" : " · " ) + m_ui.text( "char." + id ) + " (" + m_ui.text( "char." + id + ".about" ) + ")";
+            }
+            m_ui.drawWrapped( m_ui.text( "free.cast", { cast } ), CanvasW * 0.5f, 396.0f, CanvasW - 60.0f, 20.0f,
+                              colours::Soft, AlignE::CENTRE );
+        }
+        float y = 450.0f;
         if ( r.m_tournament )
         {
             std::string open;
             for ( int p = 0; p < doko::PlayerCount; ++p )
                 if ( r.owesSolo( p ) )
-                    open += ( open.empty() ? "" : ", " ) + m_ui.text( "seat." + std::to_string( p ) );
+                    open += ( open.empty() ? "" : ", " ) + seatName( p );
             y += m_ui.drawWrapped( m_ui.text( "free.duty_open", { open.empty() ? m_ui.text( "kladde.none" ) : open } ),
                                    40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) +
                  10.0f;
@@ -258,7 +277,7 @@ void App::freePlay()
         if ( shown > 0 )
         {
             // TSR 4.1.9: a bot is forced to play its Pflichtsolo; no reservations.
-            y += m_ui.drawWrapped( m_ui.text( "free.shown", { m_ui.text( "seat." + std::to_string( shown ) ) } ), 40.0f, y,
+            y += m_ui.drawWrapped( m_ui.text( "free.shown", { seatName( shown ) } ), 40.0f, y,
                                    CanvasW - 80.0f, 26.0f, colours::Gold ) +
                  16.0f;
             if ( m_ui.button( { 40.0f, y, CanvasW - 80.0f, 76.0f }, m_ui.text( "free.go" ), 30.0f, true, colours::Gold ) ||
@@ -354,7 +373,7 @@ void App::freeTable()
     for ( int seat = 0; seat < doko::PlayerCount; ++seat )
     {
         const auto [ at, align ] = labelPlace( seat );
-        std::string label        = m_ui.text( "seat." + std::to_string( seat ) );
+        std::string label        = seatName( seat );
         if ( view.partyOf( seat ).has_value() )
             label += " · " + m_ui.text( "party." + std::to_string( static_cast<int>( *view.partyOf( seat ) ) ) );
         m_ui.draw( label, at.x, at.y, 26.0f, seat == g.toPlay() && !g.isOver() ? colours::Gold : colours::Light, align );
@@ -363,7 +382,7 @@ void App::freeTable()
     std::string calls;
     if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
         calls = m_ui.text( r.m_setup.m_duty ? "free.duty_of" : "ui.solo",
-                           { m_ui.text( "seat." + std::to_string( r.m_setup.m_soloist ) ) } ) +
+                           { seatName( r.m_setup.m_soloist ) } ) +
                 ": " + m_ui.text( soloKey( r.m_setup.m_type ) );
     else if ( g.contract() == doko::ContractE::WEDDING )
         calls = m_ui.text( "free.wedding" );
@@ -591,7 +610,7 @@ std::string App::freeText() const
 {
     const doko::Round &r = m_free.m_round;
     const doko::Game  &g = *r.m_game;
-    auto seat = [&]( int p ) { return m_ui.text( "seat." + std::to_string( p ) ); };
+    auto seat = [&]( int p ) { return seatName( p ); };
     std::ostringstream out;
     out << "DokoCount – " << ( r.m_tournament ? m_ui.text( "free.tournament_game", { std::to_string( r.m_games ),
                                                                                      std::to_string( doko::TournamentGames ) } )
@@ -704,7 +723,7 @@ void App::freeResult()
                60.0f, y, 26.0f, colours::Light );
     y += 36.0f;
     for ( int p = 0; p < doko::PlayerCount; ++p )
-        m_ui.draw( m_ui.text( "seat." + std::to_string( p ) ) + ": " + std::to_string( r.m_totals[ p ] ) +
+        m_ui.draw( seatName( p ) + ": " + std::to_string( r.m_totals[ p ] ) +
                        ( r.m_tournament && r.m_soloDone[ p ] ? " (P)" : "" ),
                    60.0f + ( p % 2 ) * 320.0f, y + ( p / 2 ) * 34.0f, 28.0f, colours::Soft );
     y += 80.0f;
@@ -943,7 +962,7 @@ void App::reviewDetail()
     for ( int seat = 0; seat < doko::PlayerCount; ++seat )
     {
         const auto [ place, align ] = labelPlace( seat );
-        std::string label           = m_ui.text( "seat." + std::to_string( seat ) );
+        std::string label           = seatName( seat );
         if ( view.partyOf( seat ).has_value() )
             label += " · " + m_ui.text( "party." + std::to_string( static_cast<int>( *view.partyOf( seat ) ) ) );
         m_ui.draw( label, place.x, place.y, 26.0f, colours::Light, align );
@@ -1004,7 +1023,7 @@ void App::reviewDetail()
     else
     {
         y += m_ui.drawWrapped( m_ui.text( "review.trick_won", { std::to_string( m_reviewTrick + 1 ),
-                                                                m_ui.text( "seat." + std::to_string( trick.m_winner ) ),
+                                                                seatName( trick.m_winner ),
                                                                 std::to_string( trick.points() ) } ),
                                40.0f, y, CanvasW - 80.0f, 26.0f, colours::Light ) +
              4.0f;

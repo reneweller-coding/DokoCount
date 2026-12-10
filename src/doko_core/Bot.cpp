@@ -178,7 +178,7 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
     // An ace that probably goes through (counted), or the old rule: a black ace of the first run.
     if ( style.m_countRuns )
     {
-        double bestChance = 0.5;
+        double bestChance = style.m_aceChance;
         Card   bestAce;
         bool   any = false;
         for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES, SuitE::HEARTS } )
@@ -211,7 +211,8 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
         ( isTrump( c, type ) ? trumps : plain ).push_back( c );
 
     // Re with a long trump hand draws the trumps, with neither the Fuchs nor the Dulle.
-    if ( view.partyOf( seat ) == PartyE::RE && trumps.size() * 2 >= legal.size() && !trumps.empty() )
+    if ( ( view.partyOf( seat ) == PartyE::RE || style.m_pullTrumps ) && trumps.size() * 2 >= legal.size() &&
+         !trumps.empty() )
     {
         std::vector<Card> pull;
         for ( const Card &c : trumps )
@@ -225,6 +226,39 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
     if ( !style.m_countRuns && !isTrump( heartAce, type ) && timesLed( game, SuitE::HEARTS ) == 0 &&
          std::find( legal.begin(), legal.end(), heartAce ) != legal.end() )
         return heartAce;
+    // Tried rules: a low trump when every plain suit will be trumped.
+    if ( ( style.m_leadRules & 2 ) && !plain.empty() && !trumps.empty() )
+    {
+        double best = 0.0;
+        for ( const Card &c : plain )
+            best = std::max( best, runChance( game, seat, c.m_suit ) );
+        std::vector<Card> low;
+        for ( const Card &c : trumps )
+            if ( !( c == DiamondAce ) && !( c == HeartTen ) && points( c ) < 10 )
+                low.push_back( c );
+        if ( best < 0.2 && !low.empty() )
+            return lowest( low, type );
+    }
+    // The plain suit with the best chance to go round.
+    if ( ( style.m_leadRules & 1 ) && !plain.empty() )
+    {
+        double best = -1.0;
+        SuitE  pick = plain.front().m_suit;
+        for ( const Card &c : plain )
+        {
+            const double chance = runChance( game, seat, c.m_suit );
+            if ( chance > best )
+            {
+                best = chance;
+                pick = c.m_suit;
+            }
+        }
+        std::vector<Card> suit;
+        for ( const Card &c : plain )
+            if ( c.m_suit == pick )
+                suit.push_back( c );
+        return lowest( suit, type );
+    }
     // Else a low card of the shortest plain suit, or the lowest trump.
     if ( !plain.empty() )
     {
@@ -247,9 +281,10 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
  *  @param[in] hand the cards
  *  @param[in] type the kind of game
  *  @param[in] rules the settings (the deck)
+ *  @param[in] ease this many trumps fewer are enough
  *  @return true for a hand worth Re or Kontra
  */
-bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &rules )
+bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &rules, int ease )
 {
     int trumps = 0;
     int high   = 0;
@@ -264,7 +299,7 @@ bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &ru
     // a quarter (without nines) to a half (with nines) of the games have an announcement.
     const double average = static_cast<double>( groupSize( TrumpGroup, type, rules ) ) * rules.handSize() /
                            static_cast<double>( makeDeck( rules.m_nines ).size() );
-    return ( trumps >= average + 1.5 && high >= 2 ) || trumps >= average + 2.5;
+    return ( trumps + ease >= average + 1.5 && high >= 2 ) || trumps + ease >= average + 2.5;
 }
 
 } // namespace
@@ -440,7 +475,7 @@ void botCalls( Game &game, const BotStyleT &style, Rng &rng )
     if ( static_cast<int>( game.hand( seat ).size() ) != game.rules().handSize() ||
          game.calls( game.partyOf( seat ) ) != CallE::NONE || !game.mayCall( seat, CallE::PARTY ) )
         return;
-    if ( strongHand( game.hand( seat ), game.type(), game.rules() ) && rng.chance( style.m_callChance ) )
+    if ( strongHand( game.hand( seat ), game.type(), game.rules(), style.m_callEase ) && rng.chance( style.m_callChance ) )
         game.call( seat, CallE::PARTY );
 }
 

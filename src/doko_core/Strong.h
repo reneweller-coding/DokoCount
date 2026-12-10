@@ -35,6 +35,7 @@ struct StrongOptionsT
     int    m_exactTricks = 3;    ///< the last tricks of each sampled world are solved exactly
     int    m_threads     = 0;    ///< threads for the worlds, 0: as many as the device has (at most 8)
     BotStyleT m_model;           ///< the simple bot that plays the worlds out and stands for the others when reading
+    double m_trumpLead   = 0.0;  ///< a bonus in utility for leading a trump (a character who likes to draw trumps)
 };
 
 /** One allowed card and what it is worth to the player. */
@@ -68,8 +69,9 @@ Card strongCard( const Game &game, int samples, std::uint64_t seed, const Strong
 /** @brief Lets the strong bot to play announce Re/Kontra or keine 90 when a rollout says it pays.
  *  @param[in,out] game the game
  *  @param[in] seed the random numbers
+ *  @param[in] bias added to the margin an announcement must bring (game points): above 0 careful, below 0 bold
  */
-void strongCalls( Game &game, std::uint64_t seed );
+void strongCalls( Game &game, std::uint64_t seed, double bias = 0.0 );
 
 /** @brief The best solo for a hand, if a solo pays more than the normal game (rollouts against the simple bots).
  *  @param[in] rules the settings
@@ -78,8 +80,10 @@ void strongCalls( Game &game, std::uint64_t seed );
  *  @param[in] leader who would lead
  *  @param[in] seed the random numbers
  *  @param[out] type the solo
+ *  @param[in] margin what a solo must bring on average (game points; 0.5: about a normal game won)
  *  @return true when a solo is better
  */
-bool bestSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed, GameTypeE &type );
+bool bestSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed, GameTypeE &type,
+               double margin = 0.5 );
 
 } // namespace doko

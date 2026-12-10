@@ -43,21 +43,43 @@ int levelRating( int level );
  */
 double updateRating( double rating, int level, double result );
 
+/** One invented opponent: a name and a way of playing; the level sets how well it plays. */
+struct CharacterT
+{
+    const char *m_id;         ///< the text keys "char." plus the id (name) and the same plus ".about" (the way of playing)
+    double      m_callBias;   ///< strong levels: added to the margin an announcement must bring (game points)
+    double      m_callChance; ///< simple levels: how often a strong hand is announced
+    int         m_callEase;   ///< simple levels: this many trumps fewer are enough to announce
+    bool        m_pullTrumps; ///< draws trumps with a long trump hand, also as Kontra
+    double      m_soloBias;   ///< added to the margin a Lustsolo must bring (game points)
+};
+
+/** The characters to choose from. */
+constexpr int CharacterCount = 8;
+
+/** @brief A character.
+ *  @param[in] index 0 to CharacterCount - 1 (others are clamped)
+ *  @return the character
+ */
+const CharacterT &character( int index );
+
 /** @brief The card a bot of a level plays now.
  *  @param[in] game the game; the bot is the player to play
  *  @param[in] level the level
  *  @param[in] seed the random choices come from it
  *  @param[in] samples at most this many samples (the device's time budget); 0 for the level's own number
+ *  @param[in] who the bot's character, -1 for none
  *  @return a legal card
  */
-Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0 );
+Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0, int who = -1 );
 
 /** @brief Lets the bot to play announce, as a bot of a level would.
  *  @param[in,out] game the game
  *  @param[in] level the level
  *  @param[in] seed the random choices come from it
+ *  @param[in] who the bot's character, -1 for none
  */
-void levelCalls( Game &game, int level, std::uint64_t seed );
+void levelCalls( Game &game, int level, std::uint64_t seed, int who = -1 );
 
 /** What a player says in the reservation (TSR 4.1). */
 enum class ReserveE : std::uint8_t
@@ -160,6 +182,17 @@ public:
      */
     bool practiceFrom( int cards );
 
+    /** @brief Seats three different characters at the table, at random.
+     *  @param[in] seed the choice comes from it
+     */
+    void castFrom( std::uint64_t seed );
+
+    /** @brief The character in a seat.
+     *  @param[in] seat 1 to 3 (the bots)
+     *  @return the index into character(), -1 for seat 0
+     */
+    int characterAt( int seat ) const { return seat > 0 && seat < PlayerCount ? m_cast[ seat - 1 ] : -1; }
+
     /** @brief The round as text, to continue it later.
      *  @return the text
      */
@@ -188,6 +221,7 @@ public:
     int                                        m_undos      = 0;     ///< cards taken back in this game
     int                                        m_tips       = 0;     ///< tips asked for in this game
     bool                                       m_practice   = false; ///< a practice position: counts nowhere
+    std::array<int, PlayerCount - 1>           m_cast       = { 0, 1, 2 }; ///< the characters in seats 1 to 3
 
 private:
     /** @brief The game from the setup and the first moves.
@@ -205,9 +239,10 @@ private:
  *  @param[in] seed the deals come from it
  *  @param[in] forced a solo must be played: the best one even if it loses
  *  @param[out] type the solo
+ *  @param[in] margin what a Lustsolo must bring on average (game points)
  *  @return true when a solo is declared
  */
 bool chooseSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed,
-                 bool forced, GameTypeE &type );
+                 bool forced, GameTypeE &type, double margin = 0.5 );
 
 } // namespace doko

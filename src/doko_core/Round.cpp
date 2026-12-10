@@ -43,16 +43,38 @@ double updateRating( double rating, int level, double result )
     return rating + 20.0 * ( result - expected );
 }
 
-Card levelCard( const Game &game, int level, std::uint64_t seed, int samples )
+const CharacterT &character( int index )
+{
+    // Invented people (DokoCount has no real persons). Calls: bold below 0, careful above; solos likewise.
+    static const CharacterT cast[ CharacterCount ] = {
+        { "greta", -0.2, 1.0, 1, false, 0.0 },   // sagt gern an
+        { "anton", 0.3, 0.6, 0, false, 0.0 },    // vorsichtig mit Ansagen
+        { "ilse", 0.0, 1.0, 0, true, 0.0 },      // zieht gern Trumpf
+        { "bruno", 0.0, 1.0, 0, false, -0.3 },   // spielt gern Solo
+        { "frieda", 0.0, 1.0, 0, false, 0.0 },   // spielt nach Lehrbuch
+        { "konrad", 0.2, 0.7, 0, true, 0.0 },    // vorsichtig, zieht Trumpf
+        { "wilma", -0.2, 1.0, 1, false, -0.3 },  // wagemutig: Ansagen und Soli
+        { "henning", 0.1, 0.9, 0, false, 0.4 },  // spielt selten ein Solo
+    };
+    return cast[ std::clamp( index, 0, CharacterCount - 1 ) ];
+}
+
+Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, int who )
 {
     const int own = levelSamples( level );
     if ( own > 0 )
-        return strongCard( game, samples > 0 ? std::min( samples, own ) : own, seed );
-    Rng rng( seed );
+    {
+        StrongOptionsT options;
+        if ( who >= 0 && character( who ).m_pullTrumps )
+            options.m_trumpLead = 3.0; // about 0.08 game points: a trump lead wins near ties
+        return strongCard( game, samples > 0 ? std::min( samples, own ) : own, seed, options );
+    }
+    Rng       rng( seed );
+    BotStyleT style;
+    style.m_pullTrumps = who >= 0 && character( who ).m_pullTrumps;
     if ( level == 0 )
     {
         // The beginner: no conventions, and now and then any card it may play.
-        BotStyleT style;
         style.m_conventions = false;
         if ( rng.chance( 0.25 ) )
         {
@@ -61,18 +83,23 @@ Card levelCard( const Game &game, int level, std::uint64_t seed, int samples )
         }
         return botCard( game, style, rng );
     }
-    return botCard( game, BotStyleT(), rng );
+    return botCard( game, style, rng );
 }
 
-void levelCalls( Game &game, int level, std::uint64_t seed )
+void levelCalls( Game &game, int level, std::uint64_t seed, int who )
 {
     if ( levelSamples( level ) > 0 )
     {
-        strongCalls( game, seed );
+        strongCalls( game, seed, who >= 0 ? character( who ).m_callBias : 0.0 );
         return;
     }
     Rng       rng( seed );
     BotStyleT style;
+    if ( who >= 0 )
+    {
+        style.m_callChance = character( who ).m_callChance;
+        style.m_callEase   = character( who ).m_callEase;
+    }
     if ( level == 0 )
     {
         style.m_callChance  = 0.3;
@@ -82,10 +109,10 @@ void levelCalls( Game &game, int level, std::uint64_t seed )
 }
 
 bool chooseSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed,
-                 bool forced, GameTypeE &type )
+                 bool forced, GameTypeE &type, double margin )
 {
     if ( !forced )
-        return bestSolo( rules, hand, seat, leader, seed, type );
+        return bestSolo( rules, hand, seat, leader, seed, type, margin );
     // A forced solo: the best of all kinds, even if it loses.
     double best = -1e9;
     for ( const GameTypeE kind : SoloKinds )
@@ -169,7 +196,7 @@ void Round::begin( ReserveE reserve, GameTypeE type, std::uint64_t seed )
             chooseSolo( m_rules, m_hands[ seat ], seat, seat, seed + seat, true, w.m_type );
         else if ( levelSamples( m_level ) <= 0 ||
                   !chooseSolo( m_rules, m_hands[ seat ], seat, w.m_duty ? seat : leftOfDealer(), seed + seat, false,
-                               w.m_type ) )
+                               w.m_type, 0.5 + character( characterAt( seat ) ).m_soloBias ) )
             continue;
         wishes.push_back( w );
     }
@@ -245,7 +272,8 @@ void Round::botStep( std::uint64_t seed, int samples )
         return;
     // The bot's announcements are recorded from the game's list of them.
     const size_t before = m_game->callEvents().size();
-    levelCalls( *m_game, m_level, seed );
+    const int who = characterAt( m_game->toPlay() );
+    levelCalls( *m_game, m_level, seed, who );
     for ( size_t i = before; i < m_game->callEvents().size(); ++i )
     {
         MoveT m;
@@ -254,7 +282,18 @@ void Round::botStep( std::uint64_t seed, int samples )
         m.m_level  = m_game->callEvents()[ i ].m_level;
         m_moves.push_back( m );
     }
-    play( levelCard( *m_game, m_level, seed, samples ) );
+    play( levelCard( *m_game, m_level, seed, samples, who ) );
+}
+
+void Round::castFrom( std::uint64_t seed )
+{
+    Rng              rng( seed );
+    std::vector<int> all( CharacterCount );
+    for ( int i = 0; i < CharacterCount; ++i )
+        all[ i ] = i;
+    rng.shuffle( all );
+    for ( int s = 0; s < PlayerCount - 1; ++s )
+        m_cast[ s ] = all[ s ];
 }
 
 void Round::finish()
@@ -322,7 +361,8 @@ std::string Round::save() const
     out << "round 1\n";
     out << "level " << m_level << "\ntournament " << m_tournament << "\ndealer " << m_dealer << "\ngames " << m_games
         << "\ndealagain " << m_dealAgain << "\nseed " << m_seed << "\nwritten " << m_written << "\nundos " << m_undos
-        << "\ntips " << m_tips << "\npractice " << m_practice << "\n";
+        << "\ntips " << m_tips << "\npractice " << m_practice << "\ncast " << m_cast[ 0 ] << ' ' << m_cast[ 1 ] << ' ' << m_cast[ 2 ]
+        << "\n";
     out << "totals";
     for ( const int t : m_totals )
         out << ' ' << t;
@@ -391,6 +431,12 @@ bool Round::load( const std::string &text )
             words >> r.m_tips;
         else if ( key == "practice" && ( words >> flag ) )
             r.m_practice = flag != 0;
+        else if ( key == "cast" )
+        {
+            for ( int &c : r.m_cast )
+                if ( words >> c )
+                    c = std::clamp( c, 0, CharacterCount - 1 );
+        }
         else if ( key == "totals" )
         {
             for ( int &t : r.m_totals )

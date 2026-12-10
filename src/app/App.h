@@ -366,6 +366,11 @@ private:
      *  @return the name
      */
     std::string cardName( doko::Card card ) const;
+    /** @brief The name of a seat in the free game: "Du", or the character sitting there.
+     *  @param[in] seat 0 to 3
+     *  @return the name
+     */
+    std::string seatName( int seat ) const;
     /** @brief The answer as the player would read it (a number, a card, a range, the marked cards).
      *  @param[in] q the question
      *  @param[in] value the answer

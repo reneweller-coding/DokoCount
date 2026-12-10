@@ -6,7 +6,8 @@
  *  A and B are players such as L1 (the simple bot) or L3 (the strong bot with 30 samples), optionally with
  *  settings of the strong bot after slashes: L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the older
  *  fixed conclusions), L3/e4 (the last 4 tricks solved exactly), L3/n60 (60 samples), L3/c0 (no strong
- *  announcements: the simple bot's), L1/r0 or L3/r0 (the simple bot without counting the suit runs).
+ *  announcements: the simple bot's), L1/r0 or L3/r0 (the simple bot without counting the suit runs), L1/t0.2 (it
+ *  leads an ace from a run chance of 20 %).
  *
  *  Duplicate play: every deal is played once with four B, and four more times with A in one seat and B in the
  *  others. A's gain is his seat's score minus B's score in the same seat of the same deal; the good and bad hands
@@ -74,6 +75,10 @@ PlayerT parse( const std::string &text )
             p.m_calls = value != 0.0;
         else if ( key == 'r' )
             p.m_options.m_model.m_countRuns = value != 0.0;
+        else if ( key == 't' )
+            p.m_options.m_model.m_aceChance = value;
+        else if ( key == 'v' )
+            p.m_options.m_model.m_leadRules = static_cast<int>( value );
     }
     return p;
 }

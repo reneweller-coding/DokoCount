@@ -231,6 +231,11 @@ std::vector<CardValueT> evaluateCards( const Game &game, int samples, std::uint6
             v.m_points /= total;
             v.m_score /= total;
         }
+    // A character's liking for trump leads.
+    if ( options.m_trumpLead != 0.0 && game.current().m_played == 0 )
+        for ( CardValueT &v : values )
+            if ( isTrump( v.m_card, game.type() ) )
+                v.m_value += options.m_trumpLead;
     std::stable_sort( values.begin(), values.end(), []( const CardValueT &a, const CardValueT &b ) { return a.m_value > b.m_value; } );
     return values;
 }
@@ -241,7 +246,7 @@ Card strongCard( const Game &game, int samples, std::uint64_t seed, const Strong
     return values.empty() ? game.legal().front() : values.front().m_card;
 }
 
-void strongCalls( Game &game, std::uint64_t seed )
+void strongCalls( Game &game, std::uint64_t seed, double bias )
 {
     const int seat = game.toPlay();
     if ( game.contract() != ContractE::NORMAL || game.calls( game.partyOf( seat ) ) != CallE::NONE ||
@@ -251,18 +256,19 @@ void strongCalls( Game &game, std::uint64_t seed )
     if ( r.m_games < 20 )
         return;
     // A margin against the noise of 60 deals.
-    if ( r.m_no90Legal && r.m_evNo90 > r.m_evCall + 0.3 && r.m_evNo90 > r.m_evPass + 0.5 )
+    if ( r.m_no90Legal && r.m_evNo90 > r.m_evCall + 0.3 + bias && r.m_evNo90 > r.m_evPass + 0.5 + bias )
         game.call( seat, CallE::NO90 );
-    else if ( r.m_evCall > r.m_evPass + 0.25 )
+    else if ( r.m_evCall > r.m_evPass + 0.25 + bias )
         game.call( seat, CallE::PARTY );
 }
 
-bool bestSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed, GameTypeE &type )
+bool bestSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, std::uint64_t seed, GameTypeE &type,
+               double margin )
 {
     static const GameTypeE kinds[] = { GameTypeE::SOLO_QUEENS, GameTypeE::SOLO_JACKS,  GameTypeE::SOLO_CLUBS,
                                        GameTypeE::SOLO_SPADES, GameTypeE::SOLO_HEARTS, GameTypeE::SOLO_DIAMONDS,
                                        GameTypeE::SOLO_ACES };
-    double best = 0.5; // a solo must bring more than about a normal game won
+    double best = margin; // a solo must bring more than about a normal game won
     bool   any  = false;
     for ( const GameTypeE kind : kinds )
     {
