@@ -545,3 +545,17 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   Ende statt gleichbleibender Töne; richtig G5–C6, falsch leise E4–C4; Karte als gedämpftes Wischen) und die
   Lautstärke in vier Stufen (aus, leise, mittel, laut; Vorgabe mittel). Der alte Schalter „Ton an/aus“ wird
   übernommen.
+- **Version 1.3.0 – Auswertung zum Durchgehen und Fehlerbild:**
+  - Jeder markierte Zug der Auswertung lässt sich antippen: Tisch zu dem Moment (Stich bis dahin, Parteien wie
+    damals bekannt, Hand sortiert, bessere Karten angehoben), die Stiche davor mit „Stich zurück/weiter“
+    (`trainer::gameAt()`, `ReviewMoveT::m_card`). Im breiten Fenster geteilt wie der Spieltisch.
+  - „Von hier neu spielen“: `doko::Round::practiceFrom()` kürzt die Züge vor der Karte und setzt `m_practice`
+    (in freegame.txt gespeichert). Eine Übungsstellung zählt nirgends (`finish()` schreibt nichts auf die Liste,
+    kein `countGame`, kein Turnierspiel, nicht ins Fehlerbild). Die laufende Runde liegt so lange in `FreeT::m_original`
+    und in freegame-original.txt.
+  - Fehlerbild in `ProgressT::m_profile` (je Grund Anzahl und Spielpunkte, „other“ ohne Grund),
+    `m_profileGames`, `m_profilePending` (gezählte Spiele als Round-Text, höchstens 12). Nachgerechnet wird beim
+    Öffnen der Auswertung oder, ohne die Ergebnisseite aufzuhalten, auf der Spielstatistik ein Spiel je Bild
+    (60 Verteilungen wie die Auswertung). Die Statistik zeigt die drei teuersten Gründe mit je einem Rat.
+  - Autoplay-Bildschirme `freestelle` und `freepractice` (der Spieler spielt dort wie Stufe 0, damit es etwas
+    auszuwerten gibt).

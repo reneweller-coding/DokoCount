@@ -91,7 +91,57 @@ std::string reasonFor( const doko::Game &before, const doko::Game &after, int se
     return {};
 }
 
+/** @brief The game of a finished one as it was dealt, before any card.
+ *  @param[in] game the finished game
+ *  @return the game at its start
+ */
+doko::Game startOf( const doko::Game &game )
+{
+    const std::array<std::vector<doko::Card>, doko::PlayerCount> hands = { game.dealt( 0 ), game.dealt( 1 ),
+                                                                           game.dealt( 2 ), game.dealt( 3 ) };
+    const int leader = game.tricks().empty() ? 0 : game.tricks()[ 0 ].m_leader;
+    const doko::Card queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    const bool bride = game.declarer() >= 0 &&
+                       std::count( hands[ game.declarer() ].begin(), hands[ game.declarer() ].end(), queen ) == 2;
+    return game.contract() == doko::ContractE::SOLO && !bride
+               ? doko::Game::solo( game.rules(), hands, leader, game.declarer(), game.type() )
+               : doko::Game( game.rules(), hands, leader, game.contract() == doko::ContractE::SILENT_WEDDING );
+}
+
+/** @brief Makes the announcements of a finished game that were made at the replay's moment.
+ *  @param[in] game the finished game
+ *  @param[in,out] replay the game played again
+ *  @param[in,out] event the next announcement of game to make
+ */
+void applyCalls( const doko::Game &game, doko::Game &replay, size_t &event )
+{
+    const auto &events = game.callEvents();
+    while ( event < events.size() && events[ event ].m_trick == replay.trickIndex() &&
+            static_cast<int>( replay.hand( events[ event ].m_player ).size() ) == events[ event ].m_cardsInHand )
+    {
+        const doko::CallEventT &e = events[ event++ ];
+        replay.call( e.m_player, e.m_level );
+    }
+}
+
 } // namespace
+
+doko::Game gameAt( const doko::Game &game, int cards )
+{
+    doko::Game replay = startOf( game );
+    size_t     event  = 0;
+    int        played = 0;
+    for ( const doko::TrickT &t : game.tricks() )
+        for ( int i = 0; i < doko::PlayerCount; ++i )
+        {
+            applyCalls( game, replay, event );
+            if ( played++ == cards )
+                return replay;
+            replay.play( t.m_cards[ i ] );
+        }
+    applyCalls( game, replay, event );
+    return replay;
+}
 
 std::string tipFor( const doko::Game &game, doko::Card card )
 {
@@ -131,27 +181,13 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
 {
     GameReviewT review;
     // Replay the game card by card from the deal; judge each of the player's choices.
-    const std::array<std::vector<doko::Card>, doko::PlayerCount> hands = { game.dealt( 0 ), game.dealt( 1 ),
-                                                                           game.dealt( 2 ), game.dealt( 3 ) };
-    const int leader = game.tricks().empty() ? 0 : game.tricks()[ 0 ].m_leader;
-    const doko::Card queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
-    const bool bride = game.declarer() >= 0 &&
-                       std::count( hands[ game.declarer() ].begin(), hands[ game.declarer() ].end(), queen ) == 2;
-    doko::Game replay = game.contract() == doko::ContractE::SOLO && !bride
-                            ? doko::Game::solo( game.rules(), hands, leader, game.declarer(), game.type() )
-                            : doko::Game( game.rules(), hands, leader, game.contract() == doko::ContractE::SILENT_WEDDING );
-    size_t     event = 0;
+    doko::Game    replay = startOf( game );
+    size_t        event  = 0;
     std::uint64_t moment = seed;
     for ( const doko::TrickT &t : game.tricks() )
         for ( int i = 0; i < doko::PlayerCount; ++i )
         {
-            const auto &events = game.callEvents();
-            while ( event < events.size() && events[ event ].m_trick == replay.trickIndex() &&
-                    static_cast<int>( replay.hand( events[ event ].m_player ).size() ) == events[ event ].m_cardsInHand )
-            {
-                const doko::CallEventT &e = events[ event++ ];
-                replay.call( e.m_player, e.m_level );
-            }
+            applyCalls( game, replay, event );
             const doko::Card card = t.m_cards[ i ];
             if ( replay.toPlay() == seat )
             {
@@ -180,6 +216,7 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
                                 after.play( t.m_cards[ k ] );
                             ReviewMoveT m;
                             m.m_trick  = replay.trickIndex();
+                            m.m_card   = m.m_trick * doko::PlayerCount + i;
                             m.m_played = card;
                             m.m_best   = values.front().m_card;
                             for ( size_t k = 1; k < values.size(); ++k )

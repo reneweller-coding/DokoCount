@@ -301,6 +301,10 @@ std::string saveProgress( const ProgressT &progress )
         j[ "countDays" ][ std::to_string( day ) ] = c;
     for ( const TournamentT &t : progress.m_tournaments )
         j[ "tournaments" ].push_back( { t.m_day, t.m_level, t.m_total, t.m_place } );
+    for ( const auto &[ key, e ] : progress.m_profile )
+        j[ "profile" ][ key ] = { { "count", e.m_count }, { "loss", e.m_loss } };
+    j[ "profileGames" ]   = progress.m_profileGames;
+    j[ "profilePending" ] = progress.m_profilePending;
     return j.dump( 1 );
 }
 
@@ -380,6 +384,11 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                 if ( n.size() >= 4 )
                     progress.m_tournaments.push_back( { n[ 0 ], n[ 1 ], n[ 2 ], n[ 3 ] } );
             }
+        if ( j.contains( "profile" ) )
+            for ( const auto &[ key, v ] : j[ "profile" ].items() )
+                progress.m_profile[ key ] = { v.value( "count", 0 ), v.value( "loss", 0.0 ) };
+        progress.m_profileGames   = j.value( "profileGames", 0 );
+        progress.m_profilePending = j.value( "profilePending", std::vector<std::string>() );
     }
     catch ( const nlohmann::json::exception & )
     {
@@ -429,6 +438,33 @@ void countGame( ProgressT &progress, const doko::Game &game, int level, int undo
             ++g.m_calls;
             break;
         }
+}
+
+void addReview( ProgressT &progress, const GameReviewT &review )
+{
+    ++progress.m_profileGames;
+    for ( const ReviewMoveT &m : review.m_moves )
+    {
+        ProfileEntryT &e = progress.m_profile[ m.m_reason.empty() ? "other" : m.m_reason ];
+        ++e.m_count;
+        e.m_loss += m.m_loss;
+    }
+}
+
+void queueReview( ProgressT &progress, const std::string &round )
+{
+    std::vector<std::string> &pending = progress.m_profilePending;
+    pending.push_back( round );
+    if ( static_cast<int>( pending.size() ) > ProfilePendingMax )
+        pending.erase( pending.begin(), pending.end() - ProfilePendingMax );
+}
+
+std::vector<std::pair<std::string, ProfileEntryT>> profileRanking( const ProgressT &progress )
+{
+    std::vector<std::pair<std::string, ProfileEntryT>> rows( progress.m_profile.begin(), progress.m_profile.end() );
+    std::stable_sort( rows.begin(), rows.end(),
+                      []( const auto &a, const auto &b ) { return a.second.m_loss > b.second.m_loss; } );
+    return rows;
 }
 
 int streak( const std::vector<int> &days, int today )

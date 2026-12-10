@@ -146,6 +146,7 @@ struct FreeT
     std::string                 m_tipReason;       ///< and why (a text key)
     double                      m_msPerSample = 0.0; ///< the strong bot's measured time per sample on this device
     bool                        m_roundEnded = false; ///< the tournament round's end is shown
+    std::optional<doko::Round>  m_original;        ///< the round set aside while a practice position is played
 };
 
 /** The app. */
@@ -198,8 +199,23 @@ private:
     void startFreeGame();
     /** @brief Deals the next free game of the round. */
     void dealFreeGame();
+    /** @brief Sets the free game's step from the round (reservation, playing, result) and finishes a game that is
+     *         over but not yet written down. */
+    void freeResume();
     /** @brief Writes the round to its file (after each move, to continue later). */
     void saveRound() const;
+    /** @brief The file of the round set aside during a practice position.
+     *  @return the path next to the progress file
+     */
+    std::string originalPath() const;
+    /** @brief Plays a reviewed game again from a costly card on, as a practice position that counts nowhere.
+     *  @param[in] move the card to play again
+     */
+    void startPractice( const trainer::ReviewMoveT &move );
+    /** @brief Ends a practice position: the round set aside comes back. */
+    void endPractice();
+    /** @brief Reviews the oldest counted free game that waits for the error profile and adds it. */
+    void reviewQueued();
     /** @brief The file of the running round.
      *  @return the path next to the progress file
      */
@@ -230,11 +246,15 @@ private:
     void freeResult();
     /** @brief The review of a played game (FreePlay.cpp). */
     void reviewScreen();
+    /** @brief One costly card of the review at its moment: the table, the hand, the tricks before, and the way to
+     *         play on from there. */
+    void reviewDetail();
     /** @brief Opens the review of a game.
      *  @param[in] game the finished game
      *  @param[in] back the screen to return to
+     *  @param[in] round the free round of the game, to play on from a card (nullptr for a lesson's game)
      */
-    void openReview( const doko::Game &game, ScreenE back );
+    void openReview( const doko::Game &game, ScreenE back, const doko::Round *round = nullptr );
     /** @brief Starts the repetition of the due items. */
     void startRepeat();
     /** @brief Starts the training of one kind of mistake.
@@ -384,6 +404,10 @@ private:
     ScreenE                   m_statsBack = ScreenE::KLADDE; ///< where the statistics go back to
     std::optional<trainer::GameReviewT> m_review; ///< its review, once computed
     ScreenE             m_reviewBack = ScreenE::HOME; ///< where the review returns to
+    std::optional<doko::Round> m_reviewRound; ///< the free round of the game reviewed (to play on from a card)
+    std::string         m_reviewQueued;    ///< that game as queued for the error profile (taken out once reviewed)
+    int                 m_reviewPick  = -1; ///< the costly card looked at, -1 for the list
+    int                 m_reviewTrick = 0; ///< the trick shown with it (its own or one before)
     std::optional<doko::Game> m_lastPlayed; ///< the last game played in a lesson (to review it)
     std::string         m_toast;           ///< a short message over the screen
     double              m_toastUntil = 0.0; ///< until when

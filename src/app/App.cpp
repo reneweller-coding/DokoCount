@@ -108,7 +108,7 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::STATS;
     else if ( m_options.m_screen == "intro" )
         m_screen = ScreenE::INTRO;
-    else if ( m_options.m_screen == "free" || m_options.m_screen == "freereview" )
+    else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice
         startFreeGame();
     if ( m_options.m_lesson == "probe" )
         startProbe();
@@ -141,7 +141,8 @@ bool App::frame()
 {
     static long frames = 0;
     m_now              = m_options.m_autoplay ? ++frames / 60.0 : GetTime();
-    m_ui.beginFrame( m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE );
+    m_ui.beginFrame( m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
+                     ( m_screen == ScreenE::REVIEW && m_reviewPick >= 0 && m_review ) );
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
         if ( m_screen == ScreenE::HOME )

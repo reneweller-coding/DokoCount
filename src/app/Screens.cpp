@@ -377,6 +377,32 @@ void App::statsScreen()
     m_ui.draw( m_ui.text( "stats.curve_note" ), 40.0f, y + h + 6.0f, 20.0f, colours::Soft );
     y += h + 44.0f;
 
+    // The error profile: the reasons of the costly cards in the reviewed games, the most costly first.
+    const size_t pending = m_progress.m_profilePending.size();
+    m_ui.draw( m_ui.text( "stats.profile", { std::to_string( m_progress.m_profileGames ) } ), 40.0f, y, 24.0f,
+               colours::Light );
+    y += 34.0f;
+    if ( pending > 0 )
+        y += m_ui.drawWrapped( m_ui.text( "stats.profile_wait", { std::to_string( pending ) } ), 40.0f, y, CanvasW - 80.0f,
+                               22.0f, colours::Gold ) +
+             8.0f;
+    const auto ranking = trainer::profileRanking( m_progress );
+    if ( ranking.empty() && pending == 0 )
+        y += m_ui.drawWrapped( m_ui.text( "stats.profile_none" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) + 8.0f;
+    for ( size_t i = 0; i < ranking.size() && i < 3; ++i )
+    {
+        const auto &[ key, e ] = ranking[ i ];
+        const std::string reason = key == "other" ? "review.other" : key;
+        const int         tenths = static_cast<int>( e.m_loss * 10 + 0.5 );
+        y += m_ui.drawWrapped( m_ui.text( "stats.profile_line", { m_ui.text( reason ), std::to_string( e.m_count ),
+                                                                  std::to_string( tenths / 10 ) + "," +
+                                                                      std::to_string( tenths % 10 ) } ),
+                               40.0f, y, CanvasW - 80.0f, 22.0f, colours::Light );
+        y += m_ui.drawWrapped( m_ui.text( reason + ".advice" ), 60.0f, y + 2.0f, CanvasW - 100.0f, 20.0f, colours::Soft ) +
+             10.0f;
+    }
+    y += 12.0f;
+
     // The games, by the rules and the opponents.
     y += m_ui.drawWrapped( m_ui.text( "stats.intro" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) + 12.0f;
     std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),
@@ -419,6 +445,13 @@ void App::statsScreen()
     }
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = m_statsBack;
+    // One waiting game is reviewed a frame, after a frame with the waiting line has been shown.
+    static int waited = 0;
+    if ( m_screen == ScreenE::STATS && pending > 0 && ++waited >= 2 )
+    {
+        waited = 0;
+        reviewQueued();
+    }
 }
 
 void App::logScreen()
