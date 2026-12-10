@@ -221,7 +221,7 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng )
 }
 
 std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &weight, double miss, bool softRules,
-                                 const BotStyleT &model )
+                                 const BotStyleT &model, double callMiss )
 {
     weight = 1.0;
     std::array<std::vector<Card>, PlayerCount> hands;
@@ -244,6 +244,11 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &
                     static_cast<int>( game.hand( events[ event ].m_player ).size() ) == events[ event ].m_cardsInHand )
             {
                 const CallEventT &e = events[ event++ ];
+                // Reading the announcements: one made before the first card speaks for a strong hand (lenient by
+                // one trump, as players differ).
+                if ( callMiss < 1.0 && e.m_player != seat && e.m_cardsInHand == state.rules().handSize() &&
+                     !strongHand( game.hand( e.m_player ), game.type(), game.rules(), 1 ) )
+                    weight *= callMiss;
                 game.call( e.m_player, e.m_level );
             }
             // Reading the play: would a sensible player have played this card in this world?

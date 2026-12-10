@@ -64,10 +64,12 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng );
  *  @param[in] miss the factor for a card the model would not have played (1: no reading)
  *  @param[in] softRules also apply the older fixed conclusions (aces not led, aces not played in the first run)
  *  @param[in] model the simple bot that stands for a sensible player
+ *  @param[in] callMiss the factor for an announcement before the first card from a hand that is not strong in
+ *             this world (1: announcements are not read)
  *  @return the game in that world at the same moment, or nothing when no fitting deal was found
  */
 std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &weight, double miss, bool softRules,
-                                 const BotStyleT &model = BotStyleT() );
+                                 const BotStyleT &model = BotStyleT(), double callMiss = 1.0 );
 
 /** @brief What a solo would bring: the other hands dealt at random many times, the solo played by bots.
  *  @param[in] rules the settings

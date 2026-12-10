@@ -91,6 +91,15 @@ Card botCard( const Game &game, const BotStyleT &style, Rng &rng );
  */
 void botCalls( Game &game, const BotStyleT &style, Rng &rng );
 
+/** @brief The strength of a hand for an announcement: long trumps and high trumps, against an average hand.
+ *  @param[in] hand the cards
+ *  @param[in] type the kind of game
+ *  @param[in] rules the settings (the deck)
+ *  @param[in] ease this many trumps fewer are enough
+ *  @return true for a hand worth Re or Kontra
+ */
+bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &rules, int ease );
+
 /** @brief Deals and plays a whole game with four bots.
  *  @param[in] rules the settings
  *  @param[in] seed the deal and the choices come from it; the same seed gives the same game

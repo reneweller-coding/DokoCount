@@ -156,7 +156,8 @@ WorldT judgeWorld( const Game &game, const std::vector<Card> &cards, std::uint64
     WorldT              out;
     const int           seat = game.toPlay();
     Rng                 rng( seed );
-    std::optional<Game> world = sampleWorld( game, seat, rng, out.m_weight, options.m_miss, options.m_softRules, options.m_model );
+    std::optional<Game> world = sampleWorld( game, seat, rng, out.m_weight, options.m_miss, options.m_softRules, options.m_model,
+                                             options.m_callMiss );
     if ( !world )
         return out;
     out.m_ok                   = true;

@@ -46,6 +46,7 @@ struct StrongOptionsT
     int    m_threads     = 0;    ///< threads for the worlds, 0: as many as the device has (at most 8)
     BotStyleT m_model;           ///< the simple bot that plays the worlds out and stands for the others when reading
     double m_trumpLead   = 0.0;  ///< a bonus in utility for leading a trump (a character who likes to draw trumps)
+    double m_callMiss    = 1.0;  ///< reading the announcements: weight of a world where a caller's hand is weak
 };
 
 /** One allowed card and what it is worth to the player. */

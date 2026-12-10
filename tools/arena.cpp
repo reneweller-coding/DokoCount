@@ -87,6 +87,8 @@ PlayerT parse( const std::string &text )
             p.m_callBias = value;
         else if ( key == 'o' )
             p.m_soloMargin = value;
+        else if ( key == 'k' )
+            p.m_options.m_callMiss = value;
     }
     return p;
 }

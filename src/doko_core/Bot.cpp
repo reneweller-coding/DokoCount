@@ -277,6 +277,8 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
     return lowest( trumps, type );
 }
 
+} // namespace
+
 /** @brief The strength of a hand for an announcement: long trumps and high trumps, against what a hand holds on average.
  *  @param[in] hand the cards
  *  @param[in] type the kind of game
@@ -301,8 +303,6 @@ bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &ru
                            static_cast<double>( makeDeck( rules.m_nines ).size() );
     return ( trumps + ease >= average + 1.5 && high >= 2 ) || trumps + ease >= average + 2.5;
 }
-
-} // namespace
 
 double runChance( const Game &game, int seat, SuitE suit )
 {
