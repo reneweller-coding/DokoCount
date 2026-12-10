@@ -93,7 +93,9 @@ int main( int argc, char **argv )
     const app::OptionsT options = parseOptions( argc, argv );
     if ( options.m_autoplay )
         SetTraceLogLevel( LOG_WARNING );
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT );
+    // Automatic runs (tests, screenshots) open their window hidden and without taking the focus.
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT |
+                    ( options.m_autoplay ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     InitWindow( options.m_width, options.m_height, "DokoCount " DOKO_VERSION );
 #if !defined( __ANDROID__ )
     // A window taller than the screen hides the bottom (the keypad): shrink it to fit, upright as before.

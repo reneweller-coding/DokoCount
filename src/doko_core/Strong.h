@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "doko_core/Bot.h"
 #include "doko_core/Game.h"
 
 #include <vector>
@@ -26,6 +27,16 @@ namespace doko
  */
 int solveEndgame( const Game &game, PartyE party );
 
+/** How the strong bot thinks; the defaults are what the levels use (tools/arena compares settings). */
+struct StrongOptionsT
+{
+    double m_miss        = 1.0;  ///< reading the play: weight of a world per card the model would not play (1: off)
+    bool   m_softRules   = true; ///< the older fixed conclusions from the play (aces led or not)
+    int    m_exactTricks = 3;    ///< the last tricks of each sampled world are solved exactly
+    int    m_threads     = 0;    ///< threads for the worlds, 0: as many as the device has (at most 8)
+    BotStyleT m_model;           ///< the simple bot that plays the worlds out and stands for the others when reading
+};
+
 /** One allowed card and what it is worth to the player. */
 struct CardValueT
 {
@@ -38,18 +49,21 @@ struct CardValueT
 /** @brief Judges every allowed card of the player to play, from what he can know.
  *  @param[in] game the game; the player is toPlay()
  *  @param[in] samples the worlds sampled
- *  @param[in] seed the random numbers
+ *  @param[in] seed the random numbers; the same seed gives the same values, whatever the threads
+ *  @param[in] options how to think
  *  @return one entry per different allowed card, best first
  */
-std::vector<CardValueT> evaluateCards( const Game &game, int samples, std::uint64_t seed );
+std::vector<CardValueT> evaluateCards( const Game &game, int samples, std::uint64_t seed,
+                                       const StrongOptionsT &options = StrongOptionsT() );
 
 /** @brief The card the strong bot plays.
  *  @param[in] game the game; the bot is toPlay()
  *  @param[in] samples the worlds sampled per decision (about 30 is quick and strong)
  *  @param[in] seed the random numbers
+ *  @param[in] options how to think
  *  @return the card
  */
-Card strongCard( const Game &game, int samples, std::uint64_t seed );
+Card strongCard( const Game &game, int samples, std::uint64_t seed, const StrongOptionsT &options = StrongOptionsT() );
 
 /** @brief Lets the strong bot to play announce Re/Kontra or keine 90 when a rollout says it pays.
  *  @param[in,out] game the game

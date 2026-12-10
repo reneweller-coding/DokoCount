@@ -57,7 +57,19 @@ struct BotStyleT
 {
     double m_callChance  = 1.0;  ///< how often a bot with a strong hand announces (0: never)
     bool   m_conventions = true; ///< plays the DDV's usual conventions (Dame or Dulle vorspielen, Schmier-Regeln)
+    bool   m_countRuns   = true; ///< leads a plain ace only when runChance() gives it at least half a chance
 };
+
+/** @brief The chance that a plain suit led now goes round once without being trumped: every other player still
+ *         holds a card of it. Counts the cards of the suit still out, the others' hand sizes and the voids they
+ *         have shown (a shown void of a player not known as partner: no chance). Without nines Kreuz and Pik have
+ *         six cards and Herz four, so this is often low.
+ *  @param[in] game the game; the trick is empty
+ *  @param[in] seat the player who would lead
+ *  @param[in] suit the suit (not trump in this game)
+ *  @return 0 to 1
+ */
+double runChance( const Game &game, int seat, SuitE suit );
 
 /** @brief The card a bot plays now.
  *  @param[in] game the game; the bot is the player to play

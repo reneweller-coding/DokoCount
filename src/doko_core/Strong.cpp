@@ -8,7 +8,9 @@
 #include "doko_core/Rollout.h"
 
 #include <algorithm>
+#include <atomic>
 #include <limits>
+#include <thread>
 
 namespace doko
 {
@@ -16,7 +18,6 @@ namespace doko
 namespace
 {
 
-constexpr int ExactTricks = 3;  ///< from this many tricks left the rest is solved exactly
 constexpr double ScoreWeight = 40.0; ///< game points against Augen in the utility
 
 /** @brief The cards a player may play, each kind once.
@@ -70,13 +71,14 @@ int search( const Game &game, PartyE party, int alpha, int beta )
 /** @brief Plays a game to the end: the simple bots, and the last tricks solved exactly by both sides.
  *  @param[in,out] game the game
  *  @param[in,out] rng random numbers for the bots
+ *  @param[in] exactTricks from this many tricks left the rest is solved exactly
+ *  @param[in] style the simple bots' settings
  */
-void playOut( Game &game, Rng &rng )
+void playOut( Game &game, Rng &rng, int exactTricks, const BotStyleT &style )
 {
-    const BotStyleT style;
     while ( !game.isOver() )
     {
-        if ( game.rules().trickCount() - game.trickIndex() <= ExactTricks && game.contract() != ContractE::WEDDING )
+        if ( game.rules().trickCount() - game.trickIndex() <= exactTricks && game.contract() != ContractE::WEDDING )
         {
             // Each side plays the card that is best for it with open hands.
             const PartyE mover = game.partyOf( game.toPlay() );
@@ -109,52 +111,133 @@ int solveEndgame( const Game &game, PartyE party )
     return search( game, party, -1, DeckPoints + 1 );
 }
 
-std::vector<CardValueT> evaluateCards( const Game &game, int samples, std::uint64_t seed )
+namespace
 {
-    const int               seat  = game.toPlay();
+
+/** What one sampled world gave for each card. */
+struct WorldT
+{
+    bool                m_ok     = false; ///< a fitting world was found
+    double              m_weight = 1.0;   ///< how well it explains the others' play
+    std::vector<double> m_value;          ///< per card: the utility
+    std::vector<double> m_points;         ///< per card: the own party's Augen
+    std::vector<double> m_score;          ///< per card: the player's game points
+};
+
+/** @brief Samples one world and plays every card in it.
+ *  @param[in] game the position
+ *  @param[in] cards the cards to judge
+ *  @param[in] seed this world's random numbers
+ *  @param[in] options how to think
+ *  @return the outcome
+ */
+WorldT judgeWorld( const Game &game, const std::vector<Card> &cards, std::uint64_t seed, const StrongOptionsT &options )
+{
+    WorldT              out;
+    const int           seat = game.toPlay();
+    Rng                 rng( seed );
+    std::optional<Game> world = sampleWorld( game, seat, rng, out.m_weight, options.m_miss, options.m_softRules, options.m_model );
+    if ( !world )
+        return out;
+    out.m_ok                   = true;
+    const std::uint64_t branch = rng.next();
+    for ( const Card &c : cards )
+    {
+        Game g = *world;
+        g.play( c );
+        Rng play( branch ); // the same bot choices for every card
+        playOut( g, play, options.m_exactTricks, options.m_model );
+        const double score = g.score().m_playerScores[ seat ];
+        const double augen = g.pointsOf( g.partyOf( seat ) );
+        out.m_value.push_back( score * ScoreWeight + augen );
+        out.m_points.push_back( augen );
+        out.m_score.push_back( score );
+    }
+    return out;
+}
+
+/** @brief Runs a job for the numbers 0 to count - 1 on several threads.
+ *  @param[in] count how many
+ *  @param[in] threads at most this many threads, 0 for the device's cores (at most 8)
+ *  @param[in] job called once per number
+ */
+template <typename JobT> void parallelFor( int count, int threads, const JobT &job )
+{
+    int n = threads > 0 ? threads : static_cast<int>( std::min( 8u, std::max( 1u, std::thread::hardware_concurrency() ) ) );
+    n     = std::min( n, count );
+    if ( n <= 1 )
+    {
+        for ( int i = 0; i < count; ++i )
+            job( i );
+        return;
+    }
+    std::atomic<int>         next{ 0 };
+    std::vector<std::thread> pool;
+    for ( int t = 0; t < n; ++t )
+        pool.emplace_back(
+            [&]()
+            {
+                for ( int i = next++; i < count; i = next++ )
+                    job( i );
+            } );
+    for ( std::thread &t : pool )
+        t.join();
+}
+
+} // namespace
+
+std::vector<CardValueT> evaluateCards( const Game &game, int samples, std::uint64_t seed, const StrongOptionsT &options )
+{
     const std::vector<Card> cards = distinctLegal( game );
     std::vector<CardValueT> values;
     for ( const Card &c : cards )
         values.push_back( { c } );
-    if ( cards.size() <= 1 )
+    if ( cards.size() <= 1 || samples <= 0 )
         return values;
-    Rng rng( seed );
-    int worlds = 0;
-    for ( int s = 0; s < samples * 3 && worlds < samples; ++s )
+    // Worlds in batches; each world has its own seed, so the result does not depend on the threads.
+    std::vector<WorldT> worlds;
+    int                 found = 0;
+    for ( int start = 0; found < samples && start < samples * 3; )
     {
-        std::optional<Game> world = sampleWorld( game, seat, rng );
-        if ( !world )
+        const int batch = samples - found;
+        worlds.resize( start + batch );
+        parallelFor( batch, options.m_threads,
+                     [&]( int i )
+                     {
+                         const std::uint64_t own = seed * 0x9E3779B97F4A7C15ull + static_cast<std::uint64_t>( start + i ) + 1;
+                         worlds[ start + i ]     = judgeWorld( game, cards, own, options );
+                     } );
+        for ( int i = start; i < start + batch; ++i )
+            found += worlds[ i ].m_ok ? 1 : 0;
+        start += batch;
+    }
+    double total = 0.0;
+    for ( const WorldT &w : worlds )
+    {
+        if ( !w.m_ok )
             continue;
-        ++worlds;
-        const std::uint64_t branch = rng.next();
-        for ( CardValueT &v : values )
+        total += w.m_weight;
+        for ( size_t k = 0; k < values.size(); ++k )
         {
-            Game g = *world;
-            g.play( v.m_card );
-            Rng play( branch ); // the same bot choices for every card
-            playOut( g, play );
-            const PartyE party = g.partyOf( seat );
-            const double score = g.score().m_playerScores[ seat ];
-            const double augen = g.pointsOf( party );
-            v.m_value += score * ScoreWeight + augen;
-            v.m_points += augen;
-            v.m_score += score;
+            values[ k ].m_value += w.m_weight * w.m_value[ k ];
+            values[ k ].m_points += w.m_weight * w.m_points[ k ];
+            values[ k ].m_score += w.m_weight * w.m_score[ k ];
         }
     }
-    if ( worlds > 0 )
+    if ( total > 0.0 )
         for ( CardValueT &v : values )
         {
-            v.m_value /= worlds;
-            v.m_points /= worlds;
-            v.m_score /= worlds;
+            v.m_value /= total;
+            v.m_points /= total;
+            v.m_score /= total;
         }
     std::stable_sort( values.begin(), values.end(), []( const CardValueT &a, const CardValueT &b ) { return a.m_value > b.m_value; } );
     return values;
 }
 
-Card strongCard( const Game &game, int samples, std::uint64_t seed )
+Card strongCard( const Game &game, int samples, std::uint64_t seed, const StrongOptionsT &options )
 {
-    const std::vector<CardValueT> values = evaluateCards( game, samples, seed );
+    const std::vector<CardValueT> values = evaluateCards( game, samples, seed, options );
     return values.empty() ? game.legal().front() : values.front().m_card;
 }
 

@@ -10,6 +10,7 @@
  */
 #pragma once
 
+#include "doko_core/Bot.h"
 #include "doko_core/Game.h"
 
 #include <optional>
@@ -49,6 +50,24 @@ RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed );
  *  @return the game in that world at the same moment, or nothing when no fitting deal was found
  */
 std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng );
+
+/** @brief Like sampleWorld(), and how well the world explains what the others did (reading the play).
+ *
+ *  Each card another player has played is compared with the card the simple bot would have played in his place
+ *  in this world; a card it would not have played multiplies the weight by miss. So worlds in which the others'
+ *  play makes sense count more: who did not smear on his partner's trick probably has no full card, who led
+ *  trumps probably has many. The simple bot stands for "a sensible player" here.
+ *  @param[in] state the game so far
+ *  @param[in] seat the player whose view counts
+ *  @param[in,out] rng random numbers
+ *  @param[out] weight the world's weight, 1 when everything fits the model
+ *  @param[in] miss the factor for a card the model would not have played (1: no reading)
+ *  @param[in] softRules also apply the older fixed conclusions (aces not led, aces not played in the first run)
+ *  @param[in] model the simple bot that stands for a sensible player
+ *  @return the game in that world at the same moment, or nothing when no fitting deal was found
+ */
+std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &weight, double miss, bool softRules,
+                                 const BotStyleT &model = BotStyleT() );
 
 /** @brief What a solo would bring: the other hands dealt at random many times, the solo played by bots.
  *  @param[in] rules the settings

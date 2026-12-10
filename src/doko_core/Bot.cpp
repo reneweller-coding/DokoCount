@@ -48,6 +48,21 @@ int timesLed( const Game &game, SuitE suit )
     return n;
 }
 
+/** @brief Binomial coefficient.
+ *  @param[in] n the whole
+ *  @param[in] k the part
+ *  @return n over k, 0 outside 0..n
+ */
+double choose( int n, int k )
+{
+    if ( k < 0 || k > n )
+        return 0.0;
+    double r = 1.0;
+    for ( int i = 1; i <= k; ++i )
+        r = r * ( n - k + i ) / i;
+    return r;
+}
+
 /** @brief The cheapest card to throw away: few points, a plain card before a trump, a low one before a high one.
  *  @param[in] cards the choice
  *  @param[in] type the kind of game
@@ -159,21 +174,43 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
     Card            signal;
     if ( style.m_conventions && conventionLead( game, legal, signal ) )
         return signal;
-    // An ace of a black suit that has not run yet.
-    for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES } )
+    const int seat = game.toPlay();
+    // An ace that probably goes through (counted), or the old rule: a black ace of the first run.
+    if ( style.m_countRuns )
     {
-        const Card ace = { suit, RankE::ACE };
-        if ( !isTrump( ace, type ) && timesLed( game, suit ) == 0 &&
-             std::find( legal.begin(), legal.end(), ace ) != legal.end() )
-            return ace;
+        double bestChance = 0.5;
+        Card   bestAce;
+        bool   any = false;
+        for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES, SuitE::HEARTS } )
+        {
+            const Card ace = { suit, RankE::ACE };
+            if ( isTrump( ace, type ) || std::find( legal.begin(), legal.end(), ace ) == legal.end() )
+                continue;
+            const double chance = runChance( game, seat, suit );
+            if ( chance >= bestChance )
+            {
+                bestChance = chance;
+                bestAce    = ace;
+                any        = true;
+            }
+        }
+        if ( any )
+            return bestAce;
     }
+    else
+        for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES } )
+        {
+            const Card ace = { suit, RankE::ACE };
+            if ( !isTrump( ace, type ) && timesLed( game, suit ) == 0 &&
+                 std::find( legal.begin(), legal.end(), ace ) != legal.end() )
+                return ace;
+        }
     std::vector<Card> trumps;
     std::vector<Card> plain;
     for ( const Card &c : legal )
         ( isTrump( c, type ) ? trumps : plain ).push_back( c );
 
     // Re with a long trump hand draws the trumps, with neither the Fuchs nor the Dulle.
-    const int seat = game.toPlay();
     if ( view.partyOf( seat ) == PartyE::RE && trumps.size() * 2 >= legal.size() && !trumps.empty() )
     {
         std::vector<Card> pull;
@@ -183,9 +220,9 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
         if ( !pull.empty() )
             return cheapestWinner( pull, type, JackLevel );
     }
-    // The heart ace in the first run.
+    // The heart ace in the first run (the old rule; counted above).
     const Card heartAce = { SuitE::HEARTS, RankE::ACE };
-    if ( !isTrump( heartAce, type ) && timesLed( game, SuitE::HEARTS ) == 0 &&
+    if ( !style.m_countRuns && !isTrump( heartAce, type ) && timesLed( game, SuitE::HEARTS ) == 0 &&
          std::find( legal.begin(), legal.end(), heartAce ) != legal.end() )
         return heartAce;
     // Else a low card of the shortest plain suit, or the lowest trump.
@@ -231,6 +268,48 @@ bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &ru
 }
 
 } // namespace
+
+double runChance( const Game &game, int seat, SuitE suit )
+{
+    const GameTypeE type  = game.type();
+    const Card      probe = { suit, RankE::KING };
+    if ( isTrump( probe, type ) && isTrump( Card{ suit, RankE::ACE }, type ) )
+        return 0.0;
+    const int group = followGroup( Card{ suit, RankE::ACE }, type );
+    // The cards of the suit not in the own hand and not played yet; and who has shown a void.
+    int out = groupSize( group, type, game.rules() );
+    for ( const Card &c : game.hand( seat ) )
+        out -= followGroup( c, type ) == group ? 1 : 0;
+    const PartyView               view( game, seat );
+    std::array<bool, PlayerCount> empty = {};
+    forEachPlayed( game,
+                   [&]( int player, Card card, Card led )
+                   {
+                       if ( followGroup( card, type ) == group )
+                           --out;
+                       if ( followGroup( led, type ) == group && followGroup( card, type ) != group )
+                           empty[ player ] = true;
+                   } );
+    std::array<int, 3> sizes = {};
+    int                k     = 0;
+    for ( int p = 0; p < PlayerCount; ++p )
+    {
+        if ( p == seat )
+            continue;
+        if ( empty[ p ] && !view.isPartner( p ) )
+            return 0.0;
+        sizes[ k++ ] = static_cast<int>( game.hand( p ).size() );
+    }
+    const int pool = sizes[ 0 ] + sizes[ 1 ] + sizes[ 2 ];
+    if ( out < 3 || pool <= 0 )
+        return 0.0;
+    // Multivariate hypergeometric: every one of the three holds at least one of the out cards.
+    double good = 0.0;
+    for ( int a = 1; a <= out; ++a )
+        for ( int b = 1; a + b < out; ++b )
+            good += choose( sizes[ 0 ], a ) * choose( sizes[ 1 ], b ) * choose( sizes[ 2 ], out - a - b );
+    return good / choose( pool, out );
+}
 
 PartyView::PartyView( const Game &game, int seat )
     : m_own( game.partyOf( seat ) )

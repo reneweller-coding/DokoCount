@@ -88,9 +88,10 @@ std::vector<UnlikelyT> conclusions( const Game &state )
  *  @param[in] seat the player who looks
  *  @param[in,out] rng random numbers
  *  @param[out] hands the full hands as dealt at the start (played cards plus the new ones)
+ *  @param[in] softRules apply the soft conclusions() by rejection
  *  @return false when no deal fitting the voids was found
  */
-bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, PlayerCount> &hands )
+bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, PlayerCount> &hands, bool softRules )
 {
     // The cards nobody but their holder knows.
     std::vector<Card> unseen = makeDeck( state.rules().m_nines );
@@ -107,7 +108,7 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
         for ( const Card &c : cards )
             take( c );
     const auto      shown    = voids( state );
-    const auto      unlikely = conclusions( state );
+    const auto      unlikely = softRules ? conclusions( state ) : std::vector<UnlikelyT>();
     const PartyView view( state, seat );
     std::array<std::optional<PartyE>, PlayerCount> known;
     for ( int p = 0; p < PlayerCount; ++p )
@@ -215,9 +216,19 @@ Game finish( Game game, int seat, CallE level, Rng &rng )
 
 std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng )
 {
+    double weight = 1.0;
+    return sampleWorld( state, seat, rng, weight, 1.0, true );
+}
+
+std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &weight, double miss, bool softRules,
+                                 const BotStyleT &model )
+{
+    weight = 1.0;
     std::array<std::vector<Card>, PlayerCount> hands;
-    if ( !deal( state, seat, rng, hands ) )
+    if ( !deal( state, seat, rng, hands, softRules ) )
         return std::nullopt;
+    const bool      reading = miss < 1.0;
+    Rng             guess( rng.next() );
     const int leader = state.tricks().empty() ? state.current().m_leader : state.tricks()[ 0 ].m_leader;
     Game      game   = state.contract() == ContractE::SOLO
                            ? Game::solo( state.rules(), hands, leader, state.declarer(), state.type() )
@@ -235,6 +246,10 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng )
                 const CallEventT &e = events[ event++ ];
                 game.call( e.m_player, e.m_level );
             }
+            // Reading the play: would a sensible player have played this card in this world?
+            if ( reading && game.toPlay() != seat && game.legal().size() > 1 &&
+                 !( botCard( game, model, guess ) == t.m_cards[ i ] ) )
+                weight *= miss;
             ok = game.play( t.m_cards[ i ] );
         }
     };
