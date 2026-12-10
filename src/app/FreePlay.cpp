@@ -370,14 +370,7 @@ void App::freeTable()
     doko::Round &r = f.m_round;
     doko::Game  &g = *r.m_game;
     const doko::PartyView view( g, 0 );
-    for ( int seat = 0; seat < doko::PlayerCount; ++seat )
-    {
-        const auto [ at, align ] = labelPlace( seat );
-        std::string label        = seatName( seat );
-        if ( view.partyOf( seat ).has_value() )
-            label += " · " + m_ui.text( "party." + std::to_string( static_cast<int>( *view.partyOf( seat ) ) ) );
-        m_ui.draw( label, at.x, at.y, 26.0f, seat == g.toPlay() && !g.isOver() ? colours::Gold : colours::Light, align );
-    }
+    freeMotion();
     // What kind of game, and the announcements so far.
     std::string calls;
     if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
@@ -392,28 +385,29 @@ void App::freeTable()
                      ( g.calls( p ) > doko::CallE::PARTY ? ", " + doko::callName( g.calls( p ), p ) : "" );
     if ( g.swinesLive() )
         calls += ( calls.empty() ? "" : " · " ) + m_ui.text( "free.swines" );
+    // Below the trick: above it sits the opposite player's medallion.
     if ( !calls.empty() )
-        m_ui.draw( calls, CanvasW * 0.5f, 104.0f, 24.0f, colours::Gold, AlignE::CENTRE );
+        m_ui.draw( calls, CanvasW * 0.5f, 658.0f, 24.0f, colours::Gold, AlignE::CENTRE );
 
     const bool showingLast = f.m_last && m_now < f.m_lastUntil;
-    if ( showingLast )
-        drawTrick( { f.m_last->m_cards.begin(), f.m_last->m_cards.end() }, f.m_last->m_leader, 4, f.m_last->m_winner, false );
-    else
-        drawTrick( { g.current().m_cards.begin(), g.current().m_cards.end() }, g.current().m_leader, g.current().m_played,
-                   -1, false );
     if ( g.isOver() && !showingLast && !f.m_asking )
     {
         freeFinish();
         return;
     }
 
+    // A trick gliding to the player lies under the hand, a card coming from it over the hand; the medallions on top.
+    freeTrick( showingLast, 0 );
     const bool mine  = g.toPlay() == 0 && !showingLast && !g.isOver() && !f.m_asking;
     const std::vector<doko::Card> legal = mine ? g.legal() : std::vector<doko::Card>();
     std::vector<bool>             raised;
     if ( f.m_tip && mine )
         for ( const doko::Card &c : g.hand( 0 ) )
             raised.push_back( c == *f.m_tip );
-    const int hit = drawHand( g.hand( 0 ), 720.0f, 100.0f, legal, raised, &g );
+    const int hit = drawHand( g.hand( 0 ), 720.0f, 100.0f, legal, raised, &g, &f.m_motion.m_handBoxes );
+    f.m_motion.m_handCards = g.hand( 0 );
+    freeTrick( showingLast, 1 );
+    freeSeats();
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     if ( f.m_tip && mine )
