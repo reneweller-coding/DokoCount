@@ -275,6 +275,11 @@ private:
     void award( const std::string &key );
 
     // The table (Table.cpp).
+    /** @brief K9: under the hand, what has run of the suit asked about and who has shown to be out of what.
+     *  @param[in] step the hand step; its m_args say what to show
+     */
+    void drawRunFacts( const trainer::StepT &step );
+
     /** @brief Draws the table with the current step and returns a tapped card or trick.
      *  @return the index of a tapped card in the step, PlayerCount for the whole trick, -1 for none
      */

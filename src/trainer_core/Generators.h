@@ -129,7 +129,14 @@ void makeCardTrackTask( TaskT &task, const RungT &rung, doko::Rng &rng );
  */
 void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng );
 
-/** @brief B1 to B6: judging a hand.
+/** @brief K9: how likely a plain-suit card goes through.
+ *  @param[in,out] task the task
+ *  @param[in] rung the difficulty
+ *  @param[in,out] rng random numbers
+ */
+void makeSuitRunTask( TaskT &task, const RungT &rung, doko::Rng &rng );
+
+/** @brief B1 to B8: judging a hand.
  *  @param[in,out] task the task
  *  @param[in] rung the difficulty
  *  @param[in,out] rng random numbers

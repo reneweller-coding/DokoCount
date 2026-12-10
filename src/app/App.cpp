@@ -468,6 +468,8 @@ void App::answer( int value )
             args.push_back( argText( a ) );
         s.m_explain += ( s.m_explain.empty() ? "" : " " ) + m_ui.text( q.m_explain, args );
     }
+    if ( s.m_task.m_type == trainer::TaskTypeE::SUIT_RUN && q.m_kind == trainer::AnswerE::CHOICE )
+        s.m_explain += " " + m_ui.text( "ui.run_note" );
     if ( s.m_task.m_lesson.size() == 2 && s.m_task.m_lesson[ 0 ] == 'B' && s.m_task.m_lesson != "B1" )
         s.m_explain += " " + m_ui.text( "ui.bots_note" );
     if ( s.m_task.m_lesson == "B3" )

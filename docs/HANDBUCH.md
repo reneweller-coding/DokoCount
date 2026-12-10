@@ -49,9 +49,20 @@ Jede Sitzung wird wie ein Spiel gewertet: bis zu 240 Augen, ab 121 gewonnen, ab 
 Kiebitz, Schwellen und Absagen, selbst am Tisch, verdeckte Parteien, beide Seiten mit Probe auf 240, und der
 Turnierabend mit 24 Spielen am Stück (darunter Soli).
 
-**Karten** (K1 bis K8): Trumpfreihenfolge und wer den Stich macht (Pflicht vor „Wir und die“), die großen Sechs,
+**Karten** (K1 bis K9): Trumpfreihenfolge und wer den Stich macht (Pflicht vor „Wir und die“), die großen Sechs,
 Fehl je Farbe, wer frei ist, Füchse, Karlchen und Damen, Trumpfzahl, Stehkarten, und alles zusammen beim eigenen
 Spiel.
+
+**Läuft die Farbe?** (K9, nach den Stehkarten): Du siehst dein Blatt, was von einer Fehlfarbe schon gefallen ist und
+wer schon gezeigt hat, dass ihm eine Farbe fehlt. Gefragt wird, wie wahrscheinlich dein Ass (oder die höchste Karte
+der Farbe, die noch draußen ist) durchgeht, wenn du es jetzt ausspielst: unter 30 %, 30 bis 60 %, 60 bis 85 % oder
+über 85 %. Die Stufen: erster Lauf mit der Frage, wie viele Karten der Farbe die anderen haben; erster Lauf allein;
+später im Spiel, alle haben bisher bedient; mit gezeigten Fehlfarben. Die App verteilt die Karten, die du nicht
+siehst, 4000-mal zufällig (passend zu allem Bekannten) und zählt. Vereinfacht gilt: Wer die Farbe nicht hat, sticht
+(nach den Regeln dürfte er auch abwerfen), und wer eine höhere Karte hat, legt sie. Liegt die Zahl höchstens
+3 Punkte neben einer Grenze, zählen beide Bereiche. Ein Anhalt ohne Neunen: Kreuz und Pik haben 6 Karten, Herz nur 4.
+Mit einem Kreuz-Ass allein geht es im ersten Lauf in gut zwei von drei Fällen durch, mit Ass und einer weiteren
+Kreuz-Karte in etwa der Hälfte, mit drei Kreuz-Karten (oder dem Herz-Ass allein) nur in einem von vier.
 
 **Partner** (P1 bis P5): sichere Zeichen, wer wem schmiert, wer früh Trumpf spielt, Wetten nach jedem Stich
 (quadratisch gewertet: ehrliche Unsicherheit lohnt sich), und der Partner am eigenen Tisch.
@@ -59,8 +70,13 @@ Spiel.
 **Partner, Zeichen** (P6 bis P8): was ein Anspiel und eine Zugabe nach den im Turnierbetrieb üblichen
 Konventionen zeigen (Damen und Dullen vorspielen, Schmier-Regeln). Die Bots spielen diese Konventionen.
 
-**Blatt** (B1 bis B7): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, nach dem
-ersten Stich neu einschätzen, und ob sich ein Solo lohnt. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
+**Blatt** (B1 bis B8): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, nach dem
+ersten Stich neu einschätzen, ob sich ein Solo lohnt, und der Ansage-Trainer (B8, nach „Absagen“): vor der ersten
+Karte „Nichts“, „Re“ (mit Kreuz-Dame, sonst „Kontra“) oder dazu „keine 90“. Gefragt werden nur Blätter, bei denen die
+beste Antwort im Durchspielen (400 Verteilungen) deutlich vorn liegt: auf den ersten Stufen 0,6 Spielpunkte vor der
+nächstbesten, auf der letzten 0,3. Die Auflösung nennt die drei Durchschnitte und das Muster des Blatts (Trümpfe,
+Dullen, Kreuz-Damen, Fehl-Asse, ganz freie Fehlfarben); auf der ersten Stufe steht das Muster schon vorher da.
+Soli und Hochzeiten kommen hier nicht vor. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
 verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
 
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,

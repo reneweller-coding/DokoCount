@@ -45,7 +45,8 @@ double &SimLearner::judgeSkill( const TaskT &task, const QuestionT &q )
 {
     switch ( task.m_type )
     {
-    case TaskTypeE::CARD_TRACK: return m_profile.m_cards;
+    case TaskTypeE::CARD_TRACK:
+    case TaskTypeE::SUIT_RUN: return m_profile.m_cards;
     case TaskTypeE::PARTY_SIGNS:
     case TaskTypeE::PARTY_BETS: return m_profile.m_party;
     case TaskTypeE::HAND_JUDGE: return m_profile.m_hand;
@@ -72,6 +73,7 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
         // The kinds beyond counting: a skill per course, one chance per question.
         const bool judge = task.m_type == TaskTypeE::PARTY_SIGNS || task.m_type == TaskTypeE::PARTY_BETS ||
                            task.m_type == TaskTypeE::HAND_JUDGE || task.m_type == TaskTypeE::CARD_TRACK ||
+                           task.m_type == TaskTypeE::SUIT_RUN ||
                            task.m_type == TaskTypeE::DECISION || q.m_kind == AnswerE::GRID ||
                            ( task.m_play && q.m_compute != "opp_points" );
         // Tiredness: after about 60 questions a day the chances drop a little (at most 5 %).

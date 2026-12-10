@@ -2,7 +2,7 @@
  *  @brief The lessons of the four courses and the memory techniques, their difficulty ladders and stage tests,
  *         and the making of tasks.
  *
- *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K8), 4b (Partner P1 to P5, Blatt B1 to B6) and 4c (techniques T1
+ *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K9), 4b (Partner P1 to P8, Blatt B1 to B8) and 4c (techniques T1
  *  to T8). Each lesson has a ladder of rungs; one rung differs from the next in one knob only. Its test is played
  *  at one rung.
  *
@@ -27,7 +27,7 @@ struct RungT
     int  m_tempo      = 0;     ///< 0 by tap, 1 slow, 2 medium, 3 fast (tricks run by themselves)
     bool m_estimate   = false; ///< estimate in ranges; for some lessons: the wider variant
     int  m_variant    = 0;     ///< which kinds of question the lesson's maker uses
-    int  m_tolerance  = 0;     ///< how far off a number may be
+    int  m_tolerance  = 0;     ///< how far off a number may be (B8: the margin asked for, tenths of a game point)
 };
 
 /** The stage test that finishes a lesson. */

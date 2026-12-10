@@ -40,7 +40,8 @@ enum class TaskTypeE : std::uint8_t
     CARD_TRACK,     ///< tricks watched, then: which cards are still out, how many, who is void (K2 to K7)
     PARTY_SIGNS,    ///< what the play tells about the parties (P1 to P3)
     PARTY_BETS,     ///< a game watched, bets on each player's party after every trick (P4)
-    HAND_JUDGE      ///< a hand to judge: read it, its tricks, its chances, announce or not (B1 to B6)
+    HAND_JUDGE,     ///< a hand to judge: read it, its tricks, its chances, announce or not (B1 to B8)
+    SUIT_RUN        ///< a plain-suit card led: how likely it goes through (K9)
 };
 
 /** What a step shows. */
