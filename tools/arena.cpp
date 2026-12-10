@@ -4,7 +4,7 @@
  *      arena <deals> <A> <B> [threads, default 16] [field]
  *
  *  A and B are players such as L1 (the simple bot) or L3 (the strong bot with 30 samples), optionally with
- *  settings of the strong bot after slashes: L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the older
+ *  settings of the strong bot after slashes (b: bias of the announcements, o: solo margin in the studied seat): L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the older
  *  fixed conclusions), L3/e4 (the last 4 tricks solved exactly), L3/n60 (60 samples), L3/c0 (no strong
  *  announcements: the simple bot's), L1/r0 or L3/r0 (the simple bot without counting the suit runs), L1/t0.2 (it
  *  leads an ace from a run chance of 20 %).
@@ -48,6 +48,8 @@ struct PlayerT
     int            m_level  = 1;    ///< the level (0 to LevelCount - 1)
     int            m_samples = 0;   ///< samples of the strong bot, 0: the level's
     bool           m_calls  = true; ///< strong announcements (strong levels)
+    double         m_callBias = 0.0;  ///< added to the margins of the strong announcements
+    double         m_soloMargin = -1.0; ///< in the studied seat: play a solo worth this much more, -1: never
     StrongOptionsT m_options;       ///< the strong bot's settings
 };
 
@@ -81,6 +83,10 @@ PlayerT parse( const std::string &text )
             p.m_options.m_model.m_aceChance = value;
         else if ( key == 'v' )
             p.m_options.m_model.m_leadRules = static_cast<int>( value );
+        else if ( key == 'b' )
+            p.m_callBias = value;
+        else if ( key == 'o' )
+            p.m_soloMargin = value;
     }
     return p;
 }
@@ -96,7 +102,7 @@ void move( Game &game, const PlayerT &p, std::uint64_t moment )
     if ( samples > 0 )
     {
         if ( p.m_calls )
-            strongCalls( game, moment );
+            strongCalls( game, moment, p.m_callBias );
         else
         {
             Rng rng( moment );
@@ -129,7 +135,13 @@ Game play( std::uint64_t seed, const PlayerT &a, const PlayerT &b, int aSeat, co
 {
     const RulesT rules;
     Rng          deal( seed );
-    Game         game( rules, dealHands( rules, deal ), static_cast<int>( seed % PlayerCount ) );
+    const auto   hands  = dealHands( rules, deal );
+    const int    leader = static_cast<int>( seed % PlayerCount );
+    Game         game( rules, hands, leader );
+    GameTypeE    type = GameTypeE::NORMAL;
+    if ( aSeat >= 0 && a.m_soloMargin >= 0.0 &&
+         bestSolo( rules, hands[ aSeat ], aSeat, leader, seed + 77, type, a.m_soloMargin ) )
+        game = Game::solo( rules, hands, leader, aSeat, type );
     while ( !game.isOver() )
     {
         const int           seat   = game.toPlay();
