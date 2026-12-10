@@ -66,10 +66,99 @@ Sound synth( const std::vector<std::pair<float, float>> &notes, float seconds, f
     return LoadSoundFromWave( wave );
 }
 
+/** @brief A pseudo-random value for a lattice point.
+ *  @param[in] x the column
+ *  @param[in] y the row
+ *  @param[in] seed which pattern
+ *  @return -1 to 1
+ */
+float hashOf( int x, int y, unsigned seed )
+{
+    unsigned h = static_cast<unsigned>( x ) * 374761393u + static_cast<unsigned>( y ) * 668265263u + seed * 2246822519u;
+    h          = ( h ^ ( h >> 13 ) ) * 1274126177u;
+    h ^= h >> 16;
+    return static_cast<float>( h & 0xFFFF ) / 32767.5f - 1.0f;
+}
+
+/** @brief Smooth value noise: the lattice values blended with a smooth step.
+ *  @param[in] x where across, in lattice cells
+ *  @param[in] y where down, in lattice cells
+ *  @param[in] seed which pattern
+ *  @return about -1 to 1
+ */
+float valueNoise( float x, float y, unsigned seed )
+{
+    const int   ix = static_cast<int>( std::floor( x ) ), iy = static_cast<int>( std::floor( y ) );
+    const float fx = x - ix, fy = y - iy;
+    const float sx = fx * fx * ( 3.0f - 2.0f * fx ), sy = fy * fy * ( 3.0f - 2.0f * fy );
+    const float a = hashOf( ix, iy, seed ), b = hashOf( ix + 1, iy, seed );
+    const float c = hashOf( ix, iy + 1, seed ), d = hashOf( ix + 1, iy + 1, seed );
+    return ( a + ( b - a ) * sx ) + ( ( c + ( d - c ) * sx ) - ( a + ( b - a ) * sx ) ) * sy;
+}
+
+/** @brief The felt's texture: white or black with a little alpha per pixel, laid over the table colour. A fine
+ *         grain, a few soft mottles, faint fibres, and the edges darkened (the vignette).
+ *  @return the texture
+ */
+Texture2D makeGrain()
+{
+    const int          w = 360, h = 640;
+    std::vector<Color> pixels( static_cast<size_t>( w ) * h );
+    for ( int y = 0; y < h; ++y )
+        for ( int x = 0; x < w; ++x )
+        {
+            const float fine    = hashOf( x, y, 1 ) * 0.030f;
+            const float mottle  = valueNoise( x / 28.0f, y / 28.0f, 2 ) * 0.022f + valueNoise( x / 9.0f, y / 9.0f, 3 ) * 0.014f;
+            const float fibre   = valueNoise( x / 3.0f, y / 30.0f, 4 ) * 0.010f;
+            const float dx      = ( x + 0.5f ) / w * 2.0f - 1.0f, dy = ( y + 0.5f ) / h * 2.0f - 1.0f;
+            const float r       = std::sqrt( dx * dx * 0.9f + dy * dy );
+            const float edge    = std::clamp( ( r - 0.55f ) / 0.85f, 0.0f, 1.0f );
+            const float shade   = edge * edge * ( 3.0f - 2.0f * edge ) * 0.34f;
+            const float d       = fine + mottle + fibre - shade;
+            const unsigned char a = static_cast<unsigned char>( std::clamp( std::fabs( d ) * 255.0f, 0.0f, 255.0f ) );
+            pixels[ static_cast<size_t>( y ) * w + x ] = d > 0.0f ? Color{ 255, 255, 255, a } : Color{ 0, 0, 0, a };
+        }
+    Image image   = {};
+    image.data    = pixels.data();
+    image.width   = w;
+    image.height  = h;
+    image.mipmaps = 1;
+    image.format  = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    Texture2D t   = LoadTextureFromImage( image );
+    SetTextureFilter( t, TEXTURE_FILTER_BILINEAR );
+    return t;
+}
+
+/** @brief A filled triangle whatever the order of its corners (raylib wants them counter-clockwise).
+ *  @param[in] a a corner
+ *  @param[in] b a corner
+ *  @param[in] c a corner
+ *  @param[in] colour the colour
+ */
+void triangle( Vector2 a, Vector2 b, Vector2 c, Color colour )
+{
+    const float cross = ( b.x - a.x ) * ( c.y - a.y ) - ( b.y - a.y ) * ( c.x - a.x );
+    if ( cross > 0.0f )
+        DrawTriangle( a, c, b, colour );
+    else
+        DrawTriangle( a, b, c, colour );
+}
+
+/** @brief The roundness raylib wants for a corner radius.
+ *  @param[in] box the box
+ *  @param[in] radius the radius in canvas units
+ *  @return the roundness, 0 to 1
+ */
+float roundness( Rectangle box, float radius )
+{
+    return std::clamp( 2.0f * radius / std::max( 1.0f, std::min( box.width, box.height ) ), 0.0f, 1.0f );
+}
+
 } // namespace
 
 void Ui::load( bool sound )
 {
+    m_grain = makeGrain();
     std::vector<int> codepoints;
     for ( int c = 32; c < 256; ++c )
         codepoints.push_back( c );
@@ -139,6 +228,7 @@ void Ui::unload()
         UnloadTexture( t );
     m_cards.clear();
     UnloadTexture( m_back );
+    UnloadTexture( m_grain );
     UnloadFont( m_font );
     if ( m_canvas.id != 0 )
         UnloadRenderTexture( m_canvas );
@@ -159,6 +249,8 @@ void Ui::beginFrame( bool split )
         m_scale  = std::min( w / CanvasW, h / CanvasH );
         m_offset = { ( w - CanvasW * m_scale ) * 0.5f, ( h - CanvasH * m_scale ) * 0.5f };
     }
+
+    ++m_frame;
 
     // The gamepad: move the focus to the nearest box in the direction pressed; A taps it.
     m_lastTargets = m_targets;
@@ -340,10 +432,8 @@ Color Ui::felt() const
     return felts[ std::clamp( m_felt, 0, 2 ) ];
 }
 
-float Ui::drawWrapped( const std::string &text, float x, float y, float width, float size, Color colour,
-                       AlignE align ) const
+std::vector<std::string> Ui::wrap( const std::string &text, float width, float size ) const
 {
-    size *= m_textScale;
     std::vector<std::string> lines;
     std::string              line;
     size_t                   at = 0;
@@ -365,6 +455,20 @@ float Ui::drawWrapped( const std::string &text, float x, float y, float width, f
     }
     if ( !line.empty() )
         lines.push_back( line );
+    return lines;
+}
+
+float Ui::measureWrapped( const std::string &text, float width, float size ) const
+{
+    size *= m_textScale;
+    return wrap( text, width, size ).size() * size * 1.15f;
+}
+
+float Ui::drawWrapped( const std::string &text, float x, float y, float width, float size, Color colour,
+                       AlignE align ) const
+{
+    size *= m_textScale;
+    const std::vector<std::string> lines = wrap( text, width, size );
     for ( size_t i = 0; i < lines.size(); ++i )
         draw( lines[ i ], align == AlignE::CENTRE ? x : x, y + i * size * 1.15f, size, colour, align );
     return lines.size() * size * 1.15f;
@@ -373,20 +477,115 @@ float Ui::drawWrapped( const std::string &text, float x, float y, float width, f
 bool Ui::tapped( Rectangle box ) const
 {
     m_targets.push_back( box );
-    if ( m_padTap )
-        return std::fabs( box.x - m_focus.x ) < 1.0f && std::fabs( box.y - m_focus.y ) < 1.0f &&
-               std::fabs( box.width - m_focus.width ) < 1.0f;
-    return IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( pointer(), box );
+    const bool hit = m_padTap ? std::fabs( box.x - m_focus.x ) < 1.0f && std::fabs( box.y - m_focus.y ) < 1.0f &&
+                                    std::fabs( box.width - m_focus.width ) < 1.0f
+                              : IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( pointer(), box );
+    if ( hit )
+    {
+        m_tapFrame = m_frame;
+        m_tapBox   = box;
+    }
+    return hit;
+}
+
+bool Ui::tappedNow( Rectangle &box ) const
+{
+    if ( m_tapFrame != m_frame )
+        return false;
+    box = m_tapBox;
+    return true;
 }
 
 bool Ui::button( Rectangle box, const std::string &label, float size, bool enabled, Color fill ) const
 {
-    const bool  over = enabled && CheckCollisionPointRec( pointer(), box ) && IsMouseButtonDown( MOUSE_BUTTON_LEFT );
-    const Color face = !enabled ? Fade( fill, 0.35f ) : over ? ColorBrightness( fill, -0.15f ) : fill;
-    DrawRectangleRounded( { box.x + 3, box.y + 5, box.width, box.height }, 0.25f, 8, Fade( BLACK, 0.3f ) );
-    DrawRectangleRounded( box, 0.25f, 8, face );
-    draw( label, box.x + box.width * 0.5f, box.y + ( box.height - size ) * 0.5f, size, colours::Ink, AlignE::CENTRE );
+    const bool inside  = enabled && CheckCollisionPointRec( pointer(), box );
+    const bool pressed = inside && IsMouseButtonDown( MOUSE_BUTTON_LEFT );
+#if defined( __ANDROID__ )
+    const bool hover = false; // a finger leaves no pointer behind
+#else
+    const bool hover = inside && !pressed;
+#endif
+    // A raised tile: a soft shadow, a darker rim below the face; pressed, it sinks onto its rim and darkens a
+    // little, hovered it lightens a little.
+    const float     r     = roundness( box, 16.0f );
+    const float     sink  = pressed ? 3.0f : 0.0f;
+    const Color     base  = !enabled ? Fade( fill, 0.35f ) : fill;
+    const Color     face  = pressed ? ColorBrightness( base, -0.10f ) : hover ? ColorBrightness( base, 0.06f ) : base;
+    const Rectangle top   = { box.x, box.y + sink, box.width, box.height - 3.0f };
+    if ( enabled )
+        DrawRectangleRounded( { box.x + 2, box.y + ( pressed ? 4.0f : 6.0f ), box.width, box.height }, r, 8,
+                              Fade( BLACK, pressed ? 0.18f : 0.28f ) );
+    DrawRectangleRounded( { box.x, box.y + 3.0f, box.width, box.height - 3.0f }, r, 8, ColorBrightness( base, -0.22f ) );
+    DrawRectangleRounded( top, r, 8, face );
+    if ( enabled )
+        DrawRectangleRoundedLinesEx( { top.x + 1.5f, top.y + 1.5f, top.width - 3.0f, top.height - 3.0f }, r, 8, 1.5f,
+                                     Fade( WHITE, pressed ? 0.10f : 0.28f ) );
+    draw( label, box.x + box.width * 0.5f, top.y + ( top.height - size ) * 0.5f, size,
+          enabled ? colours::Ink : Fade( colours::Ink, 0.7f ), AlignE::CENTRE );
     return enabled && tapped( box );
+}
+
+void Ui::drawBackground( float alpha ) const
+{
+    const Color felt = Fade( this->felt(), alpha );
+    const Color tint = Fade( WHITE, alpha );
+    auto        part = [&]( float top, float height )
+    {
+        DrawRectangleRec( { 0.0f, top, CanvasW, height }, felt );
+        DrawTexturePro( m_grain, { 0, 0, static_cast<float>( m_grain.width ), static_cast<float>( m_grain.height ) },
+                        { 0.0f, top, CanvasW, height }, { 0, 0 }, 0.0f, tint );
+    };
+    if ( m_split )
+    {
+        part( 0.0f, SplitAt );
+        part( SplitAt, CanvasH - SplitAt );
+    }
+    else
+        part( 0.0f, CanvasH );
+}
+
+float Ui::panel( Rectangle box, const std::string &heading ) const
+{
+    const float r = roundness( box, 18.0f );
+    DrawRectangleRounded( box, r, 10, colours::Panel );
+    DrawRectangleRoundedLinesEx( box, r, 10, 1.5f, Fade( colours::Light, 0.10f ) );
+    if ( heading.empty() )
+        return box.y + 14.0f;
+    draw( heading, box.x + 20.0f, box.y + 12.0f, 28.0f, colours::Gold );
+    DrawRectangleRec( { box.x + 20.0f, box.y + 48.0f, box.width - 40.0f, 1.0f }, Fade( colours::Gold, 0.25f ) );
+    return box.y + 58.0f;
+}
+
+void Ui::drawPip( PipE pip, Vector2 c, float size, Color colour ) const
+{
+    const float s = size;
+    switch ( pip )
+    {
+    case PipE::HEARTS:
+        DrawCircleV( { c.x - 0.22f * s, c.y - 0.16f * s }, 0.25f * s, colour );
+        DrawCircleV( { c.x + 0.22f * s, c.y - 0.16f * s }, 0.25f * s, colour );
+        triangle( { c.x - 0.46f * s, c.y - 0.08f * s }, { c.x + 0.46f * s, c.y - 0.08f * s }, { c.x, c.y + 0.46f * s },
+                  colour );
+        break;
+    case PipE::DIAMONDS:
+        triangle( { c.x, c.y - 0.5f * s }, { c.x - 0.36f * s, c.y }, { c.x + 0.36f * s, c.y }, colour );
+        triangle( { c.x, c.y + 0.5f * s }, { c.x - 0.36f * s, c.y }, { c.x + 0.36f * s, c.y }, colour );
+        break;
+    case PipE::SPADES:
+        DrawCircleV( { c.x - 0.22f * s, c.y + 0.08f * s }, 0.24f * s, colour );
+        DrawCircleV( { c.x + 0.22f * s, c.y + 0.08f * s }, 0.24f * s, colour );
+        triangle( { c.x - 0.45f * s, c.y + 0.02f * s }, { c.x + 0.45f * s, c.y + 0.02f * s }, { c.x, c.y - 0.5f * s },
+                  colour );
+        triangle( { c.x, c.y + 0.1f * s }, { c.x - 0.16f * s, c.y + 0.5f * s }, { c.x + 0.16f * s, c.y + 0.5f * s },
+                  colour );
+        break;
+    case PipE::CLUBS:
+        DrawCircleV( { c.x, c.y - 0.24f * s }, 0.22f * s, colour );
+        DrawCircleV( { c.x - 0.24f * s, c.y + 0.08f * s }, 0.22f * s, colour );
+        DrawCircleV( { c.x + 0.24f * s, c.y + 0.08f * s }, 0.22f * s, colour );
+        triangle( { c.x, c.y }, { c.x - 0.16f * s, c.y + 0.5f * s }, { c.x + 0.16f * s, c.y + 0.5f * s }, colour );
+        break;
+    }
 }
 
 void Ui::drawCard( doko::Card card, Rectangle box, Color tint ) const

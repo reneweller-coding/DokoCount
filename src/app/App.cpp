@@ -116,6 +116,7 @@ App::App( Ui &ui, const OptionsT &options )
         startDaily();
     else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
+    m_shownScreen = m_screen; // the first screen comes without a fade
 }
 
 int App::today()
@@ -151,8 +152,14 @@ bool App::frame()
             m_screen = ScreenE::HOME;
     }
 
+    if ( m_screen != m_shownScreen )
+    {
+        m_shownScreen = m_screen;
+        m_changedAt   = m_now;
+    }
+
     m_ui.beginCanvas();
-    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), static_cast<int>( CanvasH ), m_ui.felt() );
+    m_ui.drawBackground();
     switch ( m_screen )
     {
     case ScreenE::INTRO: intro(); break;
@@ -166,6 +173,11 @@ bool App::frame()
     case ScreenE::REVIEW: reviewScreen(); break;
     case ScreenE::STATS: statsScreen(); break;
     }
+    if ( m_screen == ScreenE::SESSION )
+        drawFlash();
+    if ( m_screen == ScreenE::RESULT )
+        drawCelebration();
+    drawTransition();
     if ( m_now < m_toastUntil )
     {
         DrawRectangleRounded( { 60.0f, 1180.0f, CanvasW - 120.0f, 70.0f }, 0.4f, 8, Fade( BLACK, 0.75f ) );
@@ -176,6 +188,65 @@ bool App::frame()
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
+}
+
+void App::drawTransition()
+{
+    // The screen that was changed to during the last frame has already been drawn once: fade it in from the felt.
+    // The autoplay runs without, so a picture after a fixed number of frames shows the screen itself.
+    const double fade = 0.18;
+    if ( m_options.m_autoplay || m_changedAt < 0.0 || m_now - m_changedAt >= fade )
+        return;
+    const float t = static_cast<float>( ( m_now - m_changedAt ) / fade );
+    m_ui.drawBackground( ( 1.0f - t ) * ( 1.0f - t ) );
+}
+
+void App::drawFlash()
+{
+    if ( m_flashAt < 0.0 || m_now - m_flashAt > 0.6 )
+        return;
+    const float     t      = static_cast<float>( ( m_now - m_flashAt ) / 0.6 );
+    const Color     colour = m_flashRight ? colours::Good : colours::Amber;
+    const float     grow   = 4.0f + 10.0f * t;
+    const Rectangle b      = m_flashBox;
+    const Rectangle glow   = { b.x - grow, b.y - grow, b.width + 2 * grow, b.height + 2 * grow };
+    const float     r      = std::clamp( 36.0f / std::max( 1.0f, std::min( glow.width, glow.height ) ), 0.0f, 1.0f );
+    DrawRectangleRounded( b, std::clamp( 32.0f / std::max( 1.0f, std::min( b.width, b.height ) ), 0.0f, 1.0f ), 8,
+                          Fade( colour, 0.45f * ( 1.0f - t ) ) );
+    DrawRectangleRoundedLinesEx( glow, r, 8, 4.0f, Fade( colour, 0.7f * ( 1.0f - t ) ) );
+}
+
+void App::drawCelebration()
+{
+    const double length = 1.5;
+    if ( m_celebrateAt < 0.0 )
+        return;
+    const double age = m_now - m_celebrateAt;
+    if ( age > length || ( age > 0.1 && m_ui.released() ) )
+    {
+        m_celebrateAt = -1.0;
+        return;
+    }
+    // The suits shrink away in the last quarter (shapes laid over each other show their seams when faded).
+    const float t      = static_cast<float>( age / length );
+    const float shrink = t < 0.75f ? 1.0f : ( 1.0f - t ) / 0.25f;
+    // Eighteen suits fall, each at its own place, pace and sway.
+    for ( int i = 0; i < 18; ++i )
+    {
+        const unsigned h     = static_cast<unsigned>( i ) * 2654435761u;
+        const float    x     = 30.0f + static_cast<float>( h % 660 );
+        const float    speed = 520.0f + static_cast<float>( ( h >> 10 ) % 380 );
+        const float    delay = static_cast<float>( ( h >> 20 ) % 40 ) / 100.0f;
+        const float    a     = static_cast<float>( age ) - delay;
+        if ( a < 0.0f )
+            continue;
+        const float y    = -40.0f + a * speed;
+        const float sway = std::sin( a * 3.0f + i ) * 18.0f;
+        const PipE  pip  = static_cast<PipE>( i % 4 );
+        const bool  red  = pip == PipE::HEARTS || pip == PipE::DIAMONDS;
+        const float size = ( 30.0f + static_cast<float>( ( h >> 6 ) % 18 ) ) * shrink;
+        m_ui.drawPip( pip, { x + sway, y }, size, red ? Color{ 206, 72, 62, 255 } : colours::Paper );
+    }
 }
 
 std::string App::status( const std::string &id ) const
@@ -216,6 +287,19 @@ void App::home()
             m_tab    = tabs[ i ];
             m_scroll = 0.0f;
         }
+        // The course's progress as a thin bar along the tab's foot.
+        int all = 0, mastered = 0;
+        for ( const trainer::LessonT &l : trainer::lessons() )
+            if ( l.m_course == tabs[ i ] )
+            {
+                ++all;
+                mastered += m_course.mastered( l.m_id ) ? 1 : 0;
+            }
+        const Rectangle bar = { box.x + 14.0f, box.y + box.height - 13.0f, box.width - 28.0f, 4.0f };
+        DrawRectangleRounded( bar, 1.0f, 4, Fade( colours::Ink, 0.15f ) );
+        if ( mastered > 0 )
+            DrawRectangleRounded( { bar.x, bar.y, bar.width * mastered / std::max( 1, all ), bar.height }, 1.0f, 4,
+                                  on ? Color{ 40, 110, 60, 255 } : Color{ 60, 140, 80, 255 } );
     }
 
     // The lessons of the course, scrollable.
@@ -239,11 +323,54 @@ void App::home()
         const bool         open = m_course.unlocked( id );
         const bool         done = m_course.mastered( id );
         const Rectangle    row  = { 30.0f, y, CanvasW - 60.0f, rowH - 12.0f };
-        DrawRectangleRounded( row, 0.18f, 8, open ? Fade( colours::Paper, done ? 0.75f : 0.95f ) : Fade( colours::Paper, 0.25f ) );
-        m_ui.draw( m_ui.text( "lesson." + id ), row.x + 20, row.y + 10, 36.0f, colours::Ink );
-        m_ui.draw( m_ui.text( "lesson." + id + ".about" ), row.x + 20, row.y + 54, 24.0f, Fade( colours::Ink, 0.75f ) );
-        m_ui.draw( status( id ), row.x + row.width - 16, row.y + 16, 24.0f, done ? Color{ 40, 120, 60, 255 } : colours::Ink,
-                   AlignE::RIGHT );
+        const Color        dark = { 40, 120, 60, 255 };
+        DrawRectangleRounded( { row.x + 2, row.y + 4, row.width, row.height }, 0.2f, 8,
+                              Fade( BLACK, open ? 0.22f : 0.08f ) );
+        DrawRectangleRounded( row, 0.2f, 8, open ? colours::Paper : Fade( colours::Paper, 0.25f ) );
+        if ( done )
+            DrawRectangleRounded( { row.x, row.y, 10.0f, row.height }, 1.0f, 4, colours::Gold );
+        const Color ink = open ? colours::Ink : Fade( colours::Ink, 0.55f );
+        m_ui.draw( m_ui.text( "lesson." + id ), row.x + 24, row.y + 10, 36.0f, ink );
+        // The line about the lesson shrinks a little where it would run into the stages' pips.
+        const std::string about = m_ui.text( "lesson." + id + ".about" );
+        const float       room  = row.width - 48.0f - ( open ? 26.0f + 20.0f * l->m_rungs.size() + 8.0f : 0.0f );
+        const float       aboutSize =
+            std::max( 18.0f, std::min( 23.0f, 23.0f * room / std::max( 1.0f, m_ui.width( about, 23.0f ) ) ) );
+        m_ui.draw( about, row.x + 24, row.y + 56 + ( 23.0f - aboutSize ) * 0.5f, aboutSize, Fade( ink, 0.72f ) );
+        m_ui.draw( status( id ), row.x + row.width - 16, row.y + 12, 24.0f, done ? dark : Fade( ink, 0.8f ), AlignE::RIGHT );
+        // The stages as pips under the status: filled the rungs climbed, a ring the one now, a diamond the stage
+        // test (gold when passed, outlined gold while it runs).
+        if ( open )
+        {
+            const trainer::LessonStateT s     = m_course.state( id );
+            const int                   rungs = static_cast<int>( l->m_rungs.size() );
+            const float                 cy    = row.y + 68.0f;
+            float                       cx    = row.x + row.width - 26.0f;
+            if ( done )
+                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, colours::Gold );
+            else if ( s.m_testing )
+            {
+                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, colours::Gold );
+                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 13.0f, colours::Paper );
+            }
+            else
+                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, Fade( colours::Ink, 0.15f ) );
+            cx -= 26.0f;
+            for ( int r = rungs - 1; r >= 0; --r, cx -= 20.0f )
+            {
+                const bool climbed = done || r < s.m_rung;
+                const bool now     = !done && r == s.m_rung && s.m_tasks > 0;
+                if ( climbed )
+                    DrawCircleV( { cx, cy }, 6.5f, dark );
+                else if ( now )
+                {
+                    DrawCircleV( { cx, cy }, 6.5f, Fade( dark, 0.25f ) );
+                    DrawRing( { cx, cy }, 5.0f, 7.0f, 0.0f, 360.0f, 24, dark );
+                }
+                else
+                    DrawRing( { cx, cy }, 5.0f, 6.5f, 0.0f, 360.0f, 24, Fade( colours::Ink, 0.22f ) );
+            }
+        }
         if ( open && !dragging && row.y >= top - 1 && row.y + row.height <= bottom + 1 && m_ui.tapped( row ) )
             startSession( id );
         y += rowH;
@@ -441,6 +568,8 @@ void App::answer( int value )
     s.m_answers.push_back( value );
     s.m_seconds.push_back( m_now - s.m_askedAt );
     s.m_lastRight = trainer::isRight( q, value );
+    m_flashRight  = s.m_lastRight;
+    m_flashAt     = m_ui.tappedNow( m_flashBox ) ? m_now : -1.0;
     s.m_explain.clear();
     if ( q.m_grade == trainer::GradeE::BET )
     {
@@ -573,7 +702,8 @@ void App::finishTask()
                 award( "probe" );
         }
         checkBadges( trainer::sessionPoints( s.m_right, s.m_done ) );
-        m_screen = ScreenE::RESULT;
+        m_screen      = ScreenE::RESULT;
+        m_celebrateAt = s.m_passed ? m_now : -1.0;
         m_autoAt = m_now + 0.05;
     }
     else
@@ -728,6 +858,16 @@ void App::session()
         advance();
     };
     const bool explained = !s.m_explain.empty();
+    {
+        // A calm ground under the verdict and the reason, tinted green or amber.
+        const bool      more = s.m_lastRight && q.m_grade != trainer::GradeE::EXACT; // a second line: the answer
+        const float     low  = explained ? 850.0f + m_ui.measureWrapped( s.m_explain, CanvasW - 80.0f, 30.0f ) + 16.0f
+                                         : ( s.m_lastRight ? 800.0f : 790.0f ) + ( more ? 50.0f : 0.0f );
+        const Rectangle band = { 24.0f, 712.0f, CanvasW - 48.0f, std::min( low, 1110.0f ) - 712.0f };
+        const float     r    = std::clamp( 36.0f / std::min( band.width, band.height ), 0.0f, 1.0f );
+        DrawRectangleRounded( band, r, 10, colours::Panel );
+        DrawRectangleRoundedLinesEx( band, r, 10, 2.0f, Fade( s.m_lastRight ? colours::Good : colours::Amber, 0.35f ) );
+    }
     if ( s.m_lastRight )
     {
         m_ui.draw( m_ui.text( q.m_grade == trainer::GradeE::EXACT ? "ui.right" : "ui.near" ), CanvasW * 0.5f, 730.0f,
@@ -737,7 +877,7 @@ void App::session()
                        colours::Light, AlignE::CENTRE );
     }
     else
-        m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 730.0f, 44.0f, colours::Bad,
+        m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 730.0f, 44.0f, colours::Amber,
                    AlignE::CENTRE );
     if ( explained )
         m_ui.drawWrapped( s.m_explain, CanvasW * 0.5f, 850.0f, CanvasW - 80.0f, 30.0f, colours::Light, AlignE::CENTRE );
@@ -747,7 +887,7 @@ void App::session()
     {
         const int a = s.m_answers[ s.m_answers.size() - 2 ], b = s.m_answers.back();
         m_ui.draw( m_ui.text( "ui.probe.sum", { std::to_string( a ), std::to_string( b ), std::to_string( a + b ) } ),
-                   CanvasW * 0.5f, 960.0f, 40.0f, a + b == doko::DeckPoints ? colours::Good : colours::Bad, AlignE::CENTRE );
+                   CanvasW * 0.5f, 960.0f, 40.0f, a + b == doko::DeckPoints ? colours::Good : colours::Amber, AlignE::CENTRE );
     }
     if ( s.m_task.m_type == trainer::TaskTypeE::HAND_JUDGE && !s.m_task.m_histogram.empty() )
     {
@@ -815,10 +955,18 @@ void App::result()
     }
     else if ( s.m_lesson != "A0" && s.m_kind != KindE::PROBE )
     {
+        m_ui.panel( { 40.0f, y - 22.0f, CanvasW - 80.0f, 184.0f } );
+        if ( m_celebrateAt >= 0.0 )
+        {
+            // The passed stage: the panel glows gold a moment.
+            const float glow = static_cast<float>( std::max( 0.0, 1.0 - ( m_now - m_celebrateAt ) / 1.5 ) );
+            DrawRectangleRoundedLinesEx( { 40.0f, y - 22.0f, CanvasW - 80.0f, 184.0f }, 0.2f, 10, 3.0f,
+                                         Fade( colours::Gold, 0.8f * glow ) );
+        }
         m_ui.draw( m_ui.text( "result.points", { std::to_string( points ) } ), CanvasW * 0.5f, y, 54.0f, colours::Light,
                    AlignE::CENTRE );
         m_ui.draw( m_ui.text( "win." + std::to_string( level ) ), CanvasW * 0.5f, y + 80.0f, 60.0f,
-                   level > 0 ? colours::Gold : colours::Bad, AlignE::CENTRE );
+                   level > 0 ? colours::Gold : colours::Amber, AlignE::CENTRE );
         y += 180.0f;
         y += m_ui.drawWrapped( m_ui.text( "say." + std::to_string( place() ) + "." + std::to_string( level ) ),
                                CanvasW * 0.5f, y, CanvasW - 80.0f, 30.0f, colours::Soft, AlignE::CENTRE ) +

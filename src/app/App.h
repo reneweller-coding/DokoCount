@@ -425,6 +425,21 @@ private:
     double              m_autoAt = 0.0;    ///< autoplay: when to act next
     bool                m_autoDone = false; ///< autoplay: nothing left to play
     bool                m_quit   = false;  ///< close the app
+
+    // Motion around the screens (App.cpp): the fade between screens, the answer's flash, the celebration.
+    /** @brief Fades a new screen in from the bare felt (short, and not in the autoplay). */
+    void drawTransition();
+    /** @brief The tapped answer glows a moment: soft green when right, amber when not. */
+    void drawFlash();
+    /** @brief A passed stage: a few card suits fall while the result glows gold, at most 1.5 s; a tap ends it. */
+    void drawCelebration();
+
+    ScreenE             m_shownScreen = ScreenE::HOME; ///< the screen drawn last frame
+    double              m_changedAt   = -1.0;          ///< when the screen changed
+    Rectangle           m_flashBox    = {};            ///< the answer tapped
+    double              m_flashAt     = -1.0;          ///< when (-1: no flash)
+    bool                m_flashRight  = false;         ///< it was right
+    double              m_celebrateAt = -1.0;          ///< when the celebration began (-1: none)
 };
 
 } // namespace app
