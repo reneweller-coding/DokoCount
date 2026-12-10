@@ -14,6 +14,7 @@
 #include "doko_core/Game.h"
 #include "doko_core/Round.h"
 
+#include <array>
 #include <map>
 #include <optional>
 #include <string>
@@ -125,6 +126,19 @@ struct SessionT
     bool                     m_played     = false;        ///< a game was played in this session (it can be reviewed)
 };
 
+/** The motion of the cards on the free game's table: only for the eye, it never holds up the game. */
+struct MotionT
+{
+    int                       m_count = -1;      ///< the cards played when last looked (-1: not known, nothing moves)
+    std::array<double, 4>     m_at{};            ///< when each card of the trick on the table was played
+    std::array<Rectangle, 4>  m_from{};          ///< where each of them came from
+    std::array<float, 4>      m_fromAlpha{};     ///< and how visible it was there
+    double                    m_collectFrom = 0.0; ///< the finished trick glides to its winner from then
+    double                    m_collectTo   = 0.0; ///< until then (0: it does not glide)
+    std::vector<doko::Card>   m_handCards;       ///< the player's hand as drawn last
+    std::vector<Rectangle>    m_handBoxes;       ///< and where its cards lay
+};
+
 /** The free game (full rules: reservations, solos, all announcements, the score sheet, the tournament round). */
 struct FreeT
 {
@@ -147,6 +161,7 @@ struct FreeT
     double                      m_msPerSample = 0.0; ///< the strong bot's measured time per sample on this device
     bool                        m_roundEnded = false; ///< the tournament round's end is shown
     std::optional<doko::Round>  m_original;        ///< the round set aside while a practice position is played
+    MotionT                     m_motion;          ///< the cards gliding over the table
 };
 
 /** The app. */
@@ -242,6 +257,15 @@ private:
     std::string rulesLine( const doko::RulesT &rules ) const;
     /** @brief The free game's table and the player's cards and announcements. */
     void freeTable();
+    /** @brief Notes a card just played on the free game's table, so that it glides in (Table.cpp). */
+    void freeMotion();
+    /** @brief The free game's seats: the opponents' medallions, their cards left, whose turn it is (Table.cpp). */
+    void freeSeats();
+    /** @brief The free game's cards on the table, gliding in and, once taken, to the winner (Table.cpp).
+     *  @param[in] showingLast the finished trick is still shown
+     *  @param[in] layer 0 under the hand (a trick gliding to its winner), 1 over it (the rest)
+     */
+    void freeTrick( bool showingLast, int layer );
     /** @brief The free game's result and score sheet. */
     void freeResult();
     /** @brief The review of a played game (FreePlay.cpp). */
@@ -324,10 +348,12 @@ private:
      *  @param[in] raised cards drawn raised
      *  @param[in] game when given, the cards are shown in its order: trumps first, strongest left, then Kreuz, Pik,
      *             Herz and Karo
+     *  @param[out] boxes when given, where each card of cards lies
      *  @return the index of the tapped card in cards, -1 for none
      */
     int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                  const std::vector<bool> &raised = {}, const doko::Game *game = nullptr );
+                  const std::vector<bool> &raised = {}, const doko::Game *game = nullptr,
+                  std::vector<Rectangle> *boxes = nullptr );
     /** @brief The cards of a step laid out in a row.
      *  @param[in] count how many
      *  @return their boxes

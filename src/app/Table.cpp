@@ -11,6 +11,7 @@
 #include "doko_core/Bot.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace app
 {
@@ -145,8 +146,10 @@ void App::drawTrick( const std::vector<doko::Card> &trick, int leader, int count
 }
 
 int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                   const std::vector<bool> &raised, const doko::Game *game )
+                   const std::vector<bool> &raised, const doko::Game *game, std::vector<Rectangle> *boxes )
 {
+    if ( boxes )
+        boxes->assign( cards.size(), Rectangle{} );
     if ( cards.empty() )
         return -1;
     // The order on screen; the indices stay those of cards.
@@ -178,6 +181,8 @@ int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, c
         const bool   ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
         Rectangle    box  = { left + at * step, y - ( lift ? 26.0f : 0.0f ), width, width * CardRatio };
         m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
+        if ( boxes )
+            ( *boxes )[ i ] = box;
         // The visible strip of an overlapped card is what a tap hits.
         Rectangle hitBox = box;
         if ( at + 1 < cards.size() )
@@ -626,6 +631,387 @@ void App::drawRecount()
     }
     if ( m_ui.button( { 160.0f, 1130.0f, 400.0f, 90.0f }, m_ui.text( "ui.continue" ), 40.0f ) )
         s.m_phase = PhaseE::FEEDBACK;
+}
+
+namespace
+{
+
+constexpr double GlideTime   = 0.25;   ///< seconds a played card glides to its place
+constexpr double CollectTime = 0.35;   ///< seconds a taken trick glides to its winner
+constexpr double Settled     = -1.0e9; ///< the moment of a card that lies still
+constexpr float  MedalR      = 30.0f;  ///< the radius of an opponent's medallion
+constexpr float  BackW       = 25.0f;  ///< a card back in an opponent's fan
+constexpr Color  Ivory       = { 247, 242, 229, 255 }; ///< the emblems and the medallions' rims
+
+/** @brief Where a seat's card of a trick lies in the free game (lower than in the lessons: the medallions sit above).
+ *  @param[in] seat 0 to 3
+ *  @return the card's box
+ */
+Rectangle freeTrickBox( int seat )
+{
+    static const Vector2 places[] = { { 300.0f, 462.0f }, { 115.0f, 330.0f }, { 300.0f, 206.0f }, { 485.0f, 330.0f } };
+    return { places[ seat ].x, places[ seat ].y, TrickW, TrickW * CardRatio };
+}
+
+/** @brief The centre of an opponent's medallion.
+ *  @param[in] seat 1 to 3 (0 gives the middle of the table)
+ *  @return the point
+ */
+Vector2 medalCentre( int seat )
+{
+    static const Vector2 places[] = { { 360.0f, 430.0f }, { 57.0f, 432.0f }, { 360.0f, 166.0f }, { 663.0f, 432.0f } };
+    return places[ seat ];
+}
+
+/** @brief A card's box of a width around a point.
+ *  @param[in] centre the middle
+ *  @param[in] width the width
+ *  @return the box
+ */
+Rectangle cardAround( Vector2 centre, float width )
+{
+    return { centre.x - width * 0.5f, centre.y - width * CardRatio * 0.5f, width, width * CardRatio };
+}
+
+/** @brief The box between two boxes.
+ *  @param[in] a the box at 0
+ *  @param[in] b the box at 1
+ *  @param[in] t how far, 0 to 1
+ *  @return the box
+ */
+Rectangle between( Rectangle a, Rectangle b, float t )
+{
+    return { a.x + ( b.x - a.x ) * t, a.y + ( b.y - a.y ) * t, a.width + ( b.width - a.width ) * t,
+             a.height + ( b.height - a.height ) * t };
+}
+
+/** @brief How far a motion has come, clamped to 0 to 1.
+ *  @param[in] now the time
+ *  @param[in] from its start
+ *  @param[in] span its length
+ *  @return the fraction
+ */
+float fraction( double now, double from, double span )
+{
+    return static_cast<float>( std::clamp( ( now - from ) / span, 0.0, 1.0 ) );
+}
+
+/** @brief Slows down towards the end (cubic).
+ *  @param[in] t 0 to 1
+ *  @return 0 to 1
+ */
+float easeOut( float t )
+{
+    const float u = 1.0f - t;
+    return 1.0f - u * u * u;
+}
+
+/** @brief A point at an angle and a distance from another.
+ *  @param[in] c the other point
+ *  @param[in] degrees the angle, clockwise from the right (the screen's y points down)
+ *  @param[in] distance the distance
+ *  @return the point
+ */
+Vector2 polar( Vector2 c, float degrees, float distance )
+{
+    const float a = degrees * DEG2RAD;
+    return { c.x + std::cos( a ) * distance, c.y + std::sin( a ) * distance };
+}
+
+/** @brief A filled triangle whatever the order of its corners.
+ *  @param[in] a a corner
+ *  @param[in] b a corner
+ *  @param[in] c a corner
+ *  @param[in] colour the colour
+ */
+void triangle( Vector2 a, Vector2 b, Vector2 c, Color colour )
+{
+    // raylib draws only counter-clockwise triangles; one of the two orders is.
+    DrawTriangle( a, b, c, colour );
+    DrawTriangle( a, c, b, colour );
+}
+
+/** @brief The colour of a character's medallion.
+ *  @param[in] who the index into doko::character()
+ *  @return the colour
+ */
+Color characterColour( int who )
+{
+    static const Color colours[ doko::CharacterCount ] = {
+        { 168, 72, 92, 255 },  // greta: rose
+        { 62, 92, 152, 255 },  // anton: slate blue
+        { 36, 120, 128, 255 }, // ilse: teal
+        { 136, 90, 52, 255 },  // bruno: brown
+        { 116, 72, 138, 255 }, // frieda: plum
+        { 148, 52, 50, 255 },  // konrad: deep red
+        { 168, 128, 40, 255 }, // wilma: ochre
+        { 78, 84, 100, 255 },  // henning: slate grey
+    };
+    return colours[ std::clamp( who, 0, doko::CharacterCount - 1 ) ];
+}
+
+/** @brief A character's emblem: flower, star, moon, mountains, sun, crown, waves, fir.
+ *  @param[in] who the index into doko::character()
+ *  @param[in] c the middle
+ *  @param[in] s the emblem's half size
+ */
+void drawEmblem( int who, Vector2 c, float s )
+{
+    const Color ink = Ivory;
+    switch ( std::clamp( who, 0, doko::CharacterCount - 1 ) )
+    {
+    case 0: // a flower
+        for ( int k = 0; k < 5; ++k )
+            DrawCircleV( polar( c, -90.0f + k * 72.0f, s * 0.55f ), s * 0.42f, ink );
+        DrawCircleV( c, s * 0.32f, colours::Gold );
+        break;
+    case 1: // a star
+        for ( int k = 0; k < 5; ++k )
+        {
+            const Vector2 tip    = polar( c, -90.0f + k * 72.0f, s );
+            const Vector2 before = polar( c, -126.0f + k * 72.0f, s * 0.42f );
+            const Vector2 after  = polar( c, -54.0f + k * 72.0f, s * 0.42f );
+            triangle( c, before, tip, ink );
+            triangle( c, tip, after, ink );
+        }
+        break;
+    case 2: // a crescent moon
+        DrawCircleV( c, s * 0.85f, ink );
+        DrawCircleV( { c.x + s * 0.4f, c.y - s * 0.22f }, s * 0.72f, characterColour( who ) );
+        break;
+    case 3: // two mountains
+        triangle( { c.x + s * 0.45f, c.y - s * 0.35f }, { c.x - s * 0.15f, c.y + s * 0.6f }, { c.x + s, c.y + s * 0.6f },
+                  colours::Soft );
+        triangle( { c.x - s * 0.25f, c.y - s * 0.8f }, { c.x - s, c.y + s * 0.6f }, { c.x + s * 0.5f, c.y + s * 0.6f },
+                  ink );
+        break;
+    case 4: // a sun
+        DrawCircleV( c, s * 0.46f, ink );
+        for ( int k = 0; k < 8; ++k )
+            DrawLineEx( polar( c, k * 45.0f, s * 0.64f ), polar( c, k * 45.0f, s * 1.0f ), s * 0.16f, ink );
+        break;
+    case 5: // a crown
+    {
+        DrawRectangleV( { c.x - s * 0.8f, c.y + s * 0.12f }, { s * 1.6f, s * 0.46f }, ink );
+        const float tips[]   = { -0.8f, 0.0f, 0.8f };
+        const float height[] = { -0.5f, -0.78f, -0.5f };
+        for ( int k = 0; k < 3; ++k )
+        {
+            const float x = c.x + tips[ k ] * s;
+            triangle( { x, c.y + height[ k ] * s }, { std::max( x - s * 0.38f, c.x - s * 0.8f ), c.y + s * 0.14f },
+                      { std::min( x + s * 0.38f, c.x + s * 0.8f ), c.y + s * 0.14f }, ink );
+            DrawCircleV( { x, c.y + height[ k ] * s }, s * 0.13f, colours::Gold );
+        }
+        break;
+    }
+    case 6: // three waves
+        for ( int row = -1; row <= 1; ++row )
+        {
+            Vector2 last = { c.x - s * 0.85f, c.y + row * s * 0.48f };
+            for ( int k = 1; k <= 16; ++k )
+            {
+                const float   x    = -0.85f + k * 1.7f / 16.0f;
+                const Vector2 next = { c.x + x * s, c.y + row * s * 0.48f + std::sin( x * PI * 2.2f ) * s * 0.14f };
+                DrawLineEx( last, next, s * 0.15f, ink );
+                last = next;
+            }
+        }
+        break;
+    default: // a fir
+        DrawRectangleV( { c.x - s * 0.12f, c.y + s * 0.55f }, { s * 0.24f, s * 0.35f }, ink );
+        triangle( { c.x, c.y - s * 0.2f }, { c.x - s * 0.85f, c.y + s * 0.6f }, { c.x + s * 0.85f, c.y + s * 0.6f }, ink );
+        triangle( { c.x, c.y - s * 0.62f }, { c.x - s * 0.65f, c.y + s * 0.15f }, { c.x + s * 0.65f, c.y + s * 0.15f },
+                  ink );
+        triangle( { c.x, c.y - s * 1.0f }, { c.x - s * 0.45f, c.y - s * 0.3f }, { c.x + s * 0.45f, c.y - s * 0.3f },
+                  ink );
+        break;
+    }
+}
+
+/** @brief An opponent's medallion: a disc in the character's colour with its emblem, and a glow when it is to play.
+ *  @param[in] c the middle
+ *  @param[in] who the index into doko::character()
+ *  @param[in] glow how strong the glow of the player to move is, 0 for none
+ */
+void drawMedal( Vector2 c, int who, float glow )
+{
+    if ( glow > 0.0f )
+        for ( int i = 0; i < 6; ++i )
+        {
+            const float inner = MedalR + 2.0f + i * 2.0f;
+            DrawRing( c, inner, inner + 2.0f, 0.0f, 360.0f, 48, Fade( colours::Gold, glow * ( 0.6f - i * 0.1f ) ) );
+        }
+    DrawCircleV( { c.x + 2.0f, c.y + 4.0f }, MedalR + 2.0f, Fade( BLACK, 0.25f ) );
+    DrawCircleV( c, MedalR + 2.0f, glow > 0.0f ? colours::Gold : Ivory );
+    const Color fill = characterColour( who );
+    DrawCircleV( c, MedalR - 1.0f, fill );
+    DrawCircleV( { c.x - MedalR * 0.2f, c.y - MedalR * 0.25f }, MedalR * 0.62f, ColorBrightness( fill, 0.08f ) );
+    drawEmblem( who, c, MedalR * 0.58f );
+}
+
+/** @brief A small fan of card backs: how many cards a player still holds.
+ *  @param[in] ui the drawing
+ *  @param[in] middle the fan's middle at its top
+ *  @param[in] count the cards
+ */
+void drawBacks( const Ui &ui, Vector2 middle, int count )
+{
+    if ( count <= 0 )
+        return;
+    const float step  = count > 1 ? std::min( 8.0f, 80.0f / ( count - 1 ) ) : 0.0f;
+    const float total = step * ( count - 1 ) + BackW;
+    const float half  = std::max( 1.0f, ( count - 1 ) * 0.5f );
+    for ( int i = 0; i < count; ++i )
+    {
+        const float t = ( i - ( count - 1 ) * 0.5f ) / half;
+        ui.drawBack( { middle.x - total * 0.5f + i * step, middle.y + 5.0f * t * t, BackW, BackW * CardRatio } );
+    }
+}
+
+} // namespace
+
+void App::freeMotion()
+{
+    FreeT            &f     = m_free;
+    MotionT          &mo    = f.m_motion;
+    const doko::Game &g     = *f.m_round.m_game;
+    const int         count = g.trickIndex() * doko::PlayerCount + g.current().m_played;
+    if ( count == mo.m_count )
+        return;
+    if ( mo.m_count < 0 || count != mo.m_count + 1 )
+    {
+        // A card taken back, a game loaded or begun: everything lies still.
+        mo.m_count = count;
+        mo.m_at.fill( Settled );
+        mo.m_collectFrom = mo.m_collectTo = 0.0;
+        return;
+    }
+    mo.m_count                = count;
+    const bool          done  = g.current().m_played == 0;
+    const doko::TrickT &trick = done ? g.tricks().back() : g.current();
+    const int           slot  = done ? doko::PlayerCount - 1 : trick.m_played - 1;
+    const int           seat  = trick.playerAt( slot );
+    mo.m_at[ slot ]           = m_now;
+    if ( seat == 0 )
+    {
+        // From the hand; in the split view from the table's lower edge, the hand being on the other half.
+        Rectangle from = cardAround( { CanvasW * 0.5f, 790.0f }, 100.0f );
+        for ( size_t i = 0; i < mo.m_handCards.size() && i < mo.m_handBoxes.size(); ++i )
+            if ( mo.m_handCards[ i ] == trick.m_cards[ slot ] )
+                from = mo.m_handBoxes[ i ];
+        if ( m_ui.split() )
+            from = cardAround( { CanvasW * 0.5f, SplitAt - 40.0f }, TrickW * 0.35f );
+        mo.m_from[ slot ] = from;
+    }
+    else
+        mo.m_from[ slot ] = cardAround( medalCentre( seat ), TrickW * 0.2f );
+    if ( done )
+    {
+        // The trick shown whole, then gliding to its winner at the end of the time it is shown; without that time
+        // (autoplay) right after the last card has come.
+        const double hold = f.m_lastUntil - m_now;
+        mo.m_collectTo    = hold > GlideTime + CollectTime + 0.3 ? f.m_lastUntil : m_now + GlideTime + 0.1 + CollectTime;
+        mo.m_collectFrom  = mo.m_collectTo - CollectTime;
+    }
+}
+
+void App::freeTrick( bool showingLast, int layer )
+{
+    FreeT            &f  = m_free;
+    const MotionT    &mo = f.m_motion;
+    const doko::Game &g  = *f.m_round.m_game;
+    // Where a card of the trick on the table is now: gliding from where it came from, or still.
+    auto place = [&]( int slot, int seat )
+    {
+        const Rectangle rest = freeTrickBox( seat );
+        if ( mo.m_at[ slot ] <= Settled )
+            return rest;
+        return between( mo.m_from[ slot ], rest, easeOut( fraction( m_now, mo.m_at[ slot ], GlideTime ) ) );
+    };
+    const bool glides = mo.m_collectTo > 0.0;
+    if ( f.m_last && ( glides ? m_now < mo.m_collectTo : showingLast ) )
+    {
+        const doko::TrickT &trick      = *f.m_last;
+        const bool          collecting = glides && m_now >= mo.m_collectFrom;
+        // Gliding to the winner it lies under the hand (the player's tricks go there) and the medallions.
+        if ( ( layer == 0 ) == collecting )
+        {
+            const float     t  = fraction( m_now, mo.m_collectFrom, CollectTime );
+            const float     e  = t * t * ( 3.0f - 2.0f * t );
+            const Rectangle to = trick.m_winner != 0 ? cardAround( medalCentre( trick.m_winner ), TrickW * 0.2f )
+                                 : m_ui.split()      ? cardAround( { CanvasW * 0.5f, SplitAt - 40.0f }, TrickW * 0.25f )
+                                                     : cardAround( { CanvasW * 0.5f, 800.0f }, TrickW * 0.5f );
+            for ( int i = 0; i < doko::PlayerCount; ++i )
+            {
+                const int       seat = trick.playerAt( i );
+                const Rectangle box  = collecting ? between( freeTrickBox( seat ), to, e ) : place( i, seat );
+                // The winning card glows softly once the trick lies whole.
+                if ( !collecting && seat == trick.m_winner )
+                {
+                    const float k =
+                        mo.m_at[ 3 ] <= Settled ? 1.0f : fraction( m_now, mo.m_at[ 3 ] + GlideTime, 0.25 );
+                    for ( int ring = 0; ring < 3; ++ring )
+                    {
+                        const float out = 3.0f + ring * 3.0f;
+                        DrawRectangleRoundedLinesEx( { box.x - out, box.y - out, box.width + 2 * out, box.height + 2 * out },
+                                                     0.1f, 6, 3.0f, Fade( colours::Gold, k * ( 0.6f - ring * 0.18f ) ) );
+                    }
+                }
+                m_ui.drawCard( trick.m_cards[ i ], box );
+            }
+        }
+    }
+    if ( layer == 1 && !showingLast )
+        for ( int i = 0; i < g.current().m_played; ++i )
+            m_ui.drawCard( g.current().m_cards[ i ], place( i, g.current().playerAt( i ) ) );
+}
+
+void App::freeSeats()
+{
+    const doko::Round    &r = m_free.m_round;
+    const doko::Game     &g = *r.m_game;
+    const doko::PartyView view( g, 0 );
+    // The glow of the player to move breathes slowly.
+    const float glow  = 0.75f + 0.25f * std::sin( static_cast<float>( m_now ) * 2.6f );
+    auto        party = [&]( int seat )
+    {
+        const std::optional<doko::PartyE> p = view.partyOf( seat );
+        return p ? m_ui.text( "party." + std::to_string( static_cast<int>( *p ) ) ) : std::string();
+    };
+    for ( int seat = 1; seat < doko::PlayerCount; ++seat )
+    {
+        const Vector2 c    = medalCentre( seat );
+        const bool    move = seat == g.toPlay() && !g.isOver();
+        const int     held = static_cast<int>( g.hand( seat ).size() );
+        if ( seat == 2 )
+        {
+            drawBacks( m_ui, { c.x - MedalR - 70.0f, c.y - 20.0f }, held );
+            drawMedal( c, r.characterAt( seat ), move ? glow : 0.0f );
+            m_ui.draw( seatName( seat ), c.x + MedalR + 16.0f, c.y - 27.0f, 24.0f, move ? colours::Gold : colours::Light );
+            m_ui.draw( party( seat ), c.x + MedalR + 16.0f, c.y + 1.0f, 20.0f, colours::Soft );
+        }
+        else
+        {
+            drawBacks( m_ui, { c.x, c.y - MedalR - 72.0f }, held );
+            drawMedal( c, r.characterAt( seat ), move ? glow : 0.0f );
+            m_ui.draw( seatName( seat ), c.x, c.y + MedalR + 10.0f, 22.0f, move ? colours::Gold : colours::Light,
+                       AlignE::CENTRE );
+            m_ui.draw( party( seat ), c.x, c.y + MedalR + 36.0f, 20.0f, colours::Soft, AlignE::CENTRE );
+        }
+    }
+    // The player: the name beside the own card, on a soft gold ground when it is the player's turn.
+    std::string label = seatName( 0 );
+    if ( !party( 0 ).empty() )
+        label += " · " + party( 0 );
+    const float x = 284.0f, y = 540.0f, size = 26.0f;
+    const bool  mine = g.toPlay() == 0 && !g.isOver();
+    if ( mine )
+    {
+        const float w = m_ui.width( label, size );
+        DrawRectangleRounded( { x - w - 16.0f, y - 6.0f, w + 32.0f, size + 14.0f }, 1.0f, 12,
+                              Fade( colours::Gold, 0.22f * glow ) );
+    }
+    m_ui.draw( label, x, y, size, mine ? colours::Gold : colours::Light, AlignE::RIGHT );
 }
 
 } // namespace app

@@ -86,6 +86,11 @@ public:
      */
     float scale() const { return m_scale; }
 
+    /** @brief Whether this frame shows the canvas split in two (landscape): nothing may then cross SplitAt.
+     *  @return true then
+     */
+    bool split() const { return m_split; }
+
     /** @brief Whether the gamepad's B button asks to go back this frame.
      *  @return true then
      */
