@@ -112,9 +112,10 @@ void Round::deal( const RulesT &rules, std::uint64_t seed )
     m_setup = SetupT();
     m_moves.clear();
     m_game.reset();
-    m_written = false;
-    m_undos   = 0;
-    m_tips    = 0;
+    m_written  = false;
+    m_undos    = 0;
+    m_tips     = 0;
+    m_practice = false;
 }
 
 int Round::presented() const
@@ -260,6 +261,12 @@ void Round::finish()
 {
     if ( !m_game || !m_game->isOver() || m_written )
         return;
+    if ( m_practice )
+    {
+        // A practice position is not written onto the list.
+        m_written = true;
+        return;
+    }
     const ScoreT score = m_game->score();
     for ( int p = 0; p < PlayerCount; ++p )
         m_totals[ p ] += score.m_playerScores[ p ];
@@ -286,13 +293,36 @@ bool Round::undo()
     return false;
 }
 
+bool Round::practiceFrom( int cards )
+{
+    if ( !m_game || cards < 0 )
+        return false;
+    int seen = 0;
+    for ( size_t i = 0; i < m_moves.size(); ++i )
+    {
+        if ( m_moves[ i ].m_call )
+            continue;
+        if ( seen++ == cards )
+        {
+            m_moves.resize( i );
+            m_game     = rebuild( i );
+            m_practice = true;
+            m_written  = false;
+            m_undos    = 0;
+            m_tips     = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
 std::string Round::save() const
 {
     std::ostringstream out;
     out << "round 1\n";
     out << "level " << m_level << "\ntournament " << m_tournament << "\ndealer " << m_dealer << "\ngames " << m_games
         << "\ndealagain " << m_dealAgain << "\nseed " << m_seed << "\nwritten " << m_written << "\nundos " << m_undos
-        << "\ntips " << m_tips << "\n";
+        << "\ntips " << m_tips << "\npractice " << m_practice << "\n";
     out << "totals";
     for ( const int t : m_totals )
         out << ' ' << t;
@@ -359,6 +389,8 @@ bool Round::load( const std::string &text )
             words >> r.m_undos;
         else if ( key == "tips" )
             words >> r.m_tips;
+        else if ( key == "practice" && ( words >> flag ) )
+            r.m_practice = flag != 0;
         else if ( key == "totals" )
         {
             for ( int &t : r.m_totals )

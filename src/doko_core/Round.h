@@ -153,6 +153,13 @@ public:
      */
     bool undo();
 
+    /** @brief Turns the round into a practice position: the same deal and the same moves up to a card, from where
+     *         the player plays on. The game is not written onto the list (finish() only marks it done).
+     *  @param[in] cards the cards played before the position (the next card is the one to play again)
+     *  @return false when there is no game or it has no card at that place (the round is unchanged then)
+     */
+    bool practiceFrom( int cards );
+
     /** @brief The round as text, to continue it later.
      *  @return the text
      */
@@ -180,6 +187,7 @@ public:
     bool                                       m_written    = false; ///< the finished game is on the list
     int                                        m_undos      = 0;     ///< cards taken back in this game
     int                                        m_tips       = 0;     ///< tips asked for in this game
+    bool                                       m_practice   = false; ///< a practice position: counts nowhere
 
 private:
     /** @brief The game from the setup and the first moves.

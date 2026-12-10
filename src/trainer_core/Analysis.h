@@ -17,6 +17,7 @@ namespace trainer
 struct ReviewMoveT
 {
     int         m_trick  = 0;      ///< the trick, 0 for the first
+    int         m_card   = 0;      ///< the cards played in the game before it (its place for gameAt())
     doko::Card  m_played;          ///< the card he played
     doko::Card  m_best;            ///< the card the strong bot prefers
     double      m_loss   = 0.0;    ///< what it cost on average: game points (about)
@@ -47,6 +48,13 @@ struct GameReviewT
  *  @return the review
  */
 GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint64_t seed );
+
+/** @brief A finished game as it stood at a moment: the deal, the announcements and the first cards played again.
+ *  @param[in] game the finished game
+ *  @param[in] cards the cards played up to the moment; the announcements made before the next card are included
+ *  @return the game at that moment
+ */
+doko::Game gameAt( const doko::Game &game, int cards );
 
 /** @brief A short reason why a card is good now, for the tip in the free game.
  *  @param[in] game the game; the player to play is the one advised

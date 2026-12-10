@@ -16,6 +16,7 @@
 #include "doko_core/Strong.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <ctime>
 #include <fstream>
 #include <sstream>
@@ -73,6 +74,12 @@ std::string App::roundPath() const
     return ( slash == std::string::npos ? std::string() : m_path.substr( 0, slash + 1 ) ) + "freegame.txt";
 }
 
+std::string App::originalPath() const
+{
+    const size_t slash = m_path.find_last_of( "/\\" );
+    return ( slash == std::string::npos ? std::string() : m_path.substr( 0, slash + 1 ) ) + "freegame-original.txt";
+}
+
 void App::saveRound() const
 {
     std::ofstream out( roundPath(), std::ios::binary | std::ios::trunc );
@@ -94,6 +101,17 @@ void App::startFreeGame()
             f.m_round.load( text.str() );
         }
     }
+    if ( f.m_round.m_practice && !f.m_original )
+    {
+        // A practice position: the round set aside waits in its own file.
+        std::ifstream in( originalPath(), std::ios::binary );
+        doko::Round   original;
+        std::stringstream text;
+        if ( in )
+            text << in.rdbuf();
+        if ( in && original.load( text.str() ) )
+            f.m_original = original;
+    }
     if ( f.m_round.m_hands[ 0 ].empty() )
     {
         f.m_round.m_level = std::clamp( std::atoi( m_progress.m_choices[ "free.level" ].c_str() ), 0, doko::LevelCount - 1 );
@@ -102,6 +120,12 @@ void App::startFreeGame()
         dealFreeGame();
         return;
     }
+    freeResume();
+}
+
+void App::freeResume()
+{
+    FreeT             &f = m_free;
     const doko::Round &r = f.m_round;
     f.m_step   = !r.m_game ? 0 : r.m_game->isOver() ? 2 : 1;
     f.m_botAt  = m_now + 0.6;
@@ -181,7 +205,9 @@ void App::freePlay()
                                                                               std::to_string( doko::TournamentGames ) } )
                                       : m_ui.text( "free.games", { std::to_string( r.m_games + 1 ) } );
     line += " · " + m_ui.text( "free.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
-    m_ui.draw( line, 100.0f, 56.0f, 24.0f, colours::Soft );
+    if ( r.m_practice )
+        line = m_ui.text( "free.practice" );
+    m_ui.draw( line, 100.0f, 56.0f, 24.0f, r.m_practice ? colours::Gold : colours::Soft );
     if ( f.m_step == 0 )
     {
         // The reservation: the opponents, the mode, the hand, then gesund, a wedding or a solo.
@@ -304,7 +330,10 @@ void App::freeBotMove()
     if ( own > 0 && f.m_msPerSample > 0.0 )
         samples = std::clamp( static_cast<int>( BotBudgetMs / f.m_msPerSample ), 6, own );
     const double start = GetTime();
-    if ( g.toPlay() == 0 )
+    if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ) &&
+         !r.m_practice )
+        r.play( doko::levelCard( g, 0, moment ) ); // the autoplay as a beginner, so that the review finds something
+    else if ( g.toPlay() == 0 )
         r.play( doko::strongCard( g, 10, moment ) ); // the autoplay
     else
         r.botStep( moment, samples );
@@ -530,9 +559,16 @@ void App::freeFinish()
 {
     FreeT       &f = m_free;
     doko::Round &r = f.m_round;
+    if ( !r.m_written && r.m_practice )
+    {
+        // A practice position counts nowhere.
+        r.finish();
+        saveRound();
+    }
     if ( !r.m_written )
     {
         r.finish();
+        trainer::queueReview( m_progress, r.save() );
         trainer::countGame( m_progress, *r.m_game, r.m_level, r.m_undos, r.m_tips );
         trainer::GameStatsT &s = m_progress.m_gameStats[ trainer::rulesKey( r.m_game->rules(), r.m_level ) ];
         s.m_asked += f.m_asked;
@@ -635,6 +671,33 @@ void App::freeResult()
     m_ui.draw( m_ui.text( "free.you", { std::to_string( score.m_playerScores[ 0 ] ) } ), CanvasW * 0.5f, y, 32.0f,
                score.m_playerScores[ 0 ] >= 0 ? colours::Good : colours::Bad, AlignE::CENTRE );
     y += 56.0f;
+    if ( r.m_practice )
+    {
+        m_ui.drawWrapped( m_ui.text( "free.practice_note" ), CanvasW * 0.5f, y, CanvasW - 80.0f, 26.0f, colours::Gold,
+                          AlignE::CENTRE );
+        // Back to the review it came from, or on with a new game of the round set aside.
+        if ( m_ui.button( { 40.0f, 1010.0f, 310.0f, 90.0f }, m_ui.text( "review.back_to" ), 30.0f ) )
+        {
+            endPractice();
+            if ( m_reviewGame && m_review )
+                m_screen = ScreenE::REVIEW;
+            else if ( m_free.m_round.m_game && m_free.m_round.m_game->isOver() )
+                openReview( *m_free.m_round.m_game, ScreenE::FREE, &m_free.m_round );
+            return;
+        }
+        if ( m_ui.button( { 370.0f, 1010.0f, 310.0f, 90.0f }, m_ui.text( "free.new_game" ), 30.0f, true, colours::Gold ) ||
+             ( m_options.m_autoplay && m_options.m_screen != "freepractice" && m_now > m_autoAt ) )
+        {
+            m_autoAt = m_now + 0.05;
+            endPractice();
+            if ( m_free.m_step == 2 )
+                dealFreeGame();
+            return;
+        }
+        if ( m_ui.button( { 40.0f, 1130.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 36.0f ) )
+            m_screen = ScreenE::HOME;
+        return;
+    }
     // The score sheet; in a tournament with the Pflichtsoli played.
     m_ui.draw( m_ui.text( r.m_tournament ? "free.sheet_tournament" : "free.sheet",
                           { std::to_string( r.m_games ), std::to_string( doko::TournamentGames ) } ),
@@ -657,10 +720,11 @@ void App::freeResult()
     }
     const float w = 200.0f, gap = 20.0f;
     if ( m_ui.button( { 40.0f, 1010.0f, w, 90.0f }, m_ui.text( "review.open" ), 26.0f ) ||
-         ( m_options.m_autoplay && m_options.m_screen == "freereview" && m_now > m_autoAt ) )
+         ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) == 0 && m_options.m_screen != "free" &&
+           m_now > m_autoAt ) )
     {
         m_autoAt = m_now + 0.05;
-        openReview( g, ScreenE::FREE );
+        openReview( g, ScreenE::FREE, &r );
         return;
     }
     if ( m_ui.button( { 40.0f + w + gap, 1010.0f, w, 90.0f }, m_ui.text( "free.text" ), 26.0f ) )
@@ -695,16 +759,89 @@ void App::freeResult()
         m_screen = ScreenE::HOME;
 }
 
-void App::openReview( const doko::Game &game, ScreenE back )
+void App::openReview( const doko::Game &game, ScreenE back, const doko::Round *round )
 {
     m_reviewGame = game;
     m_review.reset();
-    m_reviewBack = back;
-    m_screen     = ScreenE::REVIEW;
+    m_reviewBack  = back;
+    m_reviewPick  = -1;
+    m_reviewTrick = 0;
+    m_reviewRound.reset();
+    m_reviewQueued.clear();
+    if ( round )
+    {
+        m_reviewRound  = *round;
+        m_reviewQueued = round->save();
+    }
+    m_screen = ScreenE::REVIEW;
+}
+
+void App::reviewQueued()
+{
+    std::vector<std::string> &pending = m_progress.m_profilePending;
+    if ( pending.empty() )
+        return;
+    doko::Round round;
+    if ( round.load( pending.front() ) && round.m_game && round.m_game->isOver() )
+        trainer::addReview( m_progress, trainer::reviewGame( *round.m_game, 0, 60, 4242 ) );
+    pending.erase( pending.begin() );
+    save();
+}
+
+void App::startPractice( const trainer::ReviewMoveT &move )
+{
+    FreeT &f = m_free;
+    if ( !m_reviewRound )
+        return;
+    doko::Round practice = *m_reviewRound;
+    if ( !practice.practiceFrom( move.m_card ) )
+        return;
+    if ( !f.m_original && !f.m_round.m_practice )
+    {
+        // The running round is set aside, also in a file, so that it survives the app being closed.
+        f.m_original = f.m_round;
+        std::ofstream out( originalPath(), std::ios::binary | std::ios::trunc );
+        out << f.m_round.save();
+    }
+    f.m_round = practice;
+    f.m_step  = 1;
+    f.m_botAt = m_now + 0.6;
+    f.m_last.reset();
+    f.m_tip.reset();
+    f.m_asking = false;
+    f.m_askAfter.clear();
+    f.m_asked = f.m_askedRight = 0;
+    m_autoAt                   = m_now + 0.05;
+    saveRound();
+    m_screen = ScreenE::FREE;
+}
+
+void App::endPractice()
+{
+    FreeT &f = m_free;
+    if ( f.m_original )
+    {
+        f.m_round = *f.m_original;
+        f.m_original.reset();
+    }
+    else if ( f.m_round.m_practice )
+    {
+        // The round set aside is lost: go on from this one, its list is the old one.
+        f.m_round.m_practice = false;
+        f.m_round.m_written  = true;
+    }
+    std::remove( originalPath().c_str() );
+    saveRound();
+    freeResume();
 }
 
 void App::reviewScreen()
 {
+    if ( m_review && m_reviewPick >= 0 && m_reviewPick < static_cast<int>( m_review->m_moves.size() ) )
+    {
+        reviewDetail();
+        return;
+    }
     m_ui.draw( m_ui.text( "review.title" ), CanvasW * 0.5f, 30.0f, 52.0f, colours::Gold, AlignE::CENTRE );
     if ( !m_review )
     {
@@ -715,21 +852,36 @@ void App::reviewScreen()
         {
             waited   = 0;
             m_review = trainer::reviewGame( *m_reviewGame, 0, 60, 4242 );
+            // A counted free game still waiting for the error profile goes in now.
+            auto      &pending = m_progress.m_profilePending;
+            const auto it      = std::find( pending.begin(), pending.end(), m_reviewQueued );
+            if ( !m_reviewQueued.empty() && it != pending.end() )
+            {
+                pending.erase( it );
+                trainer::addReview( m_progress, *m_review );
+                save();
+            }
         }
         return;
     }
+    m_reviewPick                  = -1;
     const trainer::GameReviewT &r = *m_review;
     float                       y = 110.0f;
     y += m_ui.drawWrapped( m_ui.text( "review.summary", { std::to_string( r.m_decisions ), std::to_string( r.m_moves.size() ),
                                                           std::to_string( static_cast<int>( r.m_total * 10 + 0.5 ) / 10 ) +
                                                               "," + std::to_string( static_cast<int>( r.m_total * 10 + 0.5 ) % 10 ) } ),
                            CanvasW * 0.5f, y, CanvasW - 80.0f, 28.0f, colours::Light, AlignE::CENTRE ) +
-         20.0f;
+         8.0f;
     if ( r.m_moves.empty() )
         m_ui.drawWrapped( m_ui.text( "review.clean" ), CanvasW * 0.5f, y, CanvasW - 80.0f, 32.0f, colours::Good, AlignE::CENTRE );
+    else
+        y += m_ui.drawWrapped( m_ui.text( "review.tap" ), CanvasW * 0.5f, y, CanvasW - 80.0f, 22.0f, colours::Soft,
+                               AlignE::CENTRE ) +
+             12.0f;
     for ( size_t i = 0; i < r.m_moves.size() && y < 1000.0f; ++i )
     {
-        const trainer::ReviewMoveT &m = r.m_moves[ i ];
+        const trainer::ReviewMoveT &m   = r.m_moves[ i ];
+        const float                 top = y;
         m_ui.drawCard( m.m_played, { 40.0f, y, 70.0f, 70.0f * CardRatio } );
         m_ui.drawCard( m.m_best, { 120.0f, y, 70.0f, 70.0f * CardRatio }, Color{ 255, 255, 200, 255 } );
         const int tenths = static_cast<int>( m.m_loss * 10 + 0.5 );
@@ -741,7 +893,7 @@ void App::reviewScreen()
             best += " " + m_ui.text( "review.also", { others } );
         const float head = m_ui.drawWrapped(
             m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), best } ), 210.0f,
-            y + 4.0f, CanvasW - 230.0f, 24.0f, colours::Light ) - 24.0f * 1.15f;
+            y + 4.0f, CanvasW - 260.0f, 24.0f, colours::Light ) - 24.0f * 1.15f;
         y += std::max( 0.0f, head );
         // Where the card was played: led, or onto which cards.
         std::string before;
@@ -755,14 +907,125 @@ void App::reviewScreen()
         if ( !m.m_reason.empty() )
             m_ui.draw( m_ui.text( m.m_reason ), 210.0f, y + 86.0f, 22.0f, colours::Gold );
         y += std::max( 70.0f * CardRatio, m.m_reason.empty() ? 86.0f : 112.0f ) + 14.0f;
+        // The whole row opens the moment.
+        const Rectangle row = { 30.0f, top - 6.0f, CanvasW - 60.0f, y - top };
+        m_ui.draw( ">", CanvasW - 40.0f, top + ( y - top ) * 0.5f - 30.0f, 40.0f, colours::Soft, AlignE::RIGHT );
+        if ( m_ui.tapped( row ) ||
+             ( i == 0 && m_options.m_autoplay &&
+               ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ) && m_now > m_autoAt ) )
+        {
+            m_autoAt      = m_now + 0.05;
+            m_reviewPick  = static_cast<int>( i );
+            m_reviewTrick = m.m_trick;
+        }
     }
     m_ui.drawWrapped( m_ui.text( "review.note" ), CanvasW * 0.5f, 1050.0f, CanvasW - 80.0f, 22.0f, colours::Soft, AlignE::CENTRE );
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) ||
-         ( m_options.m_autoplay && m_options.m_screen != "freereview" && m_now > m_autoAt ) )
+         ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) != 0 && m_now > m_autoAt ) )
     {
         m_autoAt = m_now + 0.05;
         m_screen = m_reviewBack;
     }
+}
+
+void App::reviewDetail()
+{
+    const doko::Game           &game = *m_reviewGame;
+    const trainer::ReviewMoveT &m    = m_review->m_moves[ m_reviewPick ];
+    m_reviewTrick                    = std::clamp( m_reviewTrick, 0, m.m_trick );
+    const bool       atMove          = m_reviewTrick == m.m_trick;
+    const doko::Game at              = trainer::gameAt( game, atMove ? m.m_card : m_reviewTrick * doko::PlayerCount );
+    m_ui.draw( m_ui.text( atMove ? "review.at_move" : "review.at_trick",
+                          { std::to_string( m_reviewTrick + 1 ), std::to_string( m.m_trick + 1 ) } ),
+               CanvasW * 0.5f, 24.0f, 34.0f, colours::Gold, AlignE::CENTRE );
+    // The seats with the parties as the player knew them then.
+    const doko::PartyView view( at, 0 );
+    for ( int seat = 0; seat < doko::PlayerCount; ++seat )
+    {
+        const auto [ place, align ] = labelPlace( seat );
+        std::string label           = m_ui.text( "seat." + std::to_string( seat ) );
+        if ( view.partyOf( seat ).has_value() )
+            label += " · " + m_ui.text( "party." + std::to_string( static_cast<int>( *view.partyOf( seat ) ) ) );
+        m_ui.draw( label, place.x, place.y, 26.0f, colours::Light, align );
+    }
+    const doko::TrickT &trick = game.tricks()[ m_reviewTrick ];
+    if ( atMove && m.m_before.empty() )
+        m_ui.draw( m_ui.text( "review.your_lead" ), CanvasW * 0.5f, 300.0f, 28.0f, colours::Soft, AlignE::CENTRE );
+    if ( atMove )
+        drawTrick( m.m_before, trick.m_leader, static_cast<int>( m.m_before.size() ), -1, false );
+    else
+        drawTrick( { trick.m_cards.begin(), trick.m_cards.end() }, trick.m_leader, doko::PlayerCount, trick.m_winner,
+                   false );
+    // Through the tricks before, and back to the card.
+    static bool browsed = false; // the autoplay of "freestelle" looks at the trick before once
+    if ( m_ui.button( { 40.0f, 610.0f, 310.0f, 70.0f }, m_ui.text( "review.prev" ), 28.0f, m_reviewTrick > 0 ) ||
+         ( m_options.m_autoplay && m_options.m_screen == "freestelle" && !browsed && m_reviewTrick > 0 &&
+           m_now > m_autoAt + 0.5 ) )
+    {
+        browsed = true;
+        --m_reviewTrick;
+    }
+    if ( m_ui.button( { 370.0f, 610.0f, 310.0f, 70.0f }, m_ui.text( "review.next" ), 28.0f, !atMove ) )
+        ++m_reviewTrick;
+    // The hand then; at the card the better ones raised, the ones not allowed grey.
+    std::vector<bool>       raised;
+    std::vector<doko::Card> marked = { m.m_best };
+    marked.insert( marked.end(), m.m_alsoGood.begin(), m.m_alsoGood.end() );
+    for ( const doko::Card &c : at.hand( 0 ) )
+    {
+        const auto it = std::find( marked.begin(), marked.end(), c );
+        raised.push_back( atMove && it != marked.end() );
+        if ( atMove && it != marked.end() )
+            marked.erase( it ); // one copy of a card is enough
+    }
+    drawHand( at.hand( 0 ), 740.0f, 96.0f, atMove ? at.legal() : std::vector<doko::Card>(), raised, &at );
+    float y = 900.0f;
+    if ( atMove )
+    {
+        std::string best = cardName( m.m_best ), others;
+        for ( const doko::Card &c : m.m_alsoGood )
+            others += ( others.empty() ? "" : ", " ) + cardName( c );
+        if ( !others.empty() )
+            best += " " + m_ui.text( "review.also", { others } );
+        // The card played and the better one small, as in the list.
+        m_ui.drawCard( m.m_played, { 40.0f, y, 56.0f, 56.0f * CardRatio } );
+        m_ui.drawCard( m.m_best, { 104.0f, y, 56.0f, 56.0f * CardRatio }, Color{ 255, 255, 200, 255 } );
+        y += m_ui.drawWrapped( m_ui.text( "review.played", { cardName( m.m_played ), best } ), 180.0f, y, CanvasW - 220.0f,
+                               24.0f, colours::Light ) +
+             4.0f;
+        const int tenths = static_cast<int>( m.m_loss * 10 + 0.5 );
+        y += m_ui.drawWrapped( m_ui.text( "review.cost", { std::to_string( tenths / 10 ) + "," + std::to_string( tenths % 10 ),
+                                                           std::to_string( static_cast<int>( m.m_augen + 0.5 ) ) } ),
+                               180.0f, y, CanvasW - 220.0f, 22.0f, colours::Soft ) +
+             4.0f;
+        if ( !m.m_reason.empty() )
+            m_ui.drawWrapped( m_ui.text( m.m_reason ), 180.0f, y, CanvasW - 220.0f, 22.0f, colours::Gold );
+    }
+    else
+    {
+        y += m_ui.drawWrapped( m_ui.text( "review.trick_won", { std::to_string( m_reviewTrick + 1 ),
+                                                                m_ui.text( "seat." + std::to_string( trick.m_winner ) ),
+                                                                std::to_string( trick.points() ) } ),
+                               40.0f, y, CanvasW - 80.0f, 26.0f, colours::Light ) +
+             4.0f;
+        m_ui.drawWrapped( m_ui.text( "review.browse" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft );
+    }
+    // Play on from here: only a free game has a round to play on in.
+    if ( m_reviewRound )
+    {
+        if ( m_ui.button( { 40.0f, 1040.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "review.replay" ), 34.0f, true,
+                          colours::Gold ) ||
+             ( m_options.m_autoplay && m_options.m_screen == "freepractice" && m_now > m_autoAt + 0.5 ) )
+        {
+            startPractice( m );
+            return;
+        }
+    }
+    else
+        m_ui.drawWrapped( m_ui.text( "review.replay_free" ), CanvasW * 0.5f, 1060.0f, CanvasW - 80.0f, 22.0f, colours::Soft,
+                          AlignE::CENTRE );
+    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "review.list" ), 34.0f ) )
+        m_reviewPick = -1;
 }
 
 } // namespace app

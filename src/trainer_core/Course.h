@@ -10,6 +10,7 @@
  */
 #pragma once
 
+#include "trainer_core/Analysis.h"
 #include "trainer_core/Errors.h"
 #include "trainer_core/Lessons.h"
 
@@ -93,6 +94,16 @@ struct TournamentT
     int m_place = 0; ///< the player's place at the table, 1 to 4
 };
 
+/** The costly cards of the reviewed games for one reason (the error profile, "Fehlerbild"). */
+struct ProfileEntryT
+{
+    int    m_count = 0;   ///< how many cards
+    double m_loss  = 0.0; ///< what they cost together, in game points
+};
+
+/** At most this many free games wait for their review for the error profile; older ones are dropped. */
+constexpr int ProfilePendingMax = 12;
+
 /** Everything that is saved. */
 struct ProgressT
 {
@@ -112,6 +123,9 @@ struct ProgressT
     double                              m_rating = 1000.0; ///< the player's rating in the free games (doko::updateRating)
     std::map<int, std::array<int, 4>>   m_countDays;   ///< by day: counting answers in lessons and right, in games and right
     std::vector<TournamentT>            m_tournaments; ///< the finished tournament rounds
+    std::map<std::string, ProfileEntryT> m_profile;    ///< the error profile, by reason key ("review.fox", "other")
+    int                                 m_profileGames = 0; ///< the games reviewed for it
+    std::vector<std::string>            m_profilePending; ///< counted free games not yet reviewed (doko::Round::save())
 };
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the
@@ -130,6 +144,25 @@ std::string rulesKey( const doko::RulesT &rules, int level );
  *  @param[in] tips tips asked for in it
  */
 void countGame( ProgressT &progress, const doko::Game &game, int level, int undos = 0, int tips = 0 );
+
+/** @brief Adds a game's review to the error profile: each costly card under its reason ("other" without one).
+ *  @param[in,out] progress the progress
+ *  @param[in] review the review of one game
+ */
+void addReview( ProgressT &progress, const GameReviewT &review );
+
+/** @brief Puts a counted free game into the queue for the error profile (the oldest drop out past
+ *         ProfilePendingMax).
+ *  @param[in,out] progress the progress
+ *  @param[in] round the round with the finished game, as doko::Round::save() writes it
+ */
+void queueReview( ProgressT &progress, const std::string &round );
+
+/** @brief The reasons of the error profile, the most costly first.
+ *  @param[in] progress the progress
+ *  @return the reason keys with their entries
+ */
+std::vector<std::pair<std::string, ProfileEntryT>> profileRanking( const ProgressT &progress );
 
 /** @brief The days in a row the player has practised, with up to two free days in each week (PLAN 5, Serie).
  *  @param[in] days the days practised, ascending

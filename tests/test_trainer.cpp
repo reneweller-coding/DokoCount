@@ -5,7 +5,10 @@
 #include "doctest.h"
 
 #include "trainer_core/Analysis.h"
+#include "trainer_core/Course.h"
 #include "trainer_core/Play.h"
+
+#include "doko_core/Bot.h"
 #include "trainer_core/Simulation.h"
 #include "trainer_core/SuitRun.h"
 
@@ -528,4 +531,65 @@ TEST_CASE( "the tasks of K9 and B8" )
         CHECK( task.m_questions[ 0 ].m_choices.size() == 3 );
         CHECK( task.m_questions[ 0 ].m_explainArgs.size() == 9 );
     }
+}
+
+/** @brief Test: the error profile adds the reviewed games by reason, queues games and is saved and read again. */
+TEST_CASE( "the error profile adds the reviewed games by reason, queues games and is saved and read again" )
+{
+    ProgressT   progress;
+    GameReviewT review;
+    ReviewMoveT fox;
+    fox.m_reason = "review.fox";
+    fox.m_loss   = 1.5;
+    ReviewMoveT plain;
+    plain.m_loss   = 0.25;
+    review.m_moves = { fox, plain, fox };
+    addReview( progress, review );
+    addReview( progress, GameReviewT() );
+    CHECK( progress.m_profileGames == 2 );
+    CHECK( progress.m_profile[ "review.fox" ].m_count == 2 );
+    CHECK( progress.m_profile[ "review.fox" ].m_loss == doctest::Approx( 3.0 ) );
+    CHECK( progress.m_profile[ "other" ].m_count == 1 );
+    const auto ranking = profileRanking( progress );
+    REQUIRE( ranking.size() == 2 );
+    CHECK( ranking[ 0 ].first == "review.fox" );
+
+    for ( int i = 0; i < ProfilePendingMax + 3; ++i )
+        queueReview( progress, "game " + std::to_string( i ) );
+    REQUIRE( static_cast<int>( progress.m_profilePending.size() ) == ProfilePendingMax );
+    CHECK( progress.m_profilePending.front() == "game 3" ); // the oldest dropped
+
+    ProgressT back;
+    REQUIRE( loadProgress( saveProgress( progress ), back ) );
+    CHECK( back.m_profileGames == 2 );
+    CHECK( back.m_profile[ "review.fox" ].m_count == 2 );
+    CHECK( back.m_profile[ "review.fox" ].m_loss == doctest::Approx( 3.0 ) );
+    CHECK( back.m_profile[ "other" ].m_loss == doctest::Approx( 0.25 ) );
+    CHECK( back.m_profilePending == progress.m_profilePending );
+    // A file of an older version has none of it.
+    ProgressT old;
+    REQUIRE( loadProgress( "{\"rating\": 1100}", old ) );
+    CHECK( old.m_profile.empty() );
+    CHECK( old.m_profileGames == 0 );
+    CHECK( old.m_profilePending.empty() );
+}
+
+/** @brief Test: a finished game as it stood at a moment. */
+TEST_CASE( "a finished game as it stood at a moment" )
+{
+    doko::Rng                                                     rng( 5 );
+    const std::array<std::vector<doko::Card>, doko::PlayerCount> hands = doko::dealHands( doko::RulesT(), rng );
+    doko::Game                                                    game( doko::RulesT(), hands, 0 );
+    doko::Rng                                                     bots( 9 );
+    while ( !game.isOver() )
+        game.play( doko::botCard( game, doko::BotStyleT(), bots ) );
+    const doko::Game start = gameAt( game, 0 );
+    CHECK( start.trickIndex() == 0 );
+    CHECK( start.hand( 0 ) == hands[ 0 ] );
+    const doko::Game later = gameAt( game, 13 );
+    CHECK( later.trickIndex() == 3 );
+    CHECK( later.current().m_played == 1 );
+    CHECK( later.current().m_cards[ 0 ] == game.tricks()[ 3 ].m_cards[ 0 ] );
+    const doko::Game end = gameAt( game, 1000 );
+    CHECK( end.isOver() );
 }

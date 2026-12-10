@@ -104,9 +104,22 @@ dann nur noch im Kopf.
   Ansagen, Zählfragen, Tipps und zurückgenommene Karten. Dazu die Wertung, die Turniere und die **Zählkurve**: der
   Anteil richtig gezählter Augen je Woche, in den Lektionen und im freien Spiel. Zu finden in der Kladde und nach
   jedem freien Spiel.
+- **Fehlerbild:** Jedes gezählte freie Spiel wird nachgerechnet wie in der Auswertung – sofort, wenn du die
+  Auswertung öffnest, sonst beim nächsten Öffnen der Spielstatistik (dort steht dann kurz, wie viele Spiele noch
+  nachgerechnet werden; höchstens die letzten zwölf warten). Die Statistik zeigt die drei teuersten Gründe: wie oft
+  und wie viele Spielpunkte zusammen, mit einem Rat dazu. Teure Karten ohne einfachen Grund stehen gesammelt unter
+  „Teure Karten ohne einfachen Grund“.
 - **Auswertung:** Nach jedem freien Spiel und nach den Lektionen, in denen du selbst spielst, rechnet der starke Bot
   jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und, wenn eine
   einfache Regel passt, dem Grund (Fuchs verloren, Partner überstochen, nicht geschmiert …).
+  - **Stelle ansehen:** Tippe auf einen Zug der Liste. Du siehst den Tisch in diesem Moment: den Stich bis dahin, wer
+    was gelegt hat, deine Hand von damals (die bessere Karte und die fast so guten angehoben, nicht erlaubte grau),
+    den Preis und den Grund. Mit „Stich zurück“ und „Stich weiter“ blätterst du durch die Stiche davor.
+  - **Von hier neu spielen** (nur bei Partien aus dem freien Spiel): dieselbe Verteilung, dieselben Züge bis zu
+    dieser Entscheidung, dann spielst du weiter gegen Gegner derselben Stufe. Eine solche Übungsstellung zählt
+    nicht: keine Punkteliste, keine Statistik, keine Wertung, kein Turnierspiel. Oben steht „Übungsstellung – zählt
+    nicht“. Danach geht es zurück zur Auswertung oder mit einem neuen Spiel der alten Runde weiter; die laufende
+    Runde wartet so lange beiseite, auch wenn du die App schließt.
 - **Wiederholen:** Karten, Stichmuster und Lektionen, die laut Karteikasten heute fällig sind.
 - **Fehlertraining:** Wenn eine Fehlerart sich häuft (etwa Asse als Zehn), bietet die Startseite eine Runde genau
   dagegen an.

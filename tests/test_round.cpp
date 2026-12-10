@@ -123,3 +123,50 @@ TEST_CASE( "the levels and the rating" )
         CHECK( round.m_game->isOver() );
     }
 }
+
+/** @brief Test: a practice position: the game again from a card on, counted nowhere, saved and read again. */
+TEST_CASE( "a practice position: the game again from a card on, counted nowhere, saved and read again" )
+{
+    Round round;
+    round.m_level = 1;
+    round.deal( RulesT(), 77 );
+    round.begin( ReserveE::HEALTHY, GameTypeE::NORMAL, 5 );
+    playOut( round, 300 );
+    round.finish();
+    REQUIRE( round.m_games == 1 );
+    const std::array<int, PlayerCount> totals = round.m_totals;
+    const std::vector<MoveT>           moves  = round.m_moves;
+
+    Round practice = round;
+    CHECK_FALSE( practice.practiceFrom( 1000 ) ); // no such card
+    CHECK_FALSE( practice.m_practice );
+    REQUIRE( practice.practiceFrom( 9 ) );
+    CHECK( practice.m_practice );
+    CHECK_FALSE( practice.m_written );
+    // The moves before the tenth card are kept, the card itself and all after it are gone.
+    int cards = 0;
+    for ( const MoveT &m : practice.m_moves )
+        cards += m.m_call ? 0 : 1;
+    CHECK( cards == 9 );
+    for ( size_t i = 0; i < practice.m_moves.size(); ++i )
+        CHECK( practice.m_moves[ i ].m_card == moves[ i ].m_card );
+    CHECK( practice.m_game->trickIndex() == 2 );
+    CHECK( practice.m_game->current().m_played == 1 );
+    CHECK( practice.m_game->dealt( 0 ) == round.m_game->dealt( 0 ) );
+
+    // Saved and read again, it is still a practice position.
+    Round back;
+    REQUIRE( back.load( practice.save() ) );
+    CHECK( back.m_practice );
+    CHECK( back.m_moves.size() == practice.m_moves.size() );
+
+    // Played to the end, it does not touch the list.
+    playOut( practice, 900 );
+    practice.finish();
+    CHECK( practice.m_written );
+    CHECK( practice.m_games == 1 );
+    CHECK( practice.m_totals == totals );
+    // The next deal is a normal game again.
+    practice.deal( RulesT(), 78 );
+    CHECK_FALSE( practice.m_practice );
+}
