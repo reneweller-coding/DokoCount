@@ -40,7 +40,18 @@ constexpr Color Soft      = { 186, 210, 192, 255 }; ///< secondary text on the f
 constexpr Color Gold      = { 232, 190, 90, 255 };  ///< highlights
 constexpr Color Good      = { 120, 200, 120, 255 }; ///< right
 constexpr Color Bad       = { 236, 120, 100, 255 }; ///< wrong
+constexpr Color Amber     = { 240, 172, 82, 255 };  ///< a gentle "not quite" in the lessons' feedback
+constexpr Color Panel     = { 0, 0, 0, 52 };        ///< the translucent ground of a panel on the felt
 } // namespace colours
+
+/** The four suits, for drawn pips (celebrations, emblems). */
+enum class PipE
+{
+    CLUBS,    ///< Kreuz
+    SPADES,   ///< Pik
+    HEARTS,   ///< Herz
+    DIAMONDS  ///< Karo
+};
 
 /** How a text is placed against its point. */
 enum class AlignE
@@ -143,6 +154,47 @@ public:
      */
     float width( const std::string &text, float size ) const;
 
+    /** @brief The height drawWrapped() would use, without drawing.
+     *  @param[in] text the text
+     *  @param[in] width the width
+     *  @param[in] size the height of a line
+     *  @return the height
+     */
+    float measureWrapped( const std::string &text, float width, float size ) const;
+
+    /** @brief Draws the felt: the table colour with a fine grain and a soft vignette (each half on its own in the
+     *         split view, so nothing straddles the cut).
+     *  @param[in] alpha how opaque (below 1 for the fade between screens)
+     */
+    void drawBackground( float alpha = 1.0f ) const;
+
+    /** @brief Draws a panel: a rounded, translucent ground with an optional heading.
+     *  @param[in] box where
+     *  @param[in] heading its heading (empty for none)
+     *  @return where its content starts (below the heading)
+     */
+    float panel( Rectangle box, const std::string &heading = {} ) const;
+
+    /** @brief The height a panel adds around its content (heading and margins).
+     *  @param[in] heading whether it has a heading
+     *  @return the height
+     */
+    static float panelExtra( bool heading ) { return heading ? 66.0f : 28.0f; }
+
+    /** @brief Draws a suit's pip as a shape (the font has no suit signs).
+     *  @param[in] pip the suit
+     *  @param[in] centre where
+     *  @param[in] size its height
+     *  @param[in] colour its colour
+     */
+    void drawPip( PipE pip, Vector2 centre, float size, Color colour ) const;
+
+    /** @brief The box tapped this frame, for the answer's flash.
+     *  @param[out] box the box
+     *  @return true when something was tapped this frame
+     */
+    bool tappedNow( Rectangle &box ) const;
+
     /** @brief A button: drawn, and true when tapped this frame.
      *  @param[in] box where
      *  @param[in] label its text
@@ -219,7 +271,15 @@ public:
     float textScale() const { return m_textScale; }
 
 private:
-    Font                               m_font     = {};     ///< Barlow with the German letters
+    /** @brief Breaks a text into lines inside a width.
+     *  @param[in] text the text
+     *  @param[in] width the width
+     *  @param[in] size the text's height
+     *  @return the lines
+     */
+    std::vector<std::string> wrap( const std::string &text, float width, float size ) const;
+
+    Font                             m_font     = {};     ///< Barlow with the German letters
     std::map<std::string, std::string> m_texts;             ///< key to text
     std::map<int, Texture2D>           m_cards;             ///< kindOf() to picture
     Texture2D                          m_back     = {};     ///< the back
@@ -242,6 +302,10 @@ private:
     float                              m_textScale = 1.0f;  ///< the size of running text
     bool                               m_bigIndex = false;  ///< large corner indices
     Vector2                            m_offset   = {};     ///< where the canvas starts in the window
+    Texture2D                          m_grain    = {};     ///< the felt's grain and vignette, made once at the start
+    long                               m_frame    = 0;      ///< frames counted by beginFrame()
+    mutable long                       m_tapFrame = -1;     ///< the frame of the last tap on a box
+    mutable Rectangle                  m_tapBox   = {};     ///< and its box
 };
 
 } // namespace app

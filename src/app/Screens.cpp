@@ -47,6 +47,100 @@ std::string exportPath()
 const char *const Badges[] = { "fuchs", "doppelkopf", "karlchen", "schwarz", "serie7", "augen",
                                "karten", "partner", "blatt",     "probe",   "tag" };
 
+/** @brief Draws a badge as a medal: earned a gold disc with ribbons and its emblem, not yet earned a faint ring
+ *         with the emblem as a shadow.
+ *  @param[in] ui the shared parts (font, pips)
+ *  @param[in] badge the index in Badges
+ *  @param[in] c the centre
+ *  @param[in] r the radius
+ *  @param[in] earned whether it has been earned
+ */
+void drawMedal( const Ui &ui, int badge, Vector2 c, float r, bool earned )
+{
+    const Color ribbons[] = { { 176, 64, 52, 255 }, { 52, 96, 160, 255 }, { 60, 130, 80, 255 } };
+    const Color ink       = earned ? Color{ 110, 72, 18, 255 } : Fade( colours::Soft, 0.32f );
+    if ( earned )
+    {
+        // Two ribbon tails behind, a shadow, the rim and the face.
+        const Color band = ribbons[ badge % 3 ];
+        DrawTriangle( { c.x - 0.15f * r, c.y + 0.4f * r }, { c.x - 0.7f * r, c.y + 1.25f * r },
+                      { c.x - 0.25f * r, c.y + 1.1f * r }, band );
+        DrawTriangle( { c.x + 0.15f * r, c.y + 0.4f * r }, { c.x + 0.25f * r, c.y + 1.1f * r },
+                      { c.x + 0.7f * r, c.y + 1.25f * r }, band );
+        DrawCircleV( { c.x + 2.0f, c.y + 4.0f }, r, Fade( BLACK, 0.3f ) );
+        DrawCircleV( c, r, Color{ 196, 146, 52, 255 } );
+        DrawCircleV( c, r * 0.86f, colours::Gold );
+        DrawRing( c, r * 0.70f, r * 0.74f, 0.0f, 360.0f, 36, Fade( Color{ 150, 100, 30, 255 }, 0.6f ) );
+        DrawCircleV( { c.x - 0.3f * r, c.y - 0.35f * r }, r * 0.22f, Fade( WHITE, 0.25f ) ); // a glint
+    }
+    else
+    {
+        DrawCircleV( c, r, Fade( BLACK, 0.12f ) );
+        DrawRing( c, r - 2.5f, r, 0.0f, 360.0f, 40, Fade( colours::Soft, 0.35f ) );
+    }
+    const float s = r * 0.55f; // the emblem's scale
+    switch ( badge )
+    {
+    case 0: // Fuchs: a fox's head, a broad triangle with two ears.
+        DrawTriangle( { c.x - s, c.y - 0.45f * s }, { c.x, c.y + 0.85f * s }, { c.x + s, c.y - 0.45f * s }, ink );
+        DrawTriangle( { c.x - s, c.y - 0.45f * s }, { c.x - 0.45f * s, c.y - 0.45f * s }, { c.x - 0.8f * s, c.y - s },
+                      ink );
+        DrawTriangle( { c.x + 0.45f * s, c.y - 0.45f * s }, { c.x + s, c.y - 0.45f * s }, { c.x + 0.8f * s, c.y - s },
+                      ink );
+        break;
+    case 1: // Doppelkopf: the 40 of a big trick.
+        ui.draw( "40", c.x, c.y - 0.85f * s, 1.7f * s, ink, AlignE::CENTRE );
+        break;
+    case 2: // Karlchen: the Kreuz of the Kreuz-Bube.
+        ui.drawPip( PipE::CLUBS, c, 1.8f * s, ink );
+        break;
+    case 3: // Schwarz: every trick, a full dark disc.
+        DrawCircleV( c, 0.75f * s, earned ? Color{ 40, 32, 24, 255 } : ink );
+        break;
+    case 4: // Eine Woche: seven dots in an arc.
+        for ( int i = 0; i < 7; ++i )
+        {
+            const float a = 3.14159f * ( 1.1f + 0.8f * i / 6.0f );
+            DrawCircleV( { c.x + std::cos( a ) * 0.85f * s, c.y + 0.3f * s + std::sin( a ) * 0.85f * s }, 0.16f * s, ink );
+        }
+        break;
+    case 5: // Augenzähler: an eye.
+        DrawEllipse( static_cast<int>( c.x ), static_cast<int>( c.y ), 1.0f * s, 0.55f * s, ink );
+        DrawCircleV( c, 0.38f * s, earned ? colours::Gold : Fade( BLACK, 0.3f ) );
+        DrawCircleV( c, 0.2f * s, ink );
+        break;
+    case 6: // Kartengedächtnis: three cards fanned.
+        for ( int i = -1; i <= 1; ++i )
+            DrawRectanglePro( { c.x, c.y + 0.7f * s, 0.75f * s, 1.15f * s }, { 0.375f * s, 1.25f * s }, 18.0f * i,
+                              i == 0 ? ink : Fade( ink, 0.75f ) );
+        break;
+    case 7: // Menschenkenner: two heads side by side.
+        for ( int i = -1; i <= 1; i += 2 )
+        {
+            DrawCircleV( { c.x + i * 0.42f * s, c.y - 0.3f * s }, 0.3f * s, ink );
+            DrawCircleSector( { c.x + i * 0.42f * s, c.y + 0.75f * s }, 0.55f * s, 180.0f, 360.0f, 16, ink );
+        }
+        break;
+    case 8: // Blattleser: a card with a Herz.
+        DrawRectangleRounded( { c.x - 0.55f * s, c.y - 0.8f * s, 1.1f * s, 1.6f * s }, 0.25f, 6, ink );
+        ui.drawPip( PipE::HEARTS, c, 0.9f * s, earned ? colours::Gold : Fade( BLACK, 0.3f ) );
+        break;
+    case 9: // Probe bestanden: a tick.
+        DrawLineEx( { c.x - 0.7f * s, c.y }, { c.x - 0.15f * s, c.y + 0.55f * s }, 0.28f * s, ink );
+        DrawLineEx( { c.x - 0.15f * s, c.y + 0.55f * s }, { c.x + 0.8f * s, c.y - 0.6f * s }, 0.28f * s, ink );
+        break;
+    default: // Tagesspiel: a sun.
+        DrawCircleV( c, 0.42f * s, ink );
+        for ( int i = 0; i < 8; ++i )
+        {
+            const float a = 3.14159f * i / 4.0f;
+            DrawLineEx( { c.x + std::cos( a ) * 0.6f * s, c.y + std::sin( a ) * 0.6f * s },
+                        { c.x + std::cos( a ) * 0.95f * s, c.y + std::sin( a ) * 0.95f * s }, 0.14f * s, ink );
+        }
+        break;
+    }
+}
+
 } // namespace
 
 std::string App::exportFolder()
@@ -80,6 +174,10 @@ void App::intro()
         for ( int i = 0; i < 4; ++i )
             m_ui.drawCard( *doko::parseCard( show[ i ] ), { 60.0f + i * 156.0f, 760.0f, 140.0f, 140.0f * CardRatio } );
     }
+    // Where in the three pages the player is.
+    for ( int i = 0; i < 3; ++i )
+        DrawCircleV( { CanvasW * 0.5f + ( i - 1 ) * 26.0f, 1090.0f }, i == page ? 7.0f : 5.0f,
+                     i == page ? colours::Gold : Fade( colours::Soft, 0.4f ) );
     if ( page < 2 )
     {
         if ( m_ui.button( { 160.0f, 1130.0f, 400.0f, 96.0f }, m_ui.text( "ui.continue" ), 40.0f ) )
@@ -95,7 +193,7 @@ void App::intro()
 
 void App::settings()
 {
-    m_ui.draw( m_ui.text( "ui.settings" ), CanvasW * 0.5f, 40.0f, 56.0f, colours::Gold, AlignE::CENTRE );
+    m_ui.draw( m_ui.text( "ui.settings" ), CanvasW * 0.5f, 22.0f, 56.0f, colours::Gold, AlignE::CENTRE );
     doko::RulesT &rules = m_progress.m_rules;
     auto          get   = [this]( const char *key, int fallback )
     {
@@ -107,10 +205,20 @@ void App::settings()
     for ( const auto &[ id, s ] : m_progress.m_lessons )
         mastered += s.m_mastered && id != "A0" ? 1 : 0;
 
-    float       y   = 130.0f;
-    const float h   = 66.0f;
-    const float gap = 10.0f;
-    auto        row = [&]( const std::string &label ) { const bool hit = m_ui.button( { 40.0f, y, CanvasW - 80.0f, h }, label, 28.0f ); y += h + gap; return hit; };
+    // Three panels: the rules, sound and look, the progress file. Rows are buttons that step through their values.
+    const float left = 24.0f, wide = CanvasW - 48.0f, noteW = wide - 40.0f;
+    const float h = 56.0f, gap = 8.0f;
+    float       y     = 0.0f;
+    float       inset = 0.0f; // room kept free at the right of a row (the preview of the cards)
+    auto        row   = [&]( const std::string &label )
+    {
+        const bool hit = m_ui.button( { left + 16.0f, y, wide - 32.0f - inset, h }, label, 27.0f );
+        y += h + gap;
+        return hit;
+    };
+    const float rulesNote = m_ui.measureWrapped( m_ui.text( "set.note" ), noteW, 22.0f );
+    y = m_ui.panel( { left, 96.0f, wide, Ui::panelExtra( true ) + 4 * ( h + gap ) + rulesNote },
+                    m_ui.text( "set.group.rules" ) );
     bool changed = false;
     if ( row( m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ) ) )
     {
@@ -135,6 +243,15 @@ void App::settings()
         rules.m_swinesCovert  = next == 2;
         changed               = true;
     }
+    y += m_ui.drawWrapped( m_ui.text( "set.note" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f + 12.0f;
+
+    // Unlocks (PLAN 5): table colours with 5 and 15 lessons mastered, the red back with 10.
+    const int   felts     = mastered >= 15 ? 3 : mastered >= 5 ? 2 : 1;
+    const int   backs     = mastered >= 10 ? 2 : 1;
+    const bool  locked    = felts < 3 || backs < 2;
+    const float lookNote  = locked ? m_ui.measureWrapped( m_ui.text( "felt.locked" ), noteW, 22.0f ) : -gap;
+    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 5 * ( h + gap ) + lookNote },
+                    m_ui.text( "set.group.look" ) );
     if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
     {
         m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
@@ -154,15 +271,15 @@ void App::settings()
         set( "index", index ? 0 : 1 );
         changed = true;
     }
-    // Unlocks (PLAN 5): table colours with 5 and 15 lessons mastered, the red back with 10.
-    const int felts = mastered >= 15 ? 3 : mastered >= 5 ? 2 : 1;
-    const int felt  = get( "felt", 0 );
+    // The table colour and the back, with the two shown beside them.
+    inset           = 150.0f;
+    const float pre = y;
+    const int   felt  = get( "felt", 0 );
     if ( row( m_ui.text( "set.felt", { m_ui.text( "felt." + std::to_string( felt ) ) } ) ) )
     {
         set( "felt", ( felt + 1 ) % felts );
         changed = true;
     }
-    const int backs = mastered >= 10 ? 2 : 1;
     const int back  = get( "back", 0 );
     if ( row( m_ui.text( "set.back", { m_ui.text( "back." + std::to_string( back ) ) } ) ) )
     {
@@ -174,20 +291,34 @@ void App::settings()
         m_ui.setLook( get( "felt", 0 ), get( "back", 0 ), get( "text", 100 ) / 100.0f, get( "index", 0 ) != 0 );
         save();
     }
-    y += m_ui.drawWrapped( m_ui.text( "set.note" ), 50.0f, y, CanvasW - 100.0f, 26.0f, colours::Soft ) + 10.0f;
-    if ( felts < 3 || backs < 2 )
-        m_ui.drawWrapped( m_ui.text( "felt.locked" ), 50.0f, y, CanvasW - 100.0f, 26.0f, colours::Soft );
-    m_ui.drawCard( *doko::parseCard( "CQ" ), { 560.0f, 920.0f, 60.0f, 60.0f * CardRatio } );
-    m_ui.drawBack( { 630.0f, 920.0f, 60.0f, 60.0f * CardRatio } );
+    inset = 0.0f;
+    {
+        // The preview: a card on a patch of the chosen felt, and the back.
+        const float     cw    = 56.0f;
+        const float     cy    = pre + ( 2 * h + gap - cw * CardRatio ) * 0.5f;
+        const Rectangle patch = { left + wide - 158.0f, pre, 142.0f, 2 * h + gap };
+        DrawRectangleRounded( patch, 0.15f, 8, m_ui.felt() );
+        DrawRectangleRoundedLinesEx( patch, 0.15f, 8, 1.5f, Fade( colours::Light, 0.2f ) );
+        m_ui.drawCard( *doko::parseCard( "CQ" ), { patch.x + 10.0f, cy, cw, cw * CardRatio } );
+        m_ui.drawBack( { patch.x + 76.0f, cy, cw, cw * CardRatio } );
+    }
+    if ( locked )
+        y += m_ui.drawWrapped( m_ui.text( "felt.locked" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f;
+    else
+        y -= gap;
+    y += 8.0f + 12.0f;
+
     // Taking the progress to another device.
-    if ( m_ui.button( { 40.0f, 1050.0f, 310.0f, 80.0f }, m_ui.text( "set.export" ), 28.0f ) )
+    y                 = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 72.0f }, m_ui.text( "set.group.progress" ) );
+    const float halfW = ( wide - 32.0f - 12.0f ) * 0.5f;
+    if ( m_ui.button( { left + 16.0f, y, halfW, 72.0f }, m_ui.text( "set.export" ), 26.0f ) )
     {
         std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
         out << trainer::saveProgress( m_progress );
         m_toast      = m_ui.text( "set.exported", { exportPath() } );
         m_toastUntil = m_now + 4.0;
     }
-    if ( m_ui.button( { 370.0f, 1050.0f, 310.0f, 80.0f }, m_ui.text( "set.import" ), 28.0f ) )
+    if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 72.0f }, m_ui.text( "set.import" ), 26.0f ) )
     {
         std::ifstream      in( exportPath(), std::ios::binary );
         std::stringstream  content;
@@ -203,247 +334,351 @@ void App::settings()
             m_toast = m_ui.text( "set.import_failed", { exportPath() } );
         m_toastUntil = m_now + 4.0;
     }
-    if ( m_ui.button( { 40.0f, 1150.0f, 440.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+    if ( m_ui.button( { 40.0f, 1160.0f, CanvasW - 80.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }
 
 void App::kladde()
 {
-    m_ui.draw( m_ui.text( "kladde.title" ), CanvasW * 0.5f, 30.0f, 56.0f, colours::Gold, AlignE::CENTRE );
-    float y = 110.0f;
-    m_ui.draw( m_ui.text( "kladde.lessons" ), 40.0f, y, 30.0f, colours::Light );
-    y += 44.0f;
-    // Two columns of the lessons played.
-    int n = 0;
-    for ( const trainer::LessonT &l : trainer::lessons() )
-    {
-        const trainer::LessonStateT s = m_course.state( l.m_id );
-        if ( s.m_tasks == 0 )
-            continue;
-        const float x  = 40.0f + ( n % 2 ) * 330.0f;
-        const float yy = y + ( n / 2 ) * 34.0f;
-        m_ui.draw( l.m_id + "  " + std::to_string( 100 * s.m_right / s.m_tasks ) + " %" + ( s.m_mastered ? "  *" : "" ), x,
-                   yy, 26.0f, colours::Soft );
-        ++n;
-    }
-    if ( n == 0 )
-        m_ui.draw( m_ui.text( "kladde.none" ), 40.0f, y, 26.0f, colours::Soft );
-    y += std::max( 1, ( n + 1 ) / 2 ) * 34.0f + 24.0f;
+    m_ui.draw( m_ui.text( "kladde.title" ), CanvasW * 0.5f, 22.0f, 56.0f, colours::Gold, AlignE::CENTRE );
+    const float left = 24.0f, wide = CanvasW - 48.0f, gap = 12.0f;
+    float       y    = 96.0f;
 
-    // The most common mistake.
-    std::string top  = m_ui.text( "kladde.none" );
-    int         most = 0;
-    for ( const auto &[ kind, count ] : m_progress.m_errors )
-        if ( count > most && kind != "none" )
+    // The lessons: a row per course, a tile per lesson, filled by its share right; gold rimmed when passed.
+    {
+        const char  courses[] = { 'A', 'K', 'P', 'B', 'T' };
+        const float cell = 44.0f, pitch = 48.0f, rowH = 50.0f;
+        const float top  = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 5 * rowH - 6.0f },
+                                       m_ui.text( "kladde.lessons" ) );
+        for ( int c = 0; c < 5; ++c )
         {
-            most = count;
-            top  = m_ui.text( "err." + kind );
-        }
-    y += m_ui.drawWrapped( m_ui.text( "kladde.errors", { top } ), 40.0f, y, CanvasW - 80.0f, 28.0f, colours::Light ) + 16.0f;
-
-    // The probes, the real table.
-    std::string probes;
-    for ( size_t i = m_progress.m_probes.size() > 5 ? m_progress.m_probes.size() - 5 : 0; i < m_progress.m_probes.size(); ++i )
-        probes += ( probes.empty() ? "" : ", " ) + dateOf( m_progress.m_probes[ i ].m_day ) + " " +
-                  std::to_string( m_progress.m_probes[ i ].m_right ) + "/" + std::to_string( m_progress.m_probes[ i ].m_total );
-    y += m_ui.drawWrapped( m_ui.text( "kladde.probe", { probes.empty() ? m_ui.text( "kladde.none" ) : probes } ), 40.0f, y,
-                           CanvasW - 80.0f, 28.0f, colours::Light ) +
-         16.0f;
-    int exact = 0;
-    for ( const trainer::LogEntryT &e : m_progress.m_log )
-        exact += e.m_own == e.m_actual ? 1 : 0;
-    int appRight = 0, appTasks = 0;
-    for ( const auto &[ id, s ] : m_progress.m_lessons )
-    {
-        appRight += s.m_right;
-        appTasks += s.m_tasks;
-    }
-    y += m_ui.drawWrapped( m_ui.text( "kladde.log", { std::to_string( exact ), std::to_string( m_progress.m_log.size() ),
-                                                      std::to_string( appTasks ? 100 * appRight / appTasks : 0 ) } ),
-                           40.0f, y, CanvasW - 80.0f, 28.0f, colours::Light ) +
-         16.0f;
-
-    // The calibration of B3: per chance chosen, how often the bots' rollouts won.
-    if ( !m_progress.m_calibration.empty() )
-    {
-        m_ui.draw( m_ui.text( "kladde.calibration" ), 40.0f, y, 26.0f, colours::Light );
-        y += 36.0f;
-        for ( int level = 0; level < 5; ++level )
-        {
-            int count = 0, sum = 0;
-            for ( const auto &c : m_progress.m_calibration )
-                if ( c[ 0 ] == level )
+            const float ry = top + c * rowH;
+            m_ui.draw( m_ui.text( std::string( "course." ) + courses[ c ] ), left + 20.0f, ry + 11.0f, 20.0f,
+                       colours::Soft );
+            int n = 0;
+            for ( const trainer::LessonT &l : trainer::lessons() )
+            {
+                if ( l.m_course != courses[ c ] )
+                    continue;
+                const trainer::LessonStateT s   = m_course.state( l.m_id );
+                const Rectangle             box = { left + 112.0f + n * pitch, ry, cell, cell };
+                ++n;
+                if ( s.m_tasks == 0 )
                 {
-                    ++count;
-                    sum += c[ 1 ];
+                    DrawRectangleRoundedLinesEx( box, 0.25f, 6, 1.5f, Fade( colours::Light, 0.14f ) );
+                    m_ui.draw( l.m_id, box.x + cell * 0.5f, box.y + 12.0f, 17.0f, Fade( colours::Soft, 0.45f ),
+                               AlignE::CENTRE );
+                    continue;
                 }
-            m_ui.draw( m_ui.text( "chance." + std::to_string( level ) ) + ": " +
-                           ( count ? std::to_string( sum / count ) + " % (" + std::to_string( count ) + ")" : "–" ),
-                       60.0f + ( level % 2 ) * 320.0f, y + ( level / 2 ) * 32.0f, 24.0f, colours::Soft );
+                const float share = static_cast<float>( s.m_right ) / s.m_tasks;
+                DrawRectangleRounded( box, 0.25f, 6, Fade( colours::Good, 0.18f + 0.5f * share ) );
+                if ( s.m_mastered )
+                    DrawRectangleRoundedLinesEx( box, 0.25f, 6, 2.5f, colours::Gold );
+                m_ui.draw( l.m_id, box.x + cell * 0.5f, box.y + 3.0f, 17.0f, colours::Light, AlignE::CENTRE );
+                m_ui.draw( std::to_string( static_cast<int>( 100 * share + 0.5f ) ), box.x + cell * 0.5f, box.y + 22.0f, 17.0f,
+                           s.m_mastered ? colours::Gold : colours::Light, AlignE::CENTRE );
+            }
         }
-        y += 3 * 32.0f + 10.0f;
+        y = top + 5 * rowH + 8.0f + gap;
     }
 
-    // The games of the day: right counts as bars, seconds as dots.
-    if ( !m_progress.m_dailyLog.empty() )
+    // The overview: the most common mistake, the probes, the real table.
     {
-        m_ui.draw( m_ui.text( "kladde.daily" ), 40.0f, y, 22.0f, colours::Light );
-        y += 30.0f;
-        const auto  &log   = m_progress.m_dailyLog;
-        const size_t first = log.size() > 20 ? log.size() - 20 : 0;
-        int          slow  = 1;
-        for ( size_t i = first; i < log.size(); ++i )
-            slow = std::max( slow, log[ i ][ 2 ] );
-        for ( size_t i = first; i < log.size(); ++i )
+        std::string top  = m_ui.text( "kladde.none" );
+        int         most = 0;
+        for ( const auto &[ kind, count ] : m_progress.m_errors )
+            if ( count > most && kind != "none" )
+            {
+                most = count;
+                top  = m_ui.text( "err." + kind );
+            }
+        std::string probes;
+        for ( size_t i = m_progress.m_probes.size() > 5 ? m_progress.m_probes.size() - 5 : 0; i < m_progress.m_probes.size();
+              ++i )
+            probes += ( probes.empty() ? "" : ", " ) + dateOf( m_progress.m_probes[ i ].m_day ) + " " +
+                      std::to_string( m_progress.m_probes[ i ].m_right ) + "/" +
+                      std::to_string( m_progress.m_probes[ i ].m_total );
+        int exact = 0;
+        for ( const trainer::LogEntryT &e : m_progress.m_log )
+            exact += e.m_own == e.m_actual ? 1 : 0;
+        int appRight = 0, appTasks = 0;
+        for ( const auto &[ id, s ] : m_progress.m_lessons )
         {
-            const float x = 40.0f + ( i - first ) * 30.0f;
-            const float h = 50.0f * log[ i ][ 1 ] / 2.0f;
-            DrawRectangleRec( { x, y + 50.0f - h, 20.0f, h }, colours::Gold );
-            DrawCircleV( { x + 10.0f, y + 50.0f - 50.0f * log[ i ][ 2 ] / slow }, 4.0f, colours::Light );
+            appRight += s.m_right;
+            appTasks += s.m_tasks;
         }
-        y += 64.0f;
+        const std::string lines[] = {
+            m_ui.text( "kladde.errors", { top } ),
+            m_ui.text( "kladde.probe", { probes.empty() ? m_ui.text( "kladde.none" ) : probes } ),
+            m_ui.text( "kladde.log", { std::to_string( exact ), std::to_string( m_progress.m_log.size() ),
+                                       std::to_string( appTasks ? 100 * appRight / appTasks : 0 ) } ) };
+        const float textW  = wide - 40.0f;
+        float       height = 0.0f;
+        for ( const std::string &l : lines )
+            height += m_ui.measureWrapped( l, textW, 24.0f ) + 6.0f;
+        float ty = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + height - 6.0f }, m_ui.text( "kladde.overview" ) );
+        for ( const std::string &l : lines )
+            ty += m_ui.drawWrapped( l, left + 20.0f, ty, textW, 24.0f, colours::Light ) + 6.0f;
+        y = ty + 8.0f + gap;
     }
 
-    // The badges.
-    const int all = static_cast<int>( sizeof( Badges ) / sizeof( Badges[ 0 ] ) );
-    m_ui.draw( m_ui.text( "kladde.badges", { std::to_string( m_progress.m_badges.size() ), std::to_string( all ) } ), 40.0f,
-               y, 28.0f, colours::Light );
-    y += 40.0f;
-    for ( int i = 0; i < all; ++i )
+    // The calibration of B3 (per chance chosen, how often the bots' rollouts won) and the games of the day, side by
+    // side when there are both.
+    const bool calibration = !m_progress.m_calibration.empty();
+    const bool daily       = !m_progress.m_dailyLog.empty();
+    if ( calibration || daily )
     {
-        const bool has = std::find( m_progress.m_badges.begin(), m_progress.m_badges.end(), Badges[ i ] ) !=
-                         m_progress.m_badges.end();
-        const float x  = 40.0f + ( i % 2 ) * 330.0f;
-        const float yy = y + ( i / 2 ) * 30.0f;
-        if ( yy > 1110.0f )
-            break;
-        m_ui.draw( std::string( has ? "* " : "  " ) + m_ui.text( std::string( "badge." ) + Badges[ i ] ), x, yy, 24.0f,
-                   has ? colours::Gold : Fade( colours::Soft, 0.6f ) );
+        const float h    = Ui::panelExtra( true ) + 5 * 26.0f + 4.0f;
+        const float half = calibration && daily ? ( wide - gap ) * 0.5f : wide;
+        float       x    = left;
+        if ( calibration )
+        {
+            float ty = m_ui.panel( { x, y, half, h }, m_ui.text( "kladde.calibration.title" ) );
+            for ( int level = 0; level < 5; ++level, ty += 26.0f )
+            {
+                int count = 0, sum = 0;
+                for ( const auto &c : m_progress.m_calibration )
+                    if ( c[ 0 ] == level )
+                    {
+                        ++count;
+                        sum += c[ 1 ];
+                    }
+                m_ui.draw( m_ui.text( "chance." + std::to_string( level ) ), x + 20.0f, ty, 20.0f, colours::Soft );
+                const Rectangle bar = { x + 130.0f, ty + 7.0f, half - 230.0f, 10.0f };
+                DrawRectangleRounded( bar, 1.0f, 4, Fade( colours::Light, 0.10f ) );
+                if ( count > 0 )
+                    DrawRectangleRounded( { bar.x, bar.y, bar.width * sum / count / 100.0f, bar.height }, 1.0f, 4,
+                                          colours::Gold );
+                m_ui.draw( count ? std::to_string( sum / count ) + " % (" + std::to_string( count ) + ")" : "–",
+                           x + half - 16.0f, ty, 18.0f, colours::Light, AlignE::RIGHT );
+            }
+            x += half + gap;
+        }
+        if ( daily )
+        {
+            // Right counts as bars, seconds as dots, the last games.
+            const float ty    = m_ui.panel( { x, y, half, h }, m_ui.text( "kladde.daily.title" ) );
+            const auto &log   = m_progress.m_dailyLog;
+            const int   fit   = static_cast<int>( ( half - 40.0f ) / 26.0f );
+            const size_t first = log.size() > static_cast<size_t>( fit ) ? log.size() - fit : 0;
+            int          slow  = 1;
+            for ( size_t i = first; i < log.size(); ++i )
+                slow = std::max( slow, log[ i ][ 2 ] );
+            const float base = ty + 84.0f;
+            DrawRectangleRec( { x + 18.0f, base, half - 36.0f, 1.5f }, Fade( colours::Light, 0.25f ) );
+            for ( size_t i = first; i < log.size(); ++i )
+            {
+                const float bx = x + 20.0f + ( i - first ) * 26.0f;
+                const float bh = 76.0f * log[ i ][ 1 ] / 2.0f;
+                if ( bh > 0.0f )
+                    DrawRectangleRounded( { bx, base - bh, 18.0f, bh }, 0.3f, 4, colours::Gold );
+                DrawCircleV( { bx + 9.0f, base - 76.0f * log[ i ][ 2 ] / slow }, 4.0f, colours::Light );
+            }
+            m_ui.draw( m_ui.text( "kladde.daily.note" ), x + 20.0f, base + 8.0f, 16.0f, colours::Soft );
+        }
+        y += h + gap;
     }
-    if ( m_ui.button( { 40.0f, 1150.0f, 310.0f, 90.0f }, m_ui.text( "stats.open" ), 32.0f ) )
+
+    // The badges as medals, six to a row, the name under each.
+    {
+        const int   all  = static_cast<int>( sizeof( Badges ) / sizeof( Badges[ 0 ] ) );
+        const float rowH = 112.0f;
+        const float top  = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 2 * rowH - 8.0f },
+                                       m_ui.text( "kladde.badges", { std::to_string( m_progress.m_badges.size() ),
+                                                                     std::to_string( all ) } ) );
+        const float col  = ( wide - 20.0f ) / 6.0f;
+        for ( int i = 0; i < all; ++i )
+        {
+            const bool has = std::find( m_progress.m_badges.begin(), m_progress.m_badges.end(), Badges[ i ] ) !=
+                             m_progress.m_badges.end();
+            // The second row of five sits between the first row's medals.
+            const float   cx = left + 10.0f + col * ( i % 6 + 0.5f ) + ( i >= 6 ? col * 0.5f : 0.0f );
+            const Vector2 c  = { cx, top + ( i / 6 ) * rowH + 32.0f };
+            drawMedal( m_ui, i, c, 28.0f, has );
+            const std::string name = m_ui.text( std::string( "badge." ) + Badges[ i ] );
+            const float       size =
+                std::min( 17.0f, 17.0f * ( col - 14.0f ) / std::max( 1.0f, m_ui.width( name, 17.0f ) ) );
+            m_ui.draw( name, cx, c.y + 44.0f, size, has ? colours::Light : Fade( colours::Soft, 0.6f ), AlignE::CENTRE );
+        }
+    }
+
+    if ( m_ui.button( { 40.0f, 1160.0f, 310.0f, 86.0f }, m_ui.text( "stats.open" ), 32.0f ) )
     {
         m_statsBack = ScreenE::KLADDE;
         m_screen    = ScreenE::STATS;
     }
-    if ( m_ui.button( { 370.0f, 1150.0f, 310.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+    if ( m_ui.button( { 370.0f, 1160.0f, 310.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }
 
 void App::statsScreen()
 {
-    m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 24.0f, 52.0f, colours::Gold, AlignE::CENTRE );
-    float y = 96.0f;
+    m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 22.0f, 52.0f, colours::Gold, AlignE::CENTRE );
+    const float left = 24.0f, wide = CanvasW - 48.0f, gap = 12.0f, textW = wide - 40.0f, tx = left + 20.0f;
+    float       y = 92.0f;
+    // A paragraph drawn, or only measured (to size its panel first).
+    auto para = [&]( bool draw, const std::string &text, float x, float yy, float width, float size, Color colour )
+    { return draw ? m_ui.drawWrapped( text, x, yy, width, size, colour ) : m_ui.measureWrapped( text, width, size ); };
+
     // The rating and the tournaments.
-    std::string head = m_ui.text( "stats.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
-    if ( !m_progress.m_tournaments.empty() )
     {
-        int best = 4;
-        for ( const trainer::TournamentT &t : m_progress.m_tournaments )
-            best = std::min( best, t.m_place );
-        const trainer::TournamentT &last = m_progress.m_tournaments.back();
-        head += " · " + m_ui.text( "stats.tournaments", { std::to_string( m_progress.m_tournaments.size() ),
-                                                          std::to_string( best ), std::to_string( last.m_place ),
-                                                          std::to_string( last.m_total ) } );
+        std::string head = m_ui.text( "stats.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
+        if ( !m_progress.m_tournaments.empty() )
+        {
+            int best = 4;
+            for ( const trainer::TournamentT &t : m_progress.m_tournaments )
+                best = std::min( best, t.m_place );
+            const trainer::TournamentT &last = m_progress.m_tournaments.back();
+            head += " · " + m_ui.text( "stats.tournaments", { std::to_string( m_progress.m_tournaments.size() ),
+                                                              std::to_string( best ), std::to_string( last.m_place ),
+                                                              std::to_string( last.m_total ) } );
+        }
+        const float h  = m_ui.measureWrapped( head, textW, 24.0f );
+        const float ty = m_ui.panel( { left, y, wide, h + Ui::panelExtra( false ) } );
+        m_ui.drawWrapped( head, tx, ty, textW, 24.0f, colours::Light );
+        y += h + Ui::panelExtra( false ) + gap;
     }
-    y += m_ui.drawWrapped( head, 40.0f, y, CanvasW - 80.0f, 24.0f, colours::Light ) + 14.0f;
 
     // The counting curve: the share right per week, the last ten weeks; gold the lessons, light the free games.
-    m_ui.draw( m_ui.text( "stats.curve" ), 40.0f, y, 22.0f, colours::Light );
-    y += 30.0f;
-    const int                          week = today() / 7;
-    std::array<std::array<int, 4>, 10> weeks{};
-    for ( const auto &[ day, c ] : m_progress.m_countDays )
     {
-        const int ago = week - day / 7;
-        if ( ago >= 0 && ago < 10 )
-            for ( int i = 0; i < 4; ++i )
-                weeks[ 9 - ago ][ i ] += c[ i ];
-    }
-    const float h = 90.0f;
-    DrawLineEx( { 40.0f, y + h }, { CanvasW - 40.0f, y + h }, 2.0f, Fade( colours::Soft, 0.6f ) );
-    for ( int w = 0; w < 10; ++w )
-    {
-        const float x = 50.0f + w * 63.0f;
-        for ( int k = 0; k < 2; ++k )
+        const int                          week = today() / 7;
+        std::array<std::array<int, 4>, 10> weeks{};
+        bool                               any = false;
+        for ( const auto &[ day, c ] : m_progress.m_countDays )
         {
-            const int asked = weeks[ w ][ 2 * k ];
-            if ( asked == 0 )
-                continue;
-            const float share = static_cast<float>( weeks[ w ][ 2 * k + 1 ] ) / asked;
-            DrawRectangleRec( { x + k * 26.0f, y + h * ( 1.0f - share ), 22.0f, h * share },
-                              k == 0 ? colours::Gold : colours::Light );
+            const int ago = week - day / 7;
+            if ( ago >= 0 && ago < 10 )
+                for ( int i = 0; i < 4; ++i )
+                {
+                    weeks[ 9 - ago ][ i ] += c[ i ];
+                    any = any || ( i % 2 == 0 && c[ i ] > 0 );
+                }
         }
+        const float h  = 100.0f;
+        const float ty = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + h + 40.0f }, m_ui.text( "stats.curve" ) );
+        const float x0 = tx + 44.0f, x1 = left + wide - 20.0f, base = ty + 6.0f + h;
+        // The grid: 0, 50 and 100 %.
+        for ( int g = 0; g <= 2; ++g )
+        {
+            const float gy = base - h * g * 0.5f;
+            DrawRectangleRec( { x0, gy, x1 - x0, g == 0 ? 2.0f : 1.0f }, Fade( colours::Soft, g == 0 ? 0.5f : 0.18f ) );
+            m_ui.draw( std::to_string( 50 * g ), x0 - 8.0f, gy - 10.0f, 17.0f, colours::Soft, AlignE::RIGHT );
+        }
+        const float slot = ( x1 - x0 ) / 10.0f;
+        for ( int w = 0; w < 10; ++w )
+        {
+            const float x = x0 + w * slot + slot * 0.5f - 23.0f;
+            for ( int k = 0; k < 2; ++k )
+            {
+                const int asked = weeks[ w ][ 2 * k ];
+                if ( asked == 0 )
+                    continue;
+                const float share = static_cast<float>( weeks[ w ][ 2 * k + 1 ] ) / asked;
+                if ( share > 0.0f )
+                    DrawRectangleRounded( { x + k * 24.0f, base - h * share, 21.0f, h * share }, 0.25f, 4,
+                                          k == 0 ? colours::Gold : colours::Light );
+            }
+        }
+        if ( !any )
+            m_ui.draw( m_ui.text( "stats.curve.empty" ), ( x0 + x1 ) * 0.5f, base - h * 0.5f - 12.0f, 22.0f,
+                       colours::Soft, AlignE::CENTRE );
+        m_ui.draw( m_ui.text( "stats.curve_note" ), tx, base + 10.0f, 19.0f, colours::Soft );
+        y += Ui::panelExtra( true ) + h + 40.0f + gap;
     }
-    m_ui.draw( m_ui.text( "stats.curve_note" ), 40.0f, y + h + 6.0f, 20.0f, colours::Soft );
-    y += h + 44.0f;
 
     // The error profile: the reasons of the costly cards in the reviewed games, the most costly first.
     const size_t pending = m_progress.m_profilePending.size();
-    m_ui.draw( m_ui.text( "stats.profile", { std::to_string( m_progress.m_profileGames ) } ), 40.0f, y, 24.0f,
-               colours::Light );
-    y += 34.0f;
-    if ( pending > 0 )
-        y += m_ui.drawWrapped( m_ui.text( "stats.profile_wait", { std::to_string( pending ) } ), 40.0f, y, CanvasW - 80.0f,
-                               22.0f, colours::Gold ) +
-             8.0f;
-    const auto ranking = trainer::profileRanking( m_progress );
-    if ( ranking.empty() && pending == 0 )
-        y += m_ui.drawWrapped( m_ui.text( "stats.profile_none" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) + 8.0f;
-    for ( size_t i = 0; i < ranking.size() && i < 3; ++i )
     {
-        const auto &[ key, e ] = ranking[ i ];
-        const std::string reason = key == "other" ? "review.other" : key;
-        const int         tenths = static_cast<int>( e.m_loss * 10 + 0.5 );
-        y += m_ui.drawWrapped( m_ui.text( "stats.profile_line", { m_ui.text( reason ), std::to_string( e.m_count ),
-                                                                  std::to_string( tenths / 10 ) + "," +
-                                                                      std::to_string( tenths % 10 ) } ),
-                               40.0f, y, CanvasW - 80.0f, 22.0f, colours::Light );
-        y += m_ui.drawWrapped( m_ui.text( reason + ".advice" ), 60.0f, y + 2.0f, CanvasW - 100.0f, 20.0f, colours::Soft ) +
-             10.0f;
+        const auto ranking = trainer::profileRanking( m_progress );
+        auto       body    = [&]( bool draw, float yy )
+        {
+            const float start = yy;
+            if ( pending > 0 )
+                yy += para( draw, m_ui.text( "stats.profile_wait", { std::to_string( pending ) } ), tx, yy, textW, 22.0f,
+                            colours::Gold ) +
+                      8.0f;
+            if ( ranking.empty() && pending == 0 )
+                yy += para( draw, m_ui.text( "stats.profile_none" ), tx, yy, textW, 22.0f, colours::Soft ) + 8.0f;
+            for ( size_t i = 0; i < ranking.size() && i < 3; ++i )
+            {
+                const auto &[ key, e ]   = ranking[ i ];
+                const std::string reason = key == "other" ? "review.other" : key;
+                const int         tenths = static_cast<int>( e.m_loss * 10 + 0.5 );
+                yy += para( draw,
+                            m_ui.text( "stats.profile_line", { m_ui.text( reason ), std::to_string( e.m_count ),
+                                                               std::to_string( tenths / 10 ) + "," +
+                                                                   std::to_string( tenths % 10 ) } ),
+                            tx, yy, textW, 22.0f, colours::Light );
+                yy += para( draw, m_ui.text( reason + ".advice" ), tx + 20.0f, yy + 2.0f, textW - 20.0f, 20.0f,
+                            colours::Soft ) +
+                      10.0f;
+            }
+            return yy - start;
+        };
+        const float h  = body( false, 0.0f ) - 8.0f;
+        const float ty = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + h },
+                                     m_ui.text( "stats.profile", { std::to_string( m_progress.m_profileGames ) } ) );
+        body( true, ty );
+        y += Ui::panelExtra( true ) + h + gap;
     }
-    y += 12.0f;
 
-    // The games, by the rules and the opponents.
-    y += m_ui.drawWrapped( m_ui.text( "stats.intro" ), 40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) + 12.0f;
-    std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),
-                                                                   m_progress.m_gameStats.end() );
-    std::sort( rows.begin(), rows.end(),
-               []( const auto &a, const auto &b ) { return a.second.m_games > b.second.m_games; } );
-    const std::string now = trainer::rulesKey( m_progress.m_rules, m_free.m_round.m_level );
-    if ( rows.empty() )
-        m_ui.draw( m_ui.text( "kladde.none" ), 40.0f, y, 26.0f, colours::Soft );
-    auto percent = []( int part, int all ) { return std::to_string( all > 0 ? ( 100 * part + all / 2 ) / all : 0 ); };
-    for ( const auto &[ key, g ] : rows )
+    // The games, by the rules and the opponents, as many as fit above the button.
     {
-        if ( y > 1010.0f || key.size() < 13 || key[ 12 ] != 'L' )
-            break;
-        // The key is "n0 d1 s2 p1 L3" (trainer::rulesKey).
-        doko::RulesT rules;
-        rules.m_nines               = key[ 1 ] == '1';
-        rules.m_secondTenBeatsFirst = key[ 4 ] == '1';
-        rules.m_swines              = key[ 7 ] != '0';
-        rules.m_swinesCovert        = key[ 7 ] == '2';
-        rules.m_specialPoints       = key[ 10 ] == '1';
-        const std::string level     = key.substr( 13 );
-        y += m_ui.drawWrapped( rulesLine( rules ) + " · " + m_ui.text( "level." + level ), 40.0f, y, CanvasW - 80.0f, 22.0f,
-                               key == now ? colours::Gold : colours::Light );
-        const int    n     = std::max( 1, g.m_games );
-        const double score = static_cast<double>( g.m_score ) / n;
-        char         perGame[ 16 ];
-        std::snprintf( perGame, sizeof( perGame ), "%+.2f", score );
-        std::replace( perGame, perGame + sizeof( perGame ), '.', ',' );
-        std::string text = m_ui.text( "stats.line", { std::to_string( g.m_games ), percent( g.m_won, g.m_games ), perGame,
-                                                      std::to_string( ( g.m_augen + n / 2 ) / n ), percent( g.m_re, g.m_games ),
-                                                      std::to_string( g.m_soloWon ), std::to_string( g.m_solos ),
-                                                      percent( g.m_calls, g.m_games ) } );
-        if ( g.m_asked > 0 )
-            text += " · " + m_ui.text( "stats.asked", { std::to_string( g.m_askedRight ), std::to_string( g.m_asked ) } );
-        if ( g.m_tips + g.m_undos > 0 )
-            text += " · " + m_ui.text( "stats.helps", { std::to_string( g.m_tips ), std::to_string( g.m_undos ) } );
-        y += 4.0f + m_ui.drawWrapped( text, 60.0f, y + 4.0f, CanvasW - 100.0f, 20.0f, colours::Soft );
-        y += 14.0f;
+        std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),
+                                                                       m_progress.m_gameStats.end() );
+        std::sort( rows.begin(), rows.end(),
+                   []( const auto &a, const auto &b ) { return a.second.m_games > b.second.m_games; } );
+        const std::string now     = trainer::rulesKey( m_progress.m_rules, m_free.m_round.m_level );
+        auto              percent = []( int part, int all )
+        { return std::to_string( all > 0 ? ( 100 * part + all / 2 ) / all : 0 ); };
+        const float bottom = 1140.0f - 14.0f;
+        auto        body   = [&]( bool draw, float yy )
+        {
+            const float start = yy;
+            yy += para( draw, m_ui.text( "stats.intro" ), tx, yy, textW, 20.0f, colours::Soft ) + 10.0f;
+            if ( rows.empty() )
+                yy += para( draw, m_ui.text( "kladde.none" ), tx, yy, textW, 24.0f, colours::Soft ) + 10.0f;
+            for ( const auto &[ key, g ] : rows )
+            {
+                if ( key.size() < 13 || key[ 12 ] != 'L' )
+                    break;
+                // The key is "n0 d1 s2 p1 L3" (trainer::rulesKey).
+                doko::RulesT rules;
+                rules.m_nines               = key[ 1 ] == '1';
+                rules.m_secondTenBeatsFirst = key[ 4 ] == '1';
+                rules.m_swines              = key[ 7 ] != '0';
+                rules.m_swinesCovert        = key[ 7 ] == '2';
+                rules.m_specialPoints       = key[ 10 ] == '1';
+                const std::string level     = key.substr( 13 );
+                const std::string title     = rulesLine( rules ) + " · " + m_ui.text( "level." + level );
+                const int         n         = std::max( 1, g.m_games );
+                const double      score     = static_cast<double>( g.m_score ) / n;
+                char              perGame[ 16 ];
+                std::snprintf( perGame, sizeof( perGame ), "%+.2f", score );
+                std::replace( perGame, perGame + sizeof( perGame ), '.', ',' );
+                std::string text = m_ui.text( "stats.line", { std::to_string( g.m_games ), percent( g.m_won, g.m_games ),
+                                                              perGame, std::to_string( ( g.m_augen + n / 2 ) / n ),
+                                                              percent( g.m_re, g.m_games ), std::to_string( g.m_soloWon ),
+                                                              std::to_string( g.m_solos ), percent( g.m_calls, g.m_games ) } );
+                if ( g.m_asked > 0 )
+                    text += " · " + m_ui.text( "stats.asked", { std::to_string( g.m_askedRight ), std::to_string( g.m_asked ) } );
+                if ( g.m_tips + g.m_undos > 0 )
+                    text += " · " + m_ui.text( "stats.helps", { std::to_string( g.m_tips ), std::to_string( g.m_undos ) } );
+                const float need = m_ui.measureWrapped( title, textW, 22.0f ) + 4.0f +
+                                   m_ui.measureWrapped( text, textW - 20.0f, 20.0f ) + 14.0f;
+                if ( ( yy - start ) + need > bottom - y - Ui::panelExtra( true ) )
+                    break;
+                yy += para( draw, title, tx, yy, textW, 22.0f, key == now ? colours::Gold : colours::Light );
+                yy += 4.0f + para( draw, text, tx + 20.0f, yy + 4.0f, textW - 20.0f, 20.0f, colours::Soft ) + 14.0f;
+            }
+            return yy - start;
+        };
+        const float h  = body( false, 0.0f ) - 10.0f;
+        const float ty = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + h }, m_ui.text( "stats.games" ) );
+        body( true, ty );
     }
-    if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+
+    if ( m_ui.button( { 40.0f, 1160.0f, CanvasW - 80.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = m_statsBack;
     // One waiting game is reviewed a frame, after a frame with the waiting line has been shown.
     static int waited = 0;
