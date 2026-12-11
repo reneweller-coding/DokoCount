@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace app
 {
@@ -861,9 +862,11 @@ void drawMedalGround( Vector2 c, float r, Color fill, float glow )
             const float inner = r + 2.0f + i * 2.0f;
             DrawRing( c, inner, inner + 2.0f, 0.0f, 360.0f, 48, Fade( colours::Gold, glow * ( 0.6f - i * 0.1f ) ) );
         }
-    DrawCircleV( { c.x + 2.0f, c.y + 4.0f }, r + 2.0f, Fade( BLACK, 0.25f ) );
-    DrawCircleV( c, r + 2.0f, glow > 0.0f ? colours::Gold : Ivory );
-    DrawCircleV( c, r - 1.0f, fill );
+    // Shadow and rim in proportion: the small medallions of the Spickzettel are a third of the table's.
+    const float rim = std::min( 2.0f, r / 8.0f );
+    DrawCircleV( { c.x + r / 15.0f, c.y + r / 7.5f }, r + rim, Fade( BLACK, 0.25f ) );
+    DrawCircleV( c, r + rim, glow > 0.0f ? colours::Gold : Ivory );
+    DrawCircleV( c, r - rim * 0.5f, fill );
     DrawCircleV( { c.x - r * 0.2f, c.y - r * 0.25f }, r * 0.62f, ColorBrightness( fill, 0.08f ) );
 }
 
@@ -1180,6 +1183,63 @@ void App::freeTrick( bool showingLast, int layer )
     if ( layer == 1 && !showingLast )
         for ( int i = 0; i < g.current().m_played; ++i )
             m_ui.drawCard( g.current().m_cards[ i ], place( i, g.current().playerAt( i ) ) );
+}
+
+void App::freeBubbles()
+{
+    std::vector<BubbleT> &bubbles = m_free.m_say.m_bubbles;
+    std::erase_if( bubbles, [&]( const BubbleT &b ) { return m_now >= b.m_at + BubbleTime; } );
+    for ( BubbleT &b : bubbles )
+    {
+        if ( m_now < b.m_at )
+            continue;
+        if ( !b.m_heard )
+        {
+            b.m_heard = true;
+            m_ui.soundSay();
+            if ( m_options.m_autoplay && m_options.m_screen == "freeaids" )
+            {
+                std::printf( "say: %.2f s, seat %d, %s\n", m_now, b.m_seat, b.m_text.c_str() );
+                std::fflush( stdout );
+            }
+        }
+        // It pops up from its tail's tip, stays, and fades at the end.
+        const float pop   = 0.55f + 0.45f * easeOut( fraction( m_now, b.m_at, 0.16 ) );
+        const float alpha = 1.0f - fraction( m_now, b.m_at + BubbleTime - 0.4, 0.4 );
+        const float size  = 26.0f * pop;
+        const float w     = std::max( 70.0f, m_ui.width( b.m_text, 26.0f ) + 30.0f ) * pop;
+        const float h     = 40.0f * pop;
+        const float tail  = 9.0f * pop;
+        // The tail's tip sits just above the seat's medallion (for the player above the "Du" label); the box stays
+        // inside the table: at the sides it leans inwards.
+        Vector2 tip;
+        float   left = 0.0f;
+        if ( b.m_seat == 0 )
+        {
+            tip  = { 252.0f, 534.0f };
+            left = 284.0f - w;
+        }
+        else
+        {
+            const Vector2 c = medalCentre( b.m_seat );
+            tip             = { c.x, c.y - MedalR - 4.0f };
+            left            = b.m_seat == 1 ? 8.0f : b.m_seat == 3 ? CanvasW - 8.0f - w : c.x - w * 0.5f;
+        }
+        const Rectangle box = { left, tip.y - tail - h, w, h };
+        const Color     paper = Fade( colours::Paper, alpha );
+        const Color     gold  = Fade( colours::Gold, alpha );
+        const Rectangle shade = { box.x + 2.0f, box.y + 4.0f, box.width, box.height };
+        const Rectangle rim   = { box.x - 2.0f, box.y - 2.0f, box.width + 4.0f, box.height + 4.0f };
+        const float     foot  = box.y + h;
+        DrawRectangleRounded( shade, 0.6f, 10, Fade( BLACK, 0.3f * alpha ) );
+        DrawRectangleRounded( rim, 0.6f, 10, gold );
+        triangle( { tip.x - 10.0f * pop, foot }, { tip.x + 10.0f * pop, foot }, { tip.x, tip.y + 3.0f }, gold );
+        DrawRectangleRounded( box, 0.6f, 10, paper );
+        triangle( { tip.x - 7.0f * pop, box.y + h - 1.0f }, { tip.x + 7.0f * pop, box.y + h - 1.0f },
+                  { tip.x, tip.y - 1.0f }, paper );
+        m_ui.draw( b.m_text, box.x + w * 0.5f, box.y + ( h - size ) * 0.5f - 1.0f, size, Fade( colours::Ink, alpha ),
+                   AlignE::CENTRE );
+    }
 }
 
 void App::freeSeats()

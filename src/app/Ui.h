@@ -249,6 +249,9 @@ public:
     /** @brief Plays a small chime: the own party has won a Fuchs, a Karlchen or a Doppelkopf. */
     void soundChime() const;
 
+    /** @brief Plays two soft, short notes: somebody at the table says something (a speech bubble pops up). */
+    void soundSay() const;
+
     /** @brief Sets the loudness.
      *  @param[in] level 0 (off) to VolumeLevels - 1 (loud)
      */
@@ -260,10 +263,11 @@ public:
     int volume() const { return m_volume; }
 
     static constexpr int VolumeLevels = 4; ///< off, quiet, middle, loud
+    static constexpr int OwnBacks     = 2; ///< card backs drawn by the program (after the picture and its red twin)
 
     /** @brief Sets the look (PLAN 5 unlocks, PLAN 8 phase 14 accessibility).
      *  @param[in] felt the table colour, 0 to 2
-     *  @param[in] back the card back, 0 or 1
+     *  @param[in] back the card back: 0 the picture, 1 the same in red, 2 and 3 the program's own designs
      *  @param[in] textScale the size of running text, 1 to 1.4
      *  @param[in] bigIndex draw the corner index of the cards larger
      */
@@ -292,6 +296,7 @@ private:
     std::map<std::string, std::string> m_texts;             ///< key to text
     std::map<int, Texture2D>           m_cards;             ///< kindOf() to picture
     Texture2D                          m_back     = {};     ///< the back
+    Texture2D                          m_ownBacks[ OwnBacks ] = {}; ///< the backs drawn by the program at the start
     bool                               m_audio    = false;  ///< the sound device is open
     int                                m_volume   = 2;      ///< the loudness, 0 for off
     Sound                              m_right    = {};     ///< two soft rising chimes
@@ -300,6 +305,7 @@ private:
     Sound                              m_deal     = {};     ///< twelve brushes: the deal
     Sound                              m_collect  = {};     ///< a dark swish: a trick taken in
     Sound                              m_chime    = {};     ///< three bright soft notes: a special point won
+    Sound                              m_say      = {};     ///< two soft short notes: an announcement
     float                              m_scale    = 1.0f;   ///< canvas to window
     bool                               m_split    = false;  ///< the landscape view split in two
     RenderTexture2D                    m_canvas   = {};     ///< the canvas

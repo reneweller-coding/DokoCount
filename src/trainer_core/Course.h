@@ -83,6 +83,7 @@ struct GameStatsT
     int m_tips   = 0; ///< tips asked for
     int m_asked  = 0; ///< counting questions asked during the games
     int m_askedRight = 0; ///< of them answered exactly
+    int m_crib   = 0; ///< games played with the Spickzettel open
 };
 
 /** The counted free games with one character at the table (the Bilanz gegen die Figuren). */
