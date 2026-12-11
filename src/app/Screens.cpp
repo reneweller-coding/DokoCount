@@ -178,6 +178,8 @@ void App::title()
     const Rectangle art = { 0.0f, 0.0f, static_cast<float>( m_titleArt.width ),
                             static_cast<float>( m_titleArt.height ) };
     DrawTexturePro( m_titleArt, art, { 0.0f, 0.0f, CanvasW, SplitAt }, { 0, 0 }, 0.0f, WHITE );
+    DrawRectangleGradientV( 0, static_cast<int>( SplitAt ) - 90, static_cast<int>( CanvasW ), 90, Fade( m_ui.felt(), 0.0f ),
+                            m_ui.felt() ); // the picture melts into the felt
     if ( m_titleLogo.id != 0 )
     {
         const float w = 600.0f;
