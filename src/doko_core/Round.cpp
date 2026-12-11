@@ -59,6 +59,41 @@ const CharacterT &character( int index )
     return cast[ std::clamp( index, 0, CharacterCount - 1 ) ];
 }
 
+Card beginnerCard( const Game &game, Rng &rng, bool typical )
+{
+    BotStyleT style;
+    style.m_conventions = false;
+    if ( !rng.chance( 0.25 ) )
+        return botCard( game, style, rng );
+    const std::vector<Card> legal = game.legal();
+    if ( !typical )
+        return legal[ rng.below( static_cast<int>( legal.size() ) ) ];
+    // A slip beginners really make: the highest trump where a small one would do, or a full card given away.
+    const GameTypeE type = game.type();
+    const Card     *high = nullptr; // the strongest trump
+    const Card     *full = nullptr; // the plain card with the most Augen
+    for ( const Card &c : legal )
+        if ( isTrump( c, type ) )
+        {
+            if ( !high || strength( c, type ) > strength( *high, type ) )
+                high = &c;
+        }
+        else if ( !full || points( c ) > points( *full ) )
+            full = &c;
+    if ( game.current().m_played == 0 )
+    {
+        // On lead: a bare ten or king rather than an ace, else the top trump.
+        const Card *lead = nullptr;
+        for ( const Card &c : legal )
+            if ( !isTrump( c, type ) && c.m_rank != RankE::ACE && ( !lead || points( c ) > points( *lead ) ) )
+                lead = &c;
+        return lead ? *lead : high ? *high : legal.front();
+    }
+    if ( high && full )
+        return rng.chance( 0.5 ) ? *high : *full;
+    return high ? *high : full ? *full : legal.front();
+}
+
 Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, int who )
 {
     const int own = levelSamples( level );
@@ -75,14 +110,8 @@ Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, in
     style.m_pullTrumps = who >= 0 && character( who ).m_pullTrumps;
     if ( level == 0 )
     {
-        // The beginner: no conventions, and now and then any card it may play.
-        style.m_conventions = false;
-        if ( rng.chance( 0.25 ) )
-        {
-            const std::vector<Card> legal = game.legal();
-            return legal[ rng.below( static_cast<int>( legal.size() ) ) ];
-        }
-        return botCard( game, style, rng );
+        // The beginner: no conventions, and now and then a typical slip.
+        return beginnerCard( game, rng, true );
     }
     return botCard( game, style, rng );
 }

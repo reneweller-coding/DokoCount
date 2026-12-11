@@ -73,6 +73,15 @@ const CharacterT &character( int index );
  */
 Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0, int who = -1 );
 
+/** @brief The beginner's card (level 0): the simple bot without conventions, and one card in four a slip.
+ *  @param[in] game the game; the player is toPlay()
+ *  @param[in,out] rng random numbers
+ *  @param[in] typical the slip is one beginners make (top trump where a small one does, a full card given away,
+ *             a bare ten led); otherwise any allowed card (the older behaviour, kept for tools/arena)
+ *  @return the card
+ */
+Card beginnerCard( const Game &game, Rng &rng, bool typical );
+
 /** @brief Lets the bot to play announce, as a bot of a level would.
  *  @param[in,out] game the game
  *  @param[in] level the level

@@ -48,6 +48,7 @@ struct PlayerT
     int            m_level  = 1;    ///< the level (0 to LevelCount - 1)
     int            m_samples = 0;   ///< samples of the strong bot, 0: the level's
     bool           m_calls  = true; ///< strong announcements (strong levels)
+    bool           m_typical = true; ///< level 0: typical slips instead of any card
     double         m_callBias = 0.0;  ///< added to the margins of the strong announcements
     double         m_soloMargin = -1.0; ///< in the studied seat: play a solo worth this much more, -1: never
     StrongOptionsT m_options;       ///< the strong bot's settings
@@ -87,6 +88,8 @@ PlayerT parse( const std::string &text )
             p.m_callBias = value;
         else if ( key == 'o' )
             p.m_soloMargin = value;
+        else if ( key == 'y' )
+            p.m_typical = value != 0.0;
         else if ( key == 'k' )
             p.m_options.m_callMiss = value;
     }
@@ -122,6 +125,12 @@ void move( Game &game, const PlayerT &p, std::uint64_t moment )
         return;
     }
     levelCalls( game, p.m_level, moment );
+    if ( p.m_level == 0 )
+    {
+        Rng rng( moment );
+        game.play( beginnerCard( game, rng, p.m_typical ) );
+        return;
+    }
     game.play( levelCard( game, p.m_level, moment ) );
 }
 
