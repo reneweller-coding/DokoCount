@@ -370,4 +370,29 @@ RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed )
     return result;
 }
 
+std::vector<double> rolloutCalls( const Game &state, int seat, const std::vector<CallE> &levels, int games,
+                                  std::uint64_t seed )
+{
+    std::vector<double> ev( levels.size(), 0.0 );
+    Rng                 rng( seed );
+    int                 found = 0;
+    for ( int g = 0; g < games; ++g )
+    {
+        std::optional<Game> world = sampleWorld( state, seat, rng );
+        if ( !world || world->contract() != ContractE::NORMAL )
+            continue;
+        ++found;
+        // The same bots' choices in each branch (same seed), only the announcement differs.
+        const std::uint64_t branchSeed = rng.next();
+        for ( size_t i = 0; i < levels.size(); ++i )
+        {
+            Rng branch( branchSeed );
+            ev[ i ] += finish( *world, seat, levels[ i ], branch ).score().m_playerScores[ seat ];
+        }
+    }
+    for ( double &v : ev )
+        v /= std::max( 1, found );
+    return ev;
+}
+
 } // namespace doko

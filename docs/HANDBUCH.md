@@ -70,7 +70,7 @@ Kreuz-Karte in etwa der Hälfte, mit drei Kreuz-Karten (oder dem Herz-Ass allein
 **Partner, Zeichen** (P6 bis P8): was ein Anspiel und eine Zugabe nach den im Turnierbetrieb üblichen
 Konventionen zeigen (Damen und Dullen vorspielen, Schmier-Regeln). Die Bots spielen diese Konventionen.
 
-**Blatt** (B1 bis B8): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, nach dem
+**Blatt** (B1 bis B9): Blatt lesen, Stiche schätzen, Gewinnchance, Re oder Kontra sagen, „keine 90“, nach dem
 ersten Stich neu einschätzen, ob sich ein Solo lohnt, und der Ansage-Trainer (B8, nach „Absagen“): vor der ersten
 Karte „Nichts“, „Re“ (mit Kreuz-Dame, sonst „Kontra“) oder dazu „keine 90“. Gefragt werden nur Blätter, bei denen die
 beste Antwort im Durchspielen (400 Verteilungen) deutlich vorn liegt: auf den ersten Stufen 0,6 Spielpunkte vor der
@@ -79,7 +79,14 @@ Dullen, Kreuz-Damen, Fehl-Asse, ganz freie Fehlfarben); auf der ersten Stufe ste
 Soli und Hochzeiten kommen hier nicht vor. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
 verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
 
-**Spielführung** (S1 bis S5, Reiter „Spiel“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
+**Ansagen im Spiel** (B9, nach B8): Nach dem ersten (später bis zum dritten) Stich tippst du die Stiche durch und
+siehst dann dein Blatt, die Augen und was schon angesagt ist. Sagst du jetzt noch etwas an: nichts, Re oder Kontra,
+„keine 90“ oder „keine 60“? Angeboten wird nur, was die Turnierregeln jetzt noch erlauben (ohne Neunen: Re oder
+Kontra mit 9 Karten in der Hand, als Erwiderung auf die Gegenseite mit 8; „keine 90“ mit 8, „keine 60“ mit 7; eine
+Absage enthält die Ansage). Die Auflösung nennt den Durchschnitt jeder Antwort aus 300 Verteilungen der Karten, die du
+nicht kennst.
+
+**Spielführung** (S1 bis S6, Reiter „Spiel“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
 Grundsatz der Stufe, auf der du stehst.
 
 - **Schmieren oder sparen** (S1): Ein Stich aus einem Spiel der Bots läuft, du bist dran. Oben stehen die anderen mit
@@ -108,9 +115,12 @@ Grundsatz der Stufe, auf der du stehst.
   (schmieren, wenn der Solist schon gelegt hat; keine Volle, wenn er noch kommt; seinen Stich übernehmen oder eine
   Lusche), dann kommst du heraus (Fehl statt Trumpf, ein Ass, solange er die Farbe noch hat, eine kleine Karte in
   seine fehlende Farbe), dann gemischt.
+- **Abwerfen** (S6, nach S4): Du kannst nicht bedienen. Liegt dein Partner vorn, schmierst du und stichst nicht
+  unnötig; geht der Stich an die Gegner, wirfst du eine Lusche ab, am liebsten die letzte Karte einer kurzen Farbe
+  (dann bist du dort frei und kannst später stechen), und ein Ass, das noch laufen kann, behältst du.
 
 Die Prüfung läuft jeweils auf der letzten Stufe (8 von 10). Auch hier gilt: gegen die Bots dieser App gerechnet.
-Wer alle fünf Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“. Der Reiter heißt kurz „Spiel“.
+Wer alle sechs Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“. Der Reiter heißt kurz „Spiel“.
 
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,
 Kassensturz. Jede Technik wird kurz erklärt; ihre Hilfe ist erst sichtbar und wird von Hand bedient, dann blass,

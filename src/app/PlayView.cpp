@@ -63,13 +63,16 @@ void App::drawPlayView( const trainer::StepT &step )
     {
         const float x       = ColumnX0 + ( seat - 1 ) * ( ColumnW + 6.0f );
         const bool  partner = t.m_parties[ seat ] == t.m_parties[ 0 ];
-        m_ui.draw( m_ui.text( "seat." + std::to_string( seat ) ) + " · " +
-                       ( seat == v.m_solo ? m_ui.text( "s.soloist" )
-                                          : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) ) ) +
-                       ( partner ? " " + m_ui.text( "s.partner" ) : "" ),
-                   x, BandTop, 22.0f, partner ? colours::Gold : colours::Light );
+        // Smaller where a line is long, so that it stays in its column.
+        auto fit = [&]( const std::string &text, float size )
+        { return std::min( size, size * ( ColumnW - 6.0f ) / std::max( 1.0f, m_ui.width( text, size ) ) ); };
+        const std::string label = m_ui.text( "seat." + std::to_string( seat ) ) + " · " +
+                                  ( seat == v.m_solo ? m_ui.text( "s.soloist" )
+                                                     : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) ) ) +
+                                  ( partner ? " " + m_ui.text( "s.partner" ) : "" );
+        m_ui.draw( label, x, BandTop, fit( label, 22.0f ), partner ? colours::Gold : colours::Light );
         if ( !notes[ seat ].empty() )
-            m_ui.draw( notes[ seat ], x, BandTop + 26.0f, 18.0f, colours::Soft );
+            m_ui.draw( notes[ seat ], x, BandTop + 26.0f, fit( notes[ seat ], 18.0f ), colours::Soft );
         float     at  = x;
         const int pos = ( seat - v.m_leader + doko::PlayerCount ) % doko::PlayerCount; // its place in the trick
         if ( pos < static_cast<int>( v.m_trick.size() ) )

@@ -663,11 +663,56 @@ TEST_CASE( "S1's truth is steady between two counts" )
     CHECK( steady >= asked - 1 );
 }
 
-/** @brief Test: S4 asks on lead in normal games, S5 against a bot's solo; a principle explains the answer, the right
- *         card is ahead of the wrong one, and an ace answer in S4 has a good chance to go through. */
-TEST_CASE( "the tasks of S4 and S5" )
+/** @brief Test: B9 asks after one to three tricks, offers nothing plus only announcements still allowed (TSR 6.2.2,
+ *         6.3.4), and its answer is the best of the averages; „nichts“ and an announcement both come up. */
+TEST_CASE( "the tasks of B9" )
 {
-    for ( const char *id : { "S4", "S5" } )
+    const LessonT *b9 = findLesson( "B9" );
+    REQUIRE( b9 != nullptr );
+    int none = 0, call = 0;
+    for ( int rung = 0; rung < static_cast<int>( b9->m_rungs.size() ); ++rung )
+        for ( std::uint64_t seed = 1; seed <= 4; ++seed )
+        {
+            const TaskT task = makeTask( *b9, rung, false, doko::RulesT(), seed );
+            INFO( "rung " << rung << " seed " << seed );
+            const int tricks = static_cast<int>( task.m_steps.size() ) - 1;
+            CHECK( tricks >= 1 );
+            CHECK( tricks <= b9->m_rungs[ rung ].m_length );
+            CHECK_FALSE( task.m_partiesShown );
+            const QuestionT &q = task.m_questions.at( 0 );
+            REQUIRE( q.m_choices.size() >= 2 );
+            CHECK( q.m_choices[ 0 ] == "ann.none" );
+            // Without nines (hands of 10): Re or Kontra up to 9 cards in the hand, keine 90 up to 8, keine 60 up to 7.
+            const int hand = 10 - tricks;
+            for ( const std::string &c : q.m_choices )
+            {
+                if ( c == "b9.no90" )
+                    CHECK( hand >= 8 );
+                if ( c == "b9.no60" )
+                    CHECK( hand >= 7 );
+                if ( c == "ann.re" || c == "ann.kontra" )
+                    CHECK( hand >= 8 ); // 9, or one less as a reply (TSR 6.4.4)
+            }
+            // The averages: {0} nothing, {2} Re/Kontra, {3} keine 90, {4} keine 60.
+            double best = -1e9;
+            for ( const int at : { 0, 2, 3, 4 } )
+                if ( q.m_explainArgs[ at ] != "–" )
+                    best = std::max( best, number( q.m_explainArgs[ at ] ) );
+            const std::vector<std::string> right = rightChoices( q );
+            ( std::find( right.begin(), right.end(), "ann.none" ) != right.end() ? none : call ) += 1;
+            if ( std::find( right.begin(), right.end(), "ann.none" ) != right.end() )
+                CHECK( number( q.m_explainArgs[ 0 ] ) >= best - 0.15 );
+        }
+    CHECK( none > 0 );
+    CHECK( call > 0 );
+}
+
+/** @brief Test: S4 asks on lead in normal games, S5 against a bot's solo, S6 when the player cannot follow; a principle
+ *         explains the answer, the right card is ahead of the wrong one, and an ace answer in S4 has a good chance to
+ *         go through. */
+TEST_CASE( "the tasks of S4, S5 and S6" )
+{
+    for ( const char *id : { "S4", "S5", "S6" } )
     {
         const LessonT *lesson = findLesson( id );
         REQUIRE( lesson != nullptr );
@@ -682,9 +727,18 @@ TEST_CASE( "the tasks of S4 and S5" )
                 const QuestionT &q   = task.m_questions.at( 0 );
                 CHECK( sit.m_cards.size() == q.m_choices.size() );
                 CHECK( rightChoices( q ).size() < q.m_choices.size() );
-                const bool solo = std::string( id ) == "S5";
+                const bool solo    = std::string( id ) == "S5";
+                const bool discard = std::string( id ) == "S6";
                 CHECK( ( sit.m_view.m_solo > 0 ) == solo );
-                if ( !solo || rung == 1 )
+                if ( discard )
+                {
+                    // Something lies in the trick, and the player throws a plain card or keeps from trumping.
+                    REQUIRE_FALSE( sit.m_view.m_trick.empty() );
+                    if ( q.m_explain != "why.s6.other" )
+                        CHECK_FALSE( doko::isTrump( *doko::parseCard( q.m_explainArgs[ 0 ].substr( 5 ) ),
+                                                    doko::GameTypeE::NORMAL ) );
+                }
+                else if ( !solo || rung == 1 )
                     CHECK( sit.m_view.m_trick.empty() );
                 if ( solo && rung == 0 )
                     CHECK_FALSE( sit.m_view.m_trick.empty() );

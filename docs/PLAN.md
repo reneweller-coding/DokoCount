@@ -652,3 +652,26 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     alle S-Lektionen (Emblem: ein Stich aus vier Karten).
   - Abweichung: Das Blatt im Schritt „Dein Blatt“ ist auch bei S5 nach dem Normalspiel sortiert (die Sortierung
     liegt in `Table.cpp`); die Karten zur Wahl sind nach der Spielart sortiert.
+- **Version 1.3.0 – B9 „Ansagen im Spiel“ und S6 „Abwerfen“** (Renes Auftrag, 11.12.2026):
+  - **B9** (Lehrgang Blatt, nach B8): Normalspiel aus einem Bot-Spiel nach einem Stich (Stufe 1), dann nach einem bis
+    drei Stichen; die Stiche zum Durchtippen (Parteien nicht gezeigt, nur was die Stiche verraten), dann das eigene
+    Blatt mit Augenstand und den bisherigen An- und Absagen. Antworten: nichts, Re/Kontra, keine 90, keine 60 – nur
+    was nach TSR 6.2.2 (Re/Kontra mit mindestens 11 Karten, ohne Neunen 9), 6.3.2 (Absage nur nach eigener Ansage;
+    eine Absage schließt sie nach 6.4.3 mit ein), 6.3.4 (keine 90 mit 10, keine 60 mit 9 Karten, ohne Neunen 8 und 7)
+    und 6.4.4 (Erwiderung eine Karte später) noch erlaubt ist (`Game::mayCall`) und über dem liegt, was die eigene
+    Partei schon gesagt hat. Gefragt wird zwischen zwei Stichen (6.4.1: An- und Absagen auch, wenn man nicht am Zug
+    ist). Wahrheit: neu `doko::rolloutCalls` (wie `rollout`, aber für beliebige Stufen; die unbekannten Karten passend
+    zu allem Bekannten verteilt, je Stufe dieselben Bot-Entscheidungen) mit 300 Verteilungen, Vorblick 80; gefragt ab
+    0,6 (Stufen 1 und 2) bzw. 0,4 Spielpunkten Vorsprung, Antworten bis 0,1 unter der besten zählen mit. Die Hälfte der
+    Aufgaben sucht eine Stellung, in der eine Ansage am besten ist. Etwa 0,14 s je Aufgabe am PC (höchstens 0,4 s).
+    Befund: „keine 60“ ist fast nie richtig, „keine 90“ selten; meist geht es um nichts oder Re/Kontra.
+  - **S6** (nach S4): Normalspiel, der Spieler kann die angespielte Farbe (oder Trumpf) nicht bedienen (TSR 5.2.3),
+    hat drei bis sechs verschiedene Karten, davon mindestens zwei Fehlkarten. Stufen: zuletzt legen, es kommt noch
+    jemand, gemischt. Grundsätze: schmieren (Partner vorn), früh schmieren, nicht stechen, wo der Stich dem Partner
+    schon gehört (nur jedes zweite Mal, sonst zu häufig), nicht stechen gegen die Gegner, frei machen (letzte Karte
+    einer Farbe, die höchstens einmal gelaufen ist), Ass behalten, Lusche statt Volle. Ist die beste Karte ein Trumpf,
+    wird nicht gefragt (das ist S1). Wahrheit wie S1 (`findChoice`). Etwa 0,07 s je Aufgabe am PC (höchstens 0,2 s).
+  - Gemeinsamer Ablauf: höchstens 60 Spiele für eine klare Stellung, dann höchstens 40 weitere für eine, die ein
+    Grundsatz erklärt (Rechenzeit; vorher 80 und 160). In etwa einer von acht S6-Aufgaben bleibt es bei einer
+    Stellung ohne Grundsatz („Am meisten bringt hier …“).
+  - Tischansicht: lange Zeilen (Partei, Ansage, fehlende Farben) werden kleiner geschrieben statt überzulaufen.

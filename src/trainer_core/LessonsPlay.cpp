@@ -476,7 +476,8 @@ ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const Mom
     double                    fallbackMargin = -1e9;
     std::uint64_t             fallbackSeed   = 0;
     auto                      game           = [&]() { return botGame( rules, rng, !solo, solo ? 1.0 : 0.0 ); };
-    for ( int tries = 0; tries < 2 * SmearGames && best.m_judged.m_margin < need && !( tries >= SmearGames && best.m_game );
+    for ( int tries = 0;
+          tries < SmearGames * 3 / 2 && best.m_judged.m_margin < need && !( tries >= SmearGames && best.m_game );
           ++tries )
     {
         if ( tries >= SmearGames && fallback )
@@ -521,7 +522,7 @@ ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const Mom
             best.m_values = values;
         }
     }
-    for ( int tries = 0; tries < 4 * SmearGames && !best.m_game && !fallback; ++tries )
+    for ( int tries = 0; tries < SmearGames && !best.m_game && !fallback; ++tries )
     {
         // Nothing clear enough: the first moment whose full count a principle explains, whatever its margin.
         const doko::Game full = game();
@@ -791,6 +792,119 @@ void makeLeadTask( TaskT &task, const RungT &rung, doko::Rng &rng )
                           : static_cast<int>( std::lround( 100.0 * doko::runChance( game, 0, best.m_suit ) ) );
     task.m_questions.push_back( choiceExplained( choice, 1, choices, mask, "q.s4", leadCase( game, choice.m_judged ),
                                                  { "seat." + std::to_string( mate ), std::to_string( pct ) } ) );
+}
+
+// --- S6: Abwerfen --------------------------------------------------------------------------------------------------
+
+/** @brief A moment of a normal bot game in which seat 0 cannot follow the group led (TSR 5.2.3: any card may go).
+ *  @param[in] game the finished bot game
+ *  @param[in] where 0: seat 0 plays last; 1: someone plays after him; 2: either
+ *  @param[in,out] rng random numbers
+ *  @param[out] moment the game at that moment
+ *  @return false when the game has none (no Schweine, all parties known to seat 0, three to six different cards, two
+ *          of them plain)
+ */
+bool discardMoment( const doko::Game &game, int where, doko::Rng &rng, doko::Game &moment )
+{
+    if ( game.swinesSeat() >= 0 )
+        return false;
+    std::vector<int> tricks;
+    for ( int k = 1; k + 2 < static_cast<int>( game.tricks().size() ); ++k )
+        tricks.push_back( k );
+    rng.shuffle( tricks );
+    for ( const int k : tricks )
+    {
+        const doko::TrickT &t   = game.tricks()[ k ];
+        const int           pos = ( doko::PlayerCount - t.m_leader ) % doko::PlayerCount;
+        if ( pos == 0 || ( where == 0 && pos != 3 ) || ( where == 1 && pos == 3 ) )
+            continue;
+        doko::Game g   = replayTo( game, k, pos );
+        const int  led = doko::followGroup( g.current().m_cards[ 0 ], g.type() );
+        bool       has = false;
+        for ( const Card &c : g.hand( 0 ) )
+            has = has || doko::followGroup( c, g.type() ) == led;
+        // Three to six different cards: a real choice, and a count quick enough for a phone.
+        const size_t kinds = distinctLegal( g ).size();
+        // Two different plain cards at least: something to throw off, not only trumps to play.
+        int plain = 0;
+        for ( const Card &c : distinctLegal( g ) )
+            plain += doko::isTrump( c, g.type() ) ? 0 : 1;
+        if ( has || kinds < 3 || kinds > 6 || plain < 2 || !partiesKnown( g ) )
+            continue;
+        moment = g;
+        return true;
+    }
+    return false;
+}
+
+/** @brief The principle behind the best discard of S6, as a text key; "why.s6.other" when none explains it (the
+ *         best card a trump: that is S1's stechen, not this lesson).
+ *  @param[in] game the moment
+ *  @param[in] j the judgement of the cards
+ *  @return the key of the explanation
+ */
+std::string discardCase( const doko::Game &game, const JudgedT &j )
+{
+    const Card best = j.m_cards.front();
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best;
+    if ( doko::isTrump( best, game.type() ) )
+        return "why.s6.other";
+    Card       top;
+    const int  ahead = trickLeader( game, top );
+    const bool ours  = game.partyOf( ahead ) == game.partyOf( 0 );
+    const bool last  = game.current().m_played == doko::PlayerCount - 1;
+    if ( ours && doko::points( best ) >= 10 && doko::points( next ) < 10 )
+        return last ? "why.s6.smear" : "why.s6.smear_early";
+    if ( doko::isTrump( next, game.type() ) && ours )
+        return "why.s6.no_trump"; // the trick is the partner's already: no need to trump it
+    if ( doko::points( best ) >= 10 )
+        return "why.s6.other";
+    // The last card of its suit in the hand: the player becomes free in it and may trump it later.
+    int left = 0;
+    for ( const Card &c : game.hand( 0 ) )
+        left += doko::followGroup( c, game.type() ) == doko::followGroup( best, game.type() ) ? 1 : 0;
+    if ( next.m_rank == doko::RankE::ACE && !doko::isTrump( next, game.type() ) )
+        return "why.s6.keep_ace";
+    if ( left == 1 && timesLed( game, doko::followGroup( best, game.type() ) ) < 2 )
+        return "why.s6.void";
+    if ( !ours && doko::points( next ) >= 10 && !doko::isTrump( next, game.type() ) )
+        return "why.s6.lusche";
+    if ( doko::isTrump( next, game.type() ) && !ours )
+        return "why.s6.no_trump_theirs";
+    return "why.s6.other";
+}
+
+/** @brief S6, Abwerfen: seat 0 cannot follow; which card to throw (or trump, where that is clearly wrong).
+ *  @param[in,out] task the task
+ *  @param[in] rung m_length where seat 0 sits (0 last, 1 not last, 2 either), m_tolerance the margin (utility)
+ *  @param[in,out] rng random numbers
+ */
+void makeDiscardTask( TaskT &task, const RungT &rung, doko::Rng &rng )
+{
+    const ChoiceT choice = findChoice(
+        task.m_rules, rung.m_tolerance, false, [&]( const doko::Game &full, doko::Rng &r, doko::Game &at )
+        { return discardMoment( full, rung.m_length, r, at ); }, discardCase, "why.s6.no_trump", rng );
+    const doko::Game &game = *choice.m_game;
+    setParties( task, game );
+    task.m_partiesShown = true;
+    task.m_hand         = game.hand( 0 );
+    task.m_steps.push_back( handBefore( game, "s1.hand" ) );
+
+    std::vector<Card> choices;
+    const int         mask = offer( choice.m_judged, game, SmearChoices, rng, choices );
+    Card              top;
+    const int         ahead = trickLeader( game, top );
+    const bool        last  = game.current().m_played == doko::PlayerCount - 1;
+    const int         led   = doko::followGroup( game.current().m_cards[ 0 ], game.type() );
+    StepT sit  = situationStep( last ? "s6.sit.last" : "s6.sit.more",
+                                { "seat." + std::to_string( ahead ), cardArg( top ), "suit." + std::to_string( led ) },
+                                choices );
+    sit.m_view = tableView( game );
+    task.m_steps.push_back( sit );
+    const Card best = choice.m_judged.m_cards.front();
+    task.m_questions.push_back( choiceExplained(
+        choice, 1, choices, mask, "q.s6", discardCase( game, choice.m_judged ),
+        { "seat." + std::to_string( ahead ), "suit." + std::to_string( static_cast<int>( best.m_suit ) ) } ) );
 }
 
 // --- S5: Gegen das Solo --------------------------------------------------------------------------------------------
@@ -1478,6 +1592,7 @@ void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         return;
     case 4: makeLeadTask( task, rung, rng ); return;
     case 5: makeSoloDefenceTask( task, rung, rng ); return;
+    case 6: makeDiscardTask( task, rung, rng ); return;
     default: makeSoloTask( task, rung, rng ); return;
     }
 }

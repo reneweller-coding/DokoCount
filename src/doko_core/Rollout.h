@@ -42,6 +42,18 @@ struct RolloutT
  */
 RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed );
 
+/** @brief Like rollout(), for any announcement levels: each deal is played out once per level, the player making
+ *         that announcement now (NONE: nothing), the bots' choices the same in every branch.
+ *  @param[in] state the game so far (a normal game)
+ *  @param[in] seat the player
+ *  @param[in] levels the levels to try; each must be allowed now (Game::mayCall) or NONE
+ *  @param[in] games how many deals
+ *  @param[in] seed the random numbers; the same seed gives the same result
+ *  @return per level the player's average score, in the order of levels
+ */
+std::vector<double> rolloutCalls( const Game &state, int seat, const std::vector<CallE> &levels, int games,
+                                  std::uint64_t seed );
+
 /** @brief One possible world for a player: the cards he cannot see dealt at random (fitting the shown voids), and
  *         everything that has happened replayed on it.
  *  @param[in] state the game so far

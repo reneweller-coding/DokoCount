@@ -586,6 +586,14 @@ const std::vector<LessonT> &lessons()
           { "B5" },
           'B',
           8 },
+        // Ansagen im Spiel: after one trick, after one to three; m_tolerance the margin in tenths of a game point.
+        { "B9",
+          T::HAND_JUDGE,
+          { { 1, 0, 0, 0, false, 9, 6 }, { 3, 0, 0, 0, false, 9, 6 }, { 3, 0, 0, 0, false, 9, 4 } },
+          { 2, 10, 8, 0.0 },
+          { "B8" },
+          'B',
+          8 },
 
         // Spielführung (PLAN 10, 13): opens after K7. m_variant the lesson, m_length where the player sits (S1) or
         // the tricks left (S2), m_estimate the hands hidden (S2), m_tolerance the margin (S1: Augen, the strong
@@ -627,6 +635,14 @@ const std::vector<LessonT> &lessons()
           { { 0, 0, 0, 0, false, 5, 10 }, { 1, 0, 0, 0, false, 5, 10 }, { 2, 0, 0, 0, false, 5, 10 } },
           { 2, 10, 8, 0.0 },
           { "S3" },
+          'S',
+          8 },
+        // S6: discarding, seat 0 last, not last, either.
+        { "S6",
+          T::CARD_PLAY,
+          { { 0, 0, 0, 0, false, 6, 10 }, { 1, 0, 0, 0, false, 6, 10 }, { 2, 0, 0, 0, false, 6, 10 } },
+          { 2, 10, 8, 0.0 },
+          { "S4" },
           'S',
           8 },
 
