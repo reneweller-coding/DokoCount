@@ -2,11 +2,11 @@
  *  @brief What the screens share: the virtual canvas, texts, the font, card pictures, buttons and sounds.
  *
  *  Everything is drawn on a canvas of 720 x 1280 (a texture at twice that size) that is then shown in the window:
- *  in portrait as a whole, with bars at the sides; in landscape, while playing, split in two, the table (the top
- *  700) on the left and the answers and the hand (the rest) on the right. Touch and mouse are mapped back onto the
- *  canvas. A gamepad moves a focus between everything that can be tapped (D-pad or left stick, Focus.h), A taps it,
- *  B goes back, Start goes home, the shoulder buttons go along the hand (Steam Deck). The focus shows once the
- *  gamepad is used and hides again on touch or mouse.
+ *  in portrait as a whole, with bars at the sides; in landscape (every screen) split in two at a seam (700 at the
+ *  table): the top part on the left, the rest on the right, so that text is as large as at the table. Touch and
+ *  mouse are mapped back onto the canvas. A gamepad moves a focus between everything that can be tapped (D-pad or
+ *  left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder buttons go along the hand (Steam
+ *  Deck). The focus shows once the gamepad is used and hides again on touch or mouse.
  *
  *  @author DokoCount
  */
@@ -87,9 +87,10 @@ public:
     void unload();
 
     /** @brief Fits the canvas to the window and reads the gamepad; call at the start of each frame.
-     *  @param[in] split the screen may be split in landscape (sessions and the free game)
+     *  @param[in] split the screen may be split in landscape (every screen is)
+     *  @param[in] seam where the canvas is cut in the split view (300 to 980); nothing may cross it
      */
-    void beginFrame( bool split );
+    void beginFrame( bool split, float seam = SplitAt );
 
     /** @brief Starts drawing onto the canvas. */
     void beginCanvas();
@@ -114,6 +115,11 @@ public:
      *  @return true then
      */
     bool split() const { return m_split; }
+
+    /** @brief Where the split view cuts the canvas this frame (SplitAt unless the screen chose another).
+     *  @return the canvas y of the cut
+     */
+    float seam() const { return m_seam; }
 
     /** @brief Whether the gamepad's B button asks to go back this frame.
      *  @return true then
@@ -361,6 +367,7 @@ private:
     Sound                              m_say      = {};     ///< two soft short notes: an announcement
     float                              m_scale    = 1.0f;   ///< canvas to window
     bool                               m_split    = false;  ///< the landscape view split in two
+    float                              m_seam     = SplitAt; ///< where the split view cuts the canvas
     RenderTexture2D                    m_canvas   = {};     ///< the canvas
     mutable std::vector<Rectangle>     m_targets;           ///< the boxes that could be tapped this frame
     mutable std::vector<TargetE>       m_kinds;             ///< and what each is

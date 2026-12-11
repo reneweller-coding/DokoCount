@@ -256,7 +256,10 @@ void App::settings()
 
     // Three panels: the rules, sound and look, the progress file. Rows are buttons that step through their values.
     const float left = 24.0f, wide = CanvasW - 48.0f, noteW = wide - 40.0f;
-    const float h = 48.0f, gap = 6.0f;
+    // Landscape: the rules and the progress left of the cut, the look and the Back button right of it (rows a little
+    // slimmer, so that the look's panel fits).
+    const bool  land = m_ui.split();
+    const float h = land ? 44.0f : 48.0f, gap = land ? 4.0f : 6.0f;
     float       y     = 0.0f;
     float       inset = 0.0f; // room kept free at the right of a row (the preview of the cards)
     auto        row   = [&]( const std::string &label )
@@ -265,34 +268,37 @@ void App::settings()
         y += h + gap;
         return hit;
     };
-    const float rulesNote = m_ui.measureWrapped( m_ui.text( "set.note" ), noteW, 22.0f );
-    y = m_ui.panel( { left, 96.0f, wide, Ui::panelExtra( true ) + 4 * ( h + gap ) + rulesNote },
-                    m_ui.text( "set.group.rules" ) );
     bool changed = false;
-    if ( row( m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ) ) )
+    auto rulesPanel = [&]( float at )
     {
-        rules.m_nines = !rules.m_nines;
-        changed       = true;
-    }
-    if ( row( m_ui.text( rules.m_secondTenBeatsFirst ? "set.ten.on" : "set.ten.off" ) ) )
-    {
-        rules.m_secondTenBeatsFirst = !rules.m_secondTenBeatsFirst;
-        changed                     = true;
-    }
-    if ( row( m_ui.text( rules.m_specialPoints ? "set.special.on" : "set.special.off" ) ) )
-    {
-        rules.m_specialPoints = !rules.m_specialPoints;
-        changed               = true;
-    }
-    const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1; // the default is 2
-    if ( row( m_ui.text( "set.swines." + std::to_string( swines ) ) ) )
-    {
-        const int next        = ( swines + 1 ) % 3;
-        rules.m_swines        = next > 0;
-        rules.m_swinesCovert  = next == 2;
-        changed               = true;
-    }
-    y += m_ui.drawWrapped( m_ui.text( "set.note" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f + 12.0f;
+        const float rulesNote = m_ui.measureWrapped( m_ui.text( "set.note" ), noteW, 22.0f );
+        y = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 4 * ( h + gap ) + rulesNote },
+                        m_ui.text( "set.group.rules" ) );
+        if ( row( m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ) ) )
+        {
+            rules.m_nines = !rules.m_nines;
+            changed       = true;
+        }
+        if ( row( m_ui.text( rules.m_secondTenBeatsFirst ? "set.ten.on" : "set.ten.off" ) ) )
+        {
+            rules.m_secondTenBeatsFirst = !rules.m_secondTenBeatsFirst;
+            changed                     = true;
+        }
+        if ( row( m_ui.text( rules.m_specialPoints ? "set.special.on" : "set.special.off" ) ) )
+        {
+            rules.m_specialPoints = !rules.m_specialPoints;
+            changed               = true;
+        }
+        const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1; // the default is 2
+        if ( row( m_ui.text( "set.swines." + std::to_string( swines ) ) ) )
+        {
+            const int next        = ( swines + 1 ) % 3;
+            rules.m_swines        = next > 0;
+            rules.m_swinesCovert  = next == 2;
+            changed               = true;
+        }
+        y += m_ui.drawWrapped( m_ui.text( "set.note" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f + 12.0f;
+    };
 
     // Unlocks (PLAN 5): table colours with 5 and 15 lessons mastered, the red back with 10.
     const int   felts     = mastered >= 15 ? 3 : mastered >= 5 ? 2 : 1;
@@ -304,111 +310,130 @@ void App::settings()
         backs.push_back( 2 + i );
     const bool  locked    = felts < 3 || mastered < 10;
     const float lookNote  = locked ? m_ui.measureWrapped( m_ui.text( "felt.locked" ), noteW, 22.0f ) : -gap;
-    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 8 * ( h + gap ) + lookNote },
-                    m_ui.text( "set.group.look" ) );
-    if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
+    auto lookPanel = [&]( float at )
     {
-        m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
-        set( "volume", m_ui.volume() );
-        m_ui.soundRight(); // to hear the new loudness
-        changed = true;
-    }
-    const int music = m_ui.audio().musicLevel();
-    if ( row( m_ui.text( "set.music." + std::to_string( music ) ) ) )
-    {
-        m_ui.audio().setMusicLevel( ( music + 1 ) % Audio::MusicLevels );
-        set( "music", m_ui.audio().musicLevel() );
-        changed = true;
-    }
-    const bool voices = m_ui.audio().voices();
-    if ( row( m_ui.text( voices ? "set.voices.1" : "set.voices.0" ) ) )
-    {
-        m_ui.audio().setVoices( !voices );
-        set( "voices", voices ? 0 : 1 );
-        changed = true;
-    }
-    const int text = get( "text", 100 );
-    if ( row( m_ui.text( "set.text", { std::to_string( text ) } ) ) )
-    {
-        set( "text", text >= 140 ? 100 : text + 20 );
-        changed = true;
-    }
-    const int index = get( "index", 0 );
-    if ( row( m_ui.text( index ? "set.index.on" : "set.index.off" ) ) )
-    {
-        set( "index", index ? 0 : 1 );
-        changed = true;
-    }
-    // The Spickzettel of the free game (also switched on the table itself).
-    const int crib = get( "free.crib", 0 );
-    if ( row( m_ui.text( crib ? "set.crib.on" : "set.crib.off" ) ) )
-    {
-        set( "free.crib", crib ? 0 : 1 );
-        changed = true;
-    }
-    // The table colour and the back, with the two shown beside them.
-    inset           = 150.0f;
-    const float pre = y;
-    const int   felt  = get( "felt", 0 );
-    if ( row( m_ui.text( "set.felt", { m_ui.text( "felt." + std::to_string( felt ) ) } ) ) )
-    {
-        set( "felt", ( felt + 1 ) % felts );
-        changed = true;
-    }
-    const int back  = get( "back", 0 );
-    if ( row( m_ui.text( "set.back", { m_ui.text( "back." + std::to_string( back ) ) } ) ) )
-    {
-        const auto at = std::find( backs.begin(), backs.end(), back );
-        set( "back", at == backs.end() || at + 1 == backs.end() ? 0 : *( at + 1 ) );
-        changed = true;
-    }
-    if ( changed )
-    {
-        m_ui.setLook( get( "felt", 0 ), get( "back", 0 ), get( "text", 100 ) / 100.0f, get( "index", 0 ) != 0 );
-        save();
-    }
-    inset = 0.0f;
-    {
-        // The preview: a card on a patch of the chosen felt, and the back.
-        const float     cw    = 56.0f;
-        const float     cy    = pre + ( 2 * h + gap - cw * CardRatio ) * 0.5f;
-        const Rectangle patch = { left + wide - 158.0f, pre, 142.0f, 2 * h + gap };
-        DrawRectangleRounded( patch, 0.15f, 8, m_ui.felt() );
-        DrawRectangleRoundedLinesEx( patch, 0.15f, 8, 1.5f, Fade( colours::Light, 0.2f ) );
-        m_ui.drawCard( *doko::parseCard( "CQ" ), { patch.x + 10.0f, cy, cw, cw * CardRatio } );
-        m_ui.drawBack( { patch.x + 76.0f, cy, cw, cw * CardRatio } );
-    }
-    if ( locked )
-        y += m_ui.drawWrapped( m_ui.text( "felt.locked" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f;
-    else
-        y -= gap;
-    y += 8.0f + 12.0f;
+        y = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 8 * ( h + gap ) + lookNote },
+                        m_ui.text( "set.group.look" ) );
+        if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
+        {
+            m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
+            set( "volume", m_ui.volume() );
+            m_ui.soundRight(); // to hear the new loudness
+            changed = true;
+        }
+        const int music = m_ui.audio().musicLevel();
+        if ( row( m_ui.text( "set.music." + std::to_string( music ) ) ) )
+        {
+            m_ui.audio().setMusicLevel( ( music + 1 ) % Audio::MusicLevels );
+            set( "music", m_ui.audio().musicLevel() );
+            changed = true;
+        }
+        const bool voices = m_ui.audio().voices();
+        if ( row( m_ui.text( voices ? "set.voices.1" : "set.voices.0" ) ) )
+        {
+            m_ui.audio().setVoices( !voices );
+            set( "voices", voices ? 0 : 1 );
+            changed = true;
+        }
+        const int text = get( "text", 100 );
+        if ( row( m_ui.text( "set.text", { std::to_string( text ) } ) ) )
+        {
+            set( "text", text >= 140 ? 100 : text + 20 );
+            changed = true;
+        }
+        const int index = get( "index", 0 );
+        if ( row( m_ui.text( index ? "set.index.on" : "set.index.off" ) ) )
+        {
+            set( "index", index ? 0 : 1 );
+            changed = true;
+        }
+        // The Spickzettel of the free game (also switched on the table itself).
+        const int crib = get( "free.crib", 0 );
+        if ( row( m_ui.text( crib ? "set.crib.on" : "set.crib.off" ) ) )
+        {
+            set( "free.crib", crib ? 0 : 1 );
+            changed = true;
+        }
+        // The table colour and the back, with the two shown beside them.
+        inset           = 150.0f;
+        const float pre = y;
+        const int   felt  = get( "felt", 0 );
+        if ( row( m_ui.text( "set.felt", { m_ui.text( "felt." + std::to_string( felt ) ) } ) ) )
+        {
+            set( "felt", ( felt + 1 ) % felts );
+            changed = true;
+        }
+        const int back  = get( "back", 0 );
+        if ( row( m_ui.text( "set.back", { m_ui.text( "back." + std::to_string( back ) ) } ) ) )
+        {
+            const auto next = std::find( backs.begin(), backs.end(), back );
+            set( "back", next == backs.end() || next + 1 == backs.end() ? 0 : *( next + 1 ) );
+            changed = true;
+        }
+        if ( changed )
+        {
+            m_ui.setLook( get( "felt", 0 ), get( "back", 0 ), get( "text", 100 ) / 100.0f, get( "index", 0 ) != 0 );
+            save();
+        }
+        inset = 0.0f;
+        {
+            // The preview: a card on a patch of the chosen felt, and the back.
+            const float     cw    = 56.0f;
+            const float     cy    = pre + ( 2 * h + gap - cw * CardRatio ) * 0.5f;
+            const Rectangle patch = { left + wide - 158.0f, pre, 142.0f, 2 * h + gap };
+            DrawRectangleRounded( patch, 0.15f, 8, m_ui.felt() );
+            DrawRectangleRoundedLinesEx( patch, 0.15f, 8, 1.5f, Fade( colours::Light, 0.2f ) );
+            m_ui.drawCard( *doko::parseCard( "CQ" ), { patch.x + 10.0f, cy, cw, cw * CardRatio } );
+            m_ui.drawBack( { patch.x + 76.0f, cy, cw, cw * CardRatio } );
+        }
+        if ( locked )
+            y += m_ui.drawWrapped( m_ui.text( "felt.locked" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f;
+        else
+            y -= gap;
+        y += 8.0f + 12.0f;
+    };
 
     // Taking the progress to another device.
-    y                 = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 60.0f }, m_ui.text( "set.group.progress" ) );
-    const float halfW = ( wide - 32.0f - 12.0f ) * 0.5f;
-    if ( m_ui.button( { left + 16.0f, y, halfW, 60.0f }, m_ui.text( "set.export" ), 26.0f ) )
+    auto progressPanel = [&]( float at )
     {
-        std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
-        out << trainer::saveProgress( m_progress );
-        m_toast      = m_ui.text( "set.exported", { exportPath() } );
-        m_toastUntil = m_now + 4.0;
-    }
-    if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 60.0f }, m_ui.text( "set.import" ), 26.0f ) )
-    {
-        std::ifstream      in( exportPath(), std::ios::binary );
-        std::stringstream  content;
-        content << in.rdbuf();
-        trainer::ProgressT loaded;
-        if ( in && trainer::loadProgress( content.str(), loaded ) )
+        y                 = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 60.0f },
+                                        m_ui.text( "set.group.progress" ) );
+        const float halfW = ( wide - 32.0f - 12.0f ) * 0.5f;
+        if ( m_ui.button( { left + 16.0f, y, halfW, 60.0f }, m_ui.text( "set.export" ), 26.0f ) )
         {
-            m_progress = loaded;
-            save();
-            m_toast = m_ui.text( "set.imported" );
+            std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
+            out << trainer::saveProgress( m_progress );
+            m_toast      = m_ui.text( "set.exported", { exportPath() } );
+            m_toastUntil = m_now + 4.0;
         }
-        else
-            m_toast = m_ui.text( "set.import_failed", { exportPath() } );
-        m_toastUntil = m_now + 4.0;
+        if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 60.0f }, m_ui.text( "set.import" ), 26.0f ) )
+        {
+            std::ifstream      in( exportPath(), std::ios::binary );
+            std::stringstream  content;
+            content << in.rdbuf();
+            trainer::ProgressT loaded;
+            if ( in && trainer::loadProgress( content.str(), loaded ) )
+            {
+                m_progress = loaded;
+                save();
+                m_toast = m_ui.text( "set.imported" );
+            }
+            else
+                m_toast = m_ui.text( "set.import_failed", { exportPath() } );
+            m_toastUntil = m_now + 4.0;
+        }
+    };
+    if ( !land )
+    {
+        rulesPanel( 96.0f );
+        lookPanel( y );
+        progressPanel( y );
+    }
+    else
+    {
+        rulesPanel( 96.0f );
+        progressPanel( y );
+        lookPanel( m_ui.seam() + 12.0f );
     }
     if ( m_ui.button( { 40.0f, 1176.0f, CanvasW - 80.0f, 80.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
@@ -418,7 +443,9 @@ void App::kladde()
 {
     m_ui.draw( m_ui.text( "kladde.title" ), CanvasW * 0.5f, 22.0f, 56.0f, colours::Gold, AlignE::CENTRE );
     const float left = 24.0f, wide = CanvasW - 48.0f, gap = 12.0f;
-    float       y    = 96.0f;
+    // Landscape: the lessons and the overview left of the cut, the rest right of it (a little higher at the top).
+    const bool  land = m_ui.split();
+    float       y    = land ? 84.0f : 96.0f;
 
     // The lessons: a row per course, a tile per lesson, filled by its share right; gold rimmed when passed.
     {
@@ -496,6 +523,8 @@ void App::kladde()
         for ( const std::string &l : lines )
             ty += m_ui.drawWrapped( l, left + 20.0f, ty, textW, 24.0f, colours::Light ) + 6.0f;
         y = ty + 8.0f + gap;
+        if ( land )
+            y = m_ui.seam() + 10.0f;
     }
 
     // The calibration of B3 (per chance chosen, how often the bots' rollouts won) and the games of the day, side by
@@ -592,7 +621,9 @@ void App::statsScreen()
 {
     m_ui.draw( m_ui.text( "stats.title" ), CanvasW * 0.5f, 22.0f, 52.0f, colours::Gold, AlignE::CENTRE );
     const float left = 24.0f, wide = CanvasW - 48.0f, gap = 12.0f, textW = wide - 40.0f, tx = left + 20.0f;
-    float       y = 92.0f;
+    // Landscape: the rating, the curve and the error profile left of the cut, the rest right of it.
+    const bool  land = m_ui.split();
+    float       y = land ? 86.0f : 92.0f;
     // A paragraph drawn, or only measured (to size its panel first).
     auto para = [&]( bool draw, const std::string &text, float x, float yy, float width, float size, Color colour )
     { return draw ? m_ui.drawWrapped( text, x, yy, width, size, colour ) : m_ui.measureWrapped( text, width, size ); };
@@ -681,6 +712,14 @@ void App::statsScreen()
                 const auto &[ key, e ]   = ranking[ i ];
                 const std::string reason = key == "other" ? "review.other" : key;
                 const int         tenths = static_cast<int>( e.m_loss * 10 + 0.5 );
+                // Left of the cut only as many entries as fit above it.
+                if ( land && i > 0 )
+                {
+                    const float need =
+                        m_ui.measureWrapped( m_ui.text( reason + ".advice" ), textW - 20.0f, 20.0f ) + 50.0f;
+                    if ( ( yy - start ) + need > m_ui.seam() - 14.0f - y - Ui::panelExtra( true ) )
+                        break;
+                }
                 yy += para( draw,
                             m_ui.text( "stats.profile_line", { m_ui.text( reason ), std::to_string( e.m_count ),
                                                                std::to_string( tenths / 10 ) + "," +
@@ -697,6 +736,8 @@ void App::statsScreen()
                                      m_ui.text( "stats.profile", { std::to_string( m_progress.m_profileGames ) } ) );
         body( true, ty );
         y += Ui::panelExtra( true ) + h + gap;
+        if ( land )
+            y = m_ui.seam() + 8.0f;
     }
 
     // The Bilanz gegen die Figuren: the counted free games with each character at the table, the most played first.

@@ -4,8 +4,9 @@
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
  *  --lesson A1 (start straight in a lesson; also probe, daily), --screen
- *  kladde|log|stats|settings|intro|title|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone|
- *  holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute for automatic runs),
+ *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freepractice|freelist|freetip|
+ *  minehand|mineask|minedone|holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute
+ *  for automatic runs; automatic runs keep the portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
  *  buttons, a the A button; the steps end at the last frame), --record folder --seconds n --fps n
  *  --until result:s --from result|review|detail|ask|tip|game:n (frames of a hidden window on a fixed time step as
@@ -35,6 +36,7 @@ app::OptionsT parseOptions( int argc, char **argv )
 {
     app::OptionsT options;
     bool          sized = false;
+    options.m_sized = false;
     for ( int i = 1; i < argc; ++i )
     {
         const char *a    = argv[ i ];
@@ -57,6 +59,7 @@ app::OptionsT parseOptions( int argc, char **argv )
         {
             std::sscanf( argv[ ++i ], "%dx%d", &options.m_width, &options.m_height );
             sized = true;
+            options.m_sized = true;
         }
         else if ( std::strcmp( a, "--record" ) == 0 && more )
             options.m_record = argv[ ++i ];
@@ -71,8 +74,10 @@ app::OptionsT parseOptions( int argc, char **argv )
         else if ( std::strcmp( a, "--pad" ) == 0 && more )
             options.m_pad = argv[ ++i ];
     }
+    options.m_sized = options.m_sized || options.m_autoplay; // automatic runs keep their size (portrait by default)
     if ( !options.m_record.empty() )
     {
+        options.m_sized = true;
         // A recording is an automatic run with a camera: muted, hidden, 16:9.
         options.m_autoplay = true;
         options.m_mute     = true;
@@ -134,8 +139,29 @@ int main( int argc, char **argv )
                     ( options.m_autoplay ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     InitWindow( options.m_width, options.m_height, "DokoCount " DOKO_VERSION );
 #if !defined( __ANDROID__ )
+    if ( !options.m_sized )
+    {
+        // No size asked for: landscape, where every screen uses the full width. On the Steam Deck (Steam sets
+        // SteamDeck=1) the screen itself, 1280 x 800; elsewhere 80 % of the monitor at 16:9.
+        const int   monitor = GetCurrentMonitor();
+        const int   mw = GetMonitorWidth( monitor ), mh = GetMonitorHeight( monitor );
+        const char *deck = std::getenv( "SteamDeck" );
+        int         w = 1280, h = 800;
+        if ( !( deck && std::atoi( deck ) == 1 ) && mw > 0 && mh > 0 )
+        {
+            h = mh * 8 / 10;
+            w = h * 16 / 9;
+            if ( w > mw * 8 / 10 )
+            {
+                w = mw * 8 / 10;
+                h = w * 9 / 16;
+            }
+        }
+        SetWindowSize( w, h );
+        SetWindowPosition( ( mw - w ) / 2, std::max( 20, ( mh - h ) / 2 - 20 ) );
+    }
     // A window taller than the screen hides the bottom (the keypad): shrink it to fit, upright as before.
-    if ( !recorder.active() )
+    else if ( !recorder.active() )
     {
         const int monitor = GetCurrentMonitor();
         const int room    = GetMonitorHeight( monitor ) - 120;

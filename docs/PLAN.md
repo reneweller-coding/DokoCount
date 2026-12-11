@@ -909,3 +909,24 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Offen: Der Titelbildschirm (anderer Zweig) kommt als Clip `title` dazu, sobald `assets/title` da ist; ohne ihn
     beginnt der Trailer mit der Startseite. Die Hochformat-Seiten (Startseite, Kladde, Auswertungsliste) erscheinen im
     16:9-Bild als schmale Spalte mit Filz an den Seiten; dort steht die Bildunterschrift links daneben.
+- **Querformat für alle Bildschirme** (Renes Auftrag nach der Probe am Steam Deck, 11.12.2026):
+  - Vorher war nur das Spielen (Tisch, Lektion, Blatt eingeben, Titel, Stelle der Auswertung) im Querformat geteilt; Startseite,
+    Kladde, Statistik, Einstellungen, Abendprotokoll, Einführung, Ergebnis und die Auswertungsliste standen als Hochformat-Spalte
+    (Maßstab 0,62 bei 1280 × 800). Jetzt ist in jedem Fenster, das breiter als 1,1 : 1 ist, jeder Bildschirm geteilt (Maßstab
+    0,89 bei 1280 × 800, 1,33 bei 1920 × 1080). Hochformat (720 × 1280) ist Pixel für Pixel wie vorher (alle Bilder
+    verglichen).
+  - Technik: `Ui::beginFrame( split, seam )` nimmt die Schnittstelle als Zahl (`Ui::seam()`, vorher die Konstante `SplitAt` =
+    700, die der Tisch behält); `App::seamOf()` gibt je Bildschirm die Lücke an, in der geteilt wird. Maßstab aus der höheren
+    Hälfte; die Griffelrichtungen (Focus), Zeiger, Hintergrund und Fokusring benutzen dieselbe Zahl.
+  - Je Bildschirm (Schnitt, links | rechts): Startseite (640): Kopf, Reiter und Knöpfe | Lektionsliste (eigene Spalte, scrollt;
+    ausgeblendete Zeilen liegen für den Fokus am Listenrand). Einstellungen (600): Regeln, Fortschritt | Ton und Anzeige, Zurück
+    (Zeilen im Querformat 44 statt 48 hoch). Kladde (650): Trefferquote, Überblick | Schätzung, Spiel des Tages, Abzeichen, Knöpfe.
+    Spielstatistik (668): Wertung, Zählkurve, Fehlerbild (so viele Einträge, wie über den Schnitt passen) | Bilanz, Spiele, Zurück.
+    Abendprotokoll (547): Liste und Felder | Zahlenblock, Knöpfe. Ergebnis (780). Auswertungsliste (640): die Züge laufen rechts
+    weiter, wo einer links nicht mehr passt. Einführung (700) unverändert im Aufbau.
+  - Fenster: ohne `--size` öffnet sich der Computer im Querformat (80 % des Monitors in 16:9, in der Größe veränderbar); mit
+    `SteamDeck=1` 1280 × 800. Automatische Läufe (`--autoplay`) und Aufnahmen behalten ihre Größe (Vorgabe 540 × 960).
+    F11 und Alt+Enter schalten randloses Vollbild (`ToggleBorderlessWindowed`). Nichts Neues wird gespeichert.
+  - Zum Prüfen neu: `--screen intro2`/`intro3` (Seiten der Einführung), `--screen freelist` (Auswertungsliste mit Zügen).
+  - Offen: Linux-Bau nicht ausgeführt (`tools/build_linux.sh` baut in `~/build/dokocount`, das mit dem Hauptzweig geteilt
+    wäre). Bei Ultrabreit-Fenstern (21 : 9) ist der Maßstab durch die Höhe der höheren Hälfte begrenzt.

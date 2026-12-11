@@ -38,6 +38,7 @@ struct OptionsT
     std::string m_screen;           ///< start on this screen ("kladde", "log", "settings", "intro")
     int         m_width    = 540;   ///< the window's width on Windows
     int         m_height   = 960;   ///< the window's height on Windows
+    bool        m_sized    = true;  ///< --size was given (else the desktop opens a landscape window, see main.cpp)
     std::string m_pad;              ///< gamepad steps for pictures of the focus (Ui::setPadScript())
     std::string m_record;           ///< record a video's frames into this folder (Record.h); implies the autoplay
     int         m_seconds  = 10;    ///< recording: the longest it runs, in seconds of the app's clock
@@ -272,6 +273,11 @@ private:
     double pause( double quick, double calm ) const { return m_options.m_record.empty() ? quick : calm; }
 
     // Screens (App.cpp, Screens.cpp).
+    /** @brief Where the split landscape view cuts the canvas on the screen shown: in a gap of that screen's layout
+     *         (which in landscape puts the first part left of the cut and the rest right of it).
+     *  @return the canvas y of the cut
+     */
+    float seamOf() const;
     /** @brief The title picture with the logo; a tap goes on to the course map (or, at the first start, the intro). */
     void title();
     /** @brief The first start: three pages, then the placement or the first lesson. */
