@@ -255,10 +255,15 @@ void App::settings()
 
     // Unlocks (PLAN 5): table colours with 5 and 15 lessons mastered, the red back with 10.
     const int   felts     = mastered >= 15 ? 3 : mastered >= 5 ? 2 : 1;
-    const int   backs     = mastered >= 10 ? 2 : 1;
-    const bool  locked    = felts < 3 || backs < 2;
+    // The program's own backs are open from the start.
+    std::vector<int> backs = { 0 };
+    if ( mastered >= 10 )
+        backs.push_back( 1 );
+    for ( int i = 0; i < Ui::OwnBacks; ++i )
+        backs.push_back( 2 + i );
+    const bool  locked    = felts < 3 || mastered < 10;
     const float lookNote  = locked ? m_ui.measureWrapped( m_ui.text( "felt.locked" ), noteW, 22.0f ) : -gap;
-    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 5 * ( h + gap ) + lookNote },
+    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 6 * ( h + gap ) + lookNote },
                     m_ui.text( "set.group.look" ) );
     if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
     {
@@ -279,6 +284,13 @@ void App::settings()
         set( "index", index ? 0 : 1 );
         changed = true;
     }
+    // The Spickzettel of the free game (also switched on the table itself).
+    const int crib = get( "free.crib", 0 );
+    if ( row( m_ui.text( crib ? "set.crib.on" : "set.crib.off" ) ) )
+    {
+        set( "free.crib", crib ? 0 : 1 );
+        changed = true;
+    }
     // The table colour and the back, with the two shown beside them.
     inset           = 150.0f;
     const float pre = y;
@@ -291,7 +303,8 @@ void App::settings()
     const int back  = get( "back", 0 );
     if ( row( m_ui.text( "set.back", { m_ui.text( "back." + std::to_string( back ) ) } ) ) )
     {
-        set( "back", ( back + 1 ) % backs );
+        const auto at = std::find( backs.begin(), backs.end(), back );
+        set( "back", at == backs.end() || at + 1 == backs.end() ? 0 : *( at + 1 ) );
         changed = true;
     }
     if ( changed )
@@ -726,6 +739,8 @@ void App::statsScreen()
                     text += " · " + m_ui.text( "stats.asked", { std::to_string( g.m_askedRight ), std::to_string( g.m_asked ) } );
                 if ( g.m_tips + g.m_undos > 0 )
                     text += " · " + m_ui.text( "stats.helps", { std::to_string( g.m_tips ), std::to_string( g.m_undos ) } );
+                if ( g.m_crib > 0 )
+                    text += " · " + m_ui.text( "stats.crib", { std::to_string( g.m_crib ) } );
                 const float need = m_ui.measureWrapped( title, textW, 22.0f ) + 4.0f +
                                    m_ui.measureWrapped( text, textW - 20.0f, 20.0f ) + 14.0f;
                 if ( ( yy - start ) + need > bottom - y - Ui::panelExtra( true ) )

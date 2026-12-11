@@ -146,6 +146,26 @@ struct MotionT
     std::vector<std::pair<int, std::string>> m_labels;
 };
 
+constexpr double BubbleTime = 1.6; ///< seconds a speech bubble stays, its fading included
+
+/** A speech bubble at a seat of the free game's table: what the player there has just said. */
+struct BubbleT
+{
+    int         m_seat  = 0;     ///< who says it, 0 to 3
+    std::string m_text;          ///< the word ("Re!")
+    double      m_at    = 0.0;   ///< when it pops up
+    bool        m_heard = false; ///< its sound has been played
+};
+
+/** What has been said at the free game's table, as far as the bubbles have shown it. */
+struct SayT
+{
+    std::uint64_t        m_seed   = 0;     ///< the deal looked at
+    int                  m_calls  = -1;    ///< the announcements seen of it (-1: no game looked at yet)
+    bool                 m_swines = false; ///< the Schweine were in force when last looked
+    std::vector<BubbleT> m_bubbles;        ///< the bubbles shown or still to come
+};
+
 /** The free game (full rules: reservations, solos, all announcements, the score sheet, the tournament round). */
 struct FreeT
 {
@@ -171,6 +191,7 @@ struct FreeT
     MotionT                     m_motion;          ///< the cards gliding over the table
     double                      m_dealAt   = -1.0; ///< when the deal shown began (-1: none shown, the hand lies open)
     double                      m_resultAt = -1.0; ///< when the result was first shown (the Augen bar fills from then)
+    SayT                        m_say;             ///< the speech bubbles of the announcements
 };
 
 /** @brief A character's medallion: a disc in its colour with its emblem, as at the free game's table (Table.cpp).
@@ -282,6 +303,20 @@ private:
      *  @param[in] layer 0 under the hand (a trick gliding to its winner), 1 over it (the rest)
      */
     void freeTrick( bool showingLast, int layer );
+    /** @brief Looks for what has been said since the last frame (an announcement, a wedding, a solo, Schweine) and
+     *         puts a speech bubble at the seat for each (FreePlay.cpp). */
+    void freeSay();
+    /** @brief Draws the speech bubbles at the seats and plays their sound; they fade by themselves and never hold up
+     *         the game (Table.cpp). */
+    void freeBubbles();
+    /** @brief The Spickzettel on the free game's table: its switch, and when on the panel under the buttons with the
+     *         high trumps still out, the trumps and plain suits left and who has shown to be out of what
+     *         (CribView.cpp). A game it was open in is marked for the statistics. */
+    void freeCrib();
+    /** @brief Whether the Spickzettel is switched on (the choice "free.crib"; the autoplay screen "freeaids" too).
+     *  @return true when it is shown on the table
+     */
+    bool cribOn() const;
     /** @brief The free game's result and score sheet. */
     void freeResult();
     /** @brief The reservation of the free game: who sits at the table, the hand, then gesund, a wedding or a solo. */

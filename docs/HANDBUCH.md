@@ -148,12 +148,23 @@ dann nur noch im Kopf.
   - **Zurücknehmen:** nimmt deine letzte Karte (und was danach kam) zurück.
   - **Zählfrage:** auf Wunsch fragt das Spiel ab und zu oder oft nach einem Stich, wie viele Augen deine Partei
     hat (wenn du deinen Partner kennst) oder du in deinen Stichen. Einstellbar unten auf der Seite vor dem Spiel.
+  - **Sprechblasen:** Wer Re, Kontra oder eine Absage sagt, eine Hochzeit oder ein Solo ansagt oder Schweine zeigt,
+    bekommt für einen Moment eine kleine Sprechblase an seinem Platz, mit einem leisen Ton. Das Spiel läuft dabei
+    weiter; die Ansagen stehen wie bisher auch in der Zeile unter dem Stich.
+  - **Spickzettel:** eine Zählhilfe zum Lernen, anfangs aus. Einschalten in den Einstellungen oder mit dem Schalter
+    „Spickzettel“ rechts unter deinem Blatt. Der Zettel unter den Schaltflächen zeigt, was du selbst hättest
+    mitzählen können, und sonst nichts: welche hohen Trümpfe noch draußen sind (Dullen, Damen, die Buben zusammen,
+    Füchse; die Zahl im Kreis ist die Anzahl bei den anderen), wie viele Trümpfe draußen, gespielt und bei dir sind,
+    und je Fehlfarbe, wie viele Karten die anderen noch halten. Ein kleines Medaillon hinter einer Farbe heißt:
+    Diese Figur hat die Farbe nicht bedient und ist dort frei. Blass ist, was nicht mehr draußen ist. Der Zettel
+    richtet sich nach dem Spiel (mit oder ohne Neunen, Solo, Schweine erst, wenn sie gelten). Spiele mit Spickzettel
+    zählen ganz normal, die Spielstatistik nennt aber ihre Anzahl.
   - **Wertung:** eine Zahl, die mit jedem Spiel gegen die Stärke der Gegner mitwächst (Startwert 1000).
   - **Als Text:** legt das Spiel (Blätter, Ansagen, Stiche, Ergebnis) als Textdatei neben den Fortschritts-Export
     und kopiert es unter Windows zugleich in die Zwischenablage.
 - **Spielstatistik:** Jedes freie Spiel wird gespeichert, getrennt nach der Regeleinstellung (Neunen, Dulle,
   Schweine, Sonderpunkte) und der Gegnerstufe: Spiele, gewonnen, Punkte und Augen je Spiel, Anteil Re, Soli,
-  Ansagen, Zählfragen, Tipps und zurückgenommene Karten. Dazu die Wertung, die Turniere und die **Zählkurve**: der
+  Ansagen, Zählfragen, Tipps, zurückgenommene Karten und Spiele mit Spickzettel. Dazu die Wertung, die Turniere und die **Zählkurve**: der
   Anteil richtig gezählter Augen je Woche, in den Lektionen und im freien Spiel. Zu finden in der Kladde und nach
   jedem freien Spiel.
 - **Bilanz gegen die Figuren:** für jede Figur, mit der du gezählte freie Spiele gespielt hast: wie viele, wie viele
@@ -193,8 +204,9 @@ dann nur noch im Kopf.
 Vorgabe sind diese Hausregeln: ohne Neunen (40 Karten, 10 Stiche), die zweite Herz-Zehn sticht die erste, und
 Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), verdeckt ausspielbar: Sie gelten ab dem ersten
 gespielten Karo-Ass. Jede Regel lässt sich umstellen: mit Neunen (48 Karten, 12 Stiche), erste Herz-Zehn gewinnt
-(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton (aus, leise, mittel, laut), Schriftgröße (100 bis 140 %), große Indizes, Tischdecke und Kartenrücken
-(weitere werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
+(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton (aus, leise, mittel, laut), Schriftgröße (100 bis 140 %), große Indizes, der Spickzettel im
+freien Spiel, Tischdecke und Kartenrücken (das alte Blau, zwei eigene Muster – Grün mit Rauten, Nachtblau mit
+Sternen –; weitere Tischdecken und der rote Rücken werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
 `DokoCount-Fortschritt.json` in die Dokumente (Windows) bzw. in den App-Ordner auf dem Speicher
 (`Android/data/app.dokocount.trainer/files`) und liest sie dort; so kommt der Stand vom Telefon auf den PC und zurück.
 

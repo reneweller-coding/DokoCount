@@ -446,6 +446,57 @@ std::string App::tipLead() const
                                        cardName( why.m_second ) } );
 }
 
+void App::freeSay()
+{
+    FreeT             &f     = m_free;
+    const doko::Round &r     = f.m_round;
+    const doko::Game  &g     = *r.m_game;
+    SayT              &say   = f.m_say;
+    const int          calls = static_cast<int>( g.callEvents().size() );
+    // A bubble at a seat; a second one at the same seat waits until the first is gone.
+    auto bubble = [&]( int seat, const std::string &text )
+    {
+        double at = m_now;
+        for ( const BubbleT &b : say.m_bubbles )
+            if ( b.m_seat == seat )
+                at = std::max( at, b.m_at + BubbleTime );
+        say.m_bubbles.push_back( { seat, text, at, false } );
+    };
+    if ( say.m_calls < 0 || say.m_seed != r.m_seed )
+    {
+        // A game not looked at yet. Only one just begun says how it came about: the solo, the wedding, Schweine
+        // announced openly. One that goes on (loaded, a practice position) stays quiet.
+        say          = SayT();
+        say.m_seed   = r.m_seed;
+        say.m_calls  = calls;
+        say.m_swines = g.swinesLive();
+        if ( g.trickIndex() == 0 && g.current().m_played == 0 && calls == 0 && !r.m_practice )
+        {
+            if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
+                bubble( r.m_setup.m_soloist, m_ui.text( "say.call", { m_ui.text( soloKey( r.m_setup.m_type ) ) } ) );
+            else if ( g.contract() == doko::ContractE::WEDDING )
+                bubble( g.declarer(), m_ui.text( "say.wedding" ) );
+            if ( g.swinesLive() )
+                bubble( g.swinesSeat(), m_ui.text( "say.swines" ) );
+        }
+        return;
+    }
+    // Announcements since the last frame (fewer after a card was taken back: nothing to say).
+    for ( int i = std::min( say.m_calls, calls ); i < calls; ++i )
+    {
+        const doko::CallEventT &e    = g.callEvents()[ i ];
+        std::string             word = doko::callName( e.m_level, e.m_party );
+        if ( !word.empty() && word[ 0 ] >= 'a' && word[ 0 ] <= 'z' )
+            word[ 0 ] = static_cast<char>( word[ 0 ] - 'a' + 'A' );
+        bubble( e.m_player, m_ui.text( "say.call", { word } ) );
+    }
+    say.m_calls = calls;
+    // The hidden Schweine show themselves with the first of them played.
+    if ( g.swinesLive() && !say.m_swines )
+        bubble( g.swinesSeat(), m_ui.text( "say.swines" ) );
+    say.m_swines = g.swinesLive();
+}
+
 void App::freeTable()
 {
     FreeT       &f = m_free;
@@ -453,6 +504,7 @@ void App::freeTable()
     doko::Game  &g = *r.m_game;
     const doko::PartyView view( g, 0 );
     freeMotion();
+    freeSay();
     // What kind of game, and the announcements so far.
     std::string calls;
     if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
@@ -490,6 +542,7 @@ void App::freeTable()
     f.m_motion.m_handCards = g.hand( 0 );
     freeTrick( showingLast, 1 );
     freeSeats();
+    freeBubbles();
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     if ( f.m_tip && mine )
@@ -508,8 +561,12 @@ void App::freeTable()
     if ( !f.m_asking && said != doko::CallE::NO_TRICK && g.contract() != doko::ContractE::WEDDING )
     {
         const auto next = static_cast<doko::CallE>( static_cast<int>( said ) + 1 );
+        // The autoplay of "freeaids" announces once at its first card, for a photo of the player's own bubble.
+        const bool autoSay = m_options.m_autoplay && m_options.m_screen == "freeaids" && mine &&
+                             said == doko::CallE::NONE && g.trickIndex() == 0;
+        const Rectangle box = { 40.0f, 960.0f, 270.0f, 80.0f };
         if ( g.mayCall( 0, next ) &&
-             m_ui.button( { 40.0f, 960.0f, 270.0f, 80.0f }, doko::callName( next, own ), 32.0f, true, colours::Gold ) )
+             ( m_ui.button( box, doko::callName( next, own ), 32.0f, true, colours::Gold ) || autoSay ) )
             r.call( 0, next );
     }
     else if ( !f.m_asking && g.contract() == doko::ContractE::WEDDING && g.weddingSettled() && said == doko::CallE::NONE &&
@@ -577,7 +634,11 @@ void App::freeTable()
         freeQuestion();
         return;
     }
+    freeCrib();
     if ( showingLast )
+        return;
+    // The autoplay of "freeaids" (for photos of the bubbles and the Spickzettel) waits while a bubble is shown.
+    if ( m_options.m_autoplay && m_options.m_screen == "freeaids" && !f.m_say.m_bubbles.empty() )
         return;
     const bool autoNow = m_options.m_autoplay && m_now > m_autoAt;
     if ( mine && !autoNow )
@@ -708,6 +769,9 @@ void App::freeFinish()
         trainer::GameStatsT &s = m_progress.m_gameStats[ trainer::rulesKey( r.m_game->rules(), r.m_level ) ];
         s.m_asked += f.m_asked;
         s.m_askedRight += f.m_askedRight;
+        // The Spickzettel was open in this game (freeCrib() noted its deal).
+        const auto crib = m_progress.m_choices.find( "free.cribGame" );
+        s.m_crib += crib != m_progress.m_choices.end() && crib->second == std::to_string( r.m_seed ) ? 1 : 0;
         f.m_asked = f.m_askedRight = 0;
         if ( r.roundOver() )
         {
@@ -967,7 +1031,8 @@ void App::freeResult()
     const float w = 200.0f, gap = 20.0f;
     if ( m_ui.button( { 40.0f, 1010.0f, w, 90.0f }, m_ui.text( "review.open" ), 26.0f ) ||
          ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) == 0 && m_options.m_screen != "free" &&
-           m_options.m_screen != "freedeal" && m_options.m_screen != "freetip" && m_now > m_autoAt ) )
+           m_options.m_screen != "freedeal" && m_options.m_screen != "freetip" && m_options.m_screen != "freeaids" &&
+           m_now > m_autoAt ) )
     {
         m_autoAt = m_now + 0.05;
         openReview( g, ScreenE::FREE, &r );

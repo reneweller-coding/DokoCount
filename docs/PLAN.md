@@ -711,3 +711,32 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Übungsstellungen). Auf der Spielstatistik eine Tafel mit Medaillon, Spielen, zusammen gewonnen, gegen
     gewonnen : verloren und den eigenen Spielpunkten, so viele Zeilen wie Platz lassen.
   - Nebenbei: eine hochgestellte Karte im Blatt bleibt im geteilten Querformat unter der Teilung.
+- **Freies Spiel – Sprechblasen, Spickzettel, Kartenrücken** (Renes Auftrag, 11.12.2026):
+  - Sprechblasen: Sagt jemand Re, Kontra, keine 90/60/30 oder schwarz an (TSR 6), erscheint an seinem Medaillon (beim
+    Spieler über „Du“) eine kleine Blase mit dem Wort, bleibt 1,6 s und verblasst. Ebenso zu Spielbeginn für ein Solo
+    (die Art) und eine angesagte Hochzeit, und für Schweine: offen angesagt zu Beginn, verdeckt beim ersten gespielten
+    Karo-Ass. Die stille Hochzeit sagt nichts. Ein fortgesetztes Spiel und eine Übungsstellung beginnen ohne Blase;
+    nach „Zurücknehmen“ wird nichts wiederholt. Zwei Blasen am selben Platz kommen nacheinander. Dazu ein leiser
+    Doppelton (A4, D5; synthetisch, mit Lautstärke und `--mute`). Die Blasen halten das Spiel nicht auf und liegen
+    ganz über der Teilung (y 700). Die Zeile mit den Ansagen bleibt.
+  - Spickzettel (Zählhilfe, aus als Vorgabe): Schalter in den Einstellungen („Ton und Anzeige“) und am Tisch rechts
+    unter dem Blatt; Wahl `free.crib`. Ein Zettel unter den Schaltflächen (y 1172 bis 1274, im Querformat rechts) mit
+    drei Zeilen: die hohen Trümpfe, die noch draußen sind (alles über den Buben einzeln, die Buben zusammen, darunter
+    nur das Trumpf-Ass, im Normalspiel der Fuchs; im Bubensolo die Buben einzeln; Schweine vorn, sobald sie gelten –
+    vorher nur für den, der sie selbst hält); Trümpfe draußen, gespielt, im eigenen Blatt und wer keinen mehr hat;
+    je Fehlfarbe die Karten draußen und die Plätze, die nicht bedient haben (TSR 5.2.2, 5.2.3), als kleine
+    Medaillons. Was nicht mehr draußen ist, ist blass. Gerechnet in `trainer::cribSheet` (`trainer_core/Crib`) nur aus
+    den gespielten Karten und dem eigenen Blatt, mit `doko::trumpOrder`, `followGroup` und `groupSize` der Spielart
+    (mit und ohne Neunen, alle Soli); Test gegen die verdeckten Blätter in `tests/test_crib.cpp`. Während der
+    Zählfrage ist der Zettel verdeckt.
+  - Ehrliche Statistik: Ein Spiel, in dem der Zettel offen war, zählt wie jedes andere, wird aber gezählt
+    (`GameStatsT::m_crib`, dreizehnter Wert in `gameStats`; alte Dateien laden ohne) und steht in der Spielstatistik
+    als „mit Spickzettel n“ neben Tipps und zurückgenommenen Karten. Die Marke liegt mit dem Startwert des Spiels in
+    der Wahl `free.cribGame`, übersteht also einen Neustart. Übungsstellungen werden nicht markiert.
+  - Kartenrücken: zwei eigene, beim Start im Code gezeichnete Rücken („Grün mit Rauten“, „Nachtblau mit Sternen“),
+    ohne Freischaltung wählbar; `back.png` bleibt die Vorgabe, der rote Rücken bleibt an zehn Lektionen gebunden.
+  - `--screen freeaids`: der Autoplay mit offenem Spickzettel; er wartet, solange eine Blase steht, sagt als Spieler
+    bei seiner ersten Karte einmal an und schreibt jede Blase mit ihrer Zeit auf die Konsole (für Fotos).
+  - Abweichungen: Die Marke fürs Spickzettel-Spiel liegt in den Wahlen des Fortschritts statt in `doko::Round`
+    (doko_core blieb unverändert). Der Schalter am Tisch steht neben „Du bist dran“, nicht in der Kopfzeile. Mit einem
+    Tipp und Schrift über 100 % kann die letzte Tippzeile den Zettel berühren (nicht geprüft).

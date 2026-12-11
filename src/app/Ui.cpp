@@ -172,6 +172,91 @@ Texture2D makeGrain()
     return t;
 }
 
+/** @brief Blends two colours.
+ *  @param[in] a the colour at 0
+ *  @param[in] b the colour at 1
+ *  @param[in] t how far, clamped to 0 to 1
+ *  @return the colour between
+ */
+Color mixOf( Color a, Color b, float t )
+{
+    const float k = std::clamp( t, 0.0f, 1.0f );
+    auto        m = [k]( unsigned char x, unsigned char y )
+    {
+        return static_cast<unsigned char>( x + ( y - x ) * k + 0.5f );
+    };
+    return { m( a.r, b.r ), m( a.g, b.g ), m( a.b, b.b ), m( a.a, b.a ) };
+}
+
+/** @brief A card back of the program's own, drawn pixel by pixel in the size of assets/cards/back.png: a cream
+ *         edge with rounded corners, a fine gold frame, and a pattern inside.
+ *  @param[in] design 0: dark green with a lattice of gold diamonds and cream dots; 1: night blue with small gold
+ *             stars
+ *  @return the texture
+ */
+Texture2D makeBack( int design )
+{
+    const int          w = 472, h = 728;
+    const float        radius = 26.0f, edge = 18.0f, frame = 4.0f;
+    const Color        cream  = colours::Paper;
+    const Color        gold   = { 214, 174, 84, 255 };
+    const Color        ground = design == 0 ? Color{ 24, 78, 56, 255 } : Color{ 26, 38, 84, 255 };
+    const Color        line   = { 120, 112, 100, 255 };
+    std::vector<Color> pixels( static_cast<size_t>( w ) * h );
+    for ( int y = 0; y < h; ++y )
+        for ( int x = 0; x < w; ++x )
+        {
+            const float px = x + 0.5f, py = y + 0.5f;
+            // The distance to the card's rounded outline, positive inside.
+            const float qx     = std::max( std::fabs( px - w * 0.5f ) - ( w * 0.5f - radius ), 0.0f );
+            const float qy     = std::max( std::fabs( py - h * 0.5f ) - ( h * 0.5f - radius ), 0.0f );
+            const float inside = radius - std::sqrt( qx * qx + qy * qy );
+            // The pattern.
+            float mark = 0.0f; // how much gold
+            float dot  = 0.0f; // how much cream
+            if ( design == 0 )
+            {
+                const float s = 44.0f;
+                const float a = ( px + py * 0.62f ) / s, b = ( px - py * 0.62f ) / s;
+                const float da = std::fabs( a - std::round( a ) ) * s, db = std::fabs( b - std::round( b ) ) * s;
+                mark           = std::clamp( 2.2f - std::min( da, db ), 0.0f, 1.0f );
+                const float ca = ( a - std::floor( a ) - 0.5f ) * s, cb = ( b - std::floor( b ) - 0.5f ) * s;
+                dot            = std::clamp( 5.0f - std::sqrt( ca * ca + cb * cb ), 0.0f, 1.0f );
+            }
+            else
+            {
+                // Stars on a staggered grid: four points, drawn as an astroid.
+                const float s   = 52.0f;
+                const int   row = static_cast<int>( std::floor( py / ( s * 0.5f ) ) );
+                const float ox  = ( row & 1 ) ? s * 0.5f : 0.0f;
+                const float fx  = std::fabs( std::fmod( px + ox, s ) - s * 0.5f );
+                const float fy  = std::fabs( std::fmod( py, s * 0.5f ) - s * 0.25f );
+                const float big = ( row + static_cast<int>( std::floor( ( px + ox ) / s ) ) ) % 3 == 0 ? 11.0f : 6.5f;
+                const float v   = std::sqrt( fx ) + std::sqrt( fy );
+                mark            = std::clamp( ( std::sqrt( big ) - v ) * 3.0f, 0.0f, 1.0f );
+            }
+            Color c = mixOf( mixOf( ground, gold, mark ), cream, dot );
+            // A little light from the top left.
+            c = mixOf( c, WHITE, 0.07f * ( 1.0f - ( px / w + py / h ) * 0.5f ) );
+            // The frame, the cream edge and the outline, each with a soft border.
+            c   = mixOf( c, gold, std::min( edge + frame - inside, inside - edge + 1.0f ) );
+            c   = mixOf( c, cream, edge - inside + 0.5f );
+            c   = mixOf( c, line, 1.8f - inside );
+            c.a = static_cast<unsigned char>( std::clamp( inside + 0.5f, 0.0f, 1.0f ) * 255.0f );
+            pixels[ static_cast<size_t>( y ) * w + x ] = c;
+        }
+    Image image   = {};
+    image.data    = pixels.data();
+    image.width   = w;
+    image.height  = h;
+    image.mipmaps = 1;
+    image.format  = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    Texture2D t   = LoadTextureFromImage( image );
+    GenTextureMipmaps( &t );
+    SetTextureFilter( t, TEXTURE_FILTER_TRILINEAR );
+    return t;
+}
+
 /** @brief A filled triangle whatever the order of its corners (raylib wants them counter-clockwise).
  *  @param[in] a a corner
  *  @param[in] b a corner
@@ -241,6 +326,8 @@ void Ui::load( bool sound )
     m_back = LoadTexture( "cards/back.png" );
     GenTextureMipmaps( &m_back );
     SetTextureFilter( m_back, TEXTURE_FILTER_TRILINEAR );
+    for ( int i = 0; i < OwnBacks; ++i )
+        m_ownBacks[ i ] = makeBack( i );
 
     if ( sound )
     {
@@ -261,6 +348,8 @@ void Ui::load( bool sound )
         // Collect: one dark swish that swells and fades. Chime: E6, G6, C7, quiet and bright.
         m_collect = brushes( { { 0.0f, 1.0f } }, 0.34f, 0.26f, 0.08f, 16.0f, 0.1f );
         m_chime   = synth( { { 1318.5f, 0.0f }, { 1568.0f, 0.07f }, { 2093.0f, 0.14f } }, 0.9f, 0.1f, 6.5f );
+        // Say: a soft A4 and D5 close together, short: a voice at the table, not a signal.
+        m_say     = synth( { { 440.0f, 0.0f }, { 587.3f, 0.06f } }, 0.32f, 0.12f, 16.0f );
         setVolume( m_volume );
     }
 }
@@ -275,6 +364,7 @@ void Ui::unload()
         UnloadSound( m_deal );
         UnloadSound( m_collect );
         UnloadSound( m_chime );
+        UnloadSound( m_say );
         CloseAudioDevice();
         m_audio = false;
     }
@@ -282,6 +372,8 @@ void Ui::unload()
         UnloadTexture( t );
     m_cards.clear();
     UnloadTexture( m_back );
+    for ( const Texture2D &t : m_ownBacks )
+        UnloadTexture( t );
     UnloadTexture( m_grain );
     UnloadFont( m_font );
     if ( m_canvas.id != 0 )
@@ -676,9 +768,11 @@ void Ui::drawCorner( doko::Card card, Rectangle box ) const
 void Ui::drawBack( Rectangle box ) const
 {
     DrawRectangleRounded( { box.x + 4, box.y + 6, box.width, box.height }, 0.08f, 6, Fade( BLACK, 0.28f ) );
-    const Color tint = m_backKind == 1 ? Color{ 255, 150, 150, 255 } : WHITE;
-    DrawTexturePro( m_back, { 0, 0, static_cast<float>( m_back.width ), static_cast<float>( m_back.height ) }, box,
-                    { 0, 0 }, 0.0f, tint );
+    // 0 the picture, 1 the same in red, from 2 on the program's own designs.
+    const Color      tint = m_backKind == 1 ? Color{ 255, 150, 150, 255 } : WHITE;
+    const Texture2D &back = m_backKind >= 2 && m_backKind < 2 + OwnBacks ? m_ownBacks[ m_backKind - 2 ] : m_back;
+    DrawTexturePro( back, { 0, 0, static_cast<float>( back.width ), static_cast<float>( back.height ) }, box, { 0, 0 },
+                    0.0f, tint );
 }
 
 void Ui::setVolume( int level )
@@ -724,6 +818,12 @@ void Ui::soundChime() const
 {
     if ( m_audio && m_volume > 0 )
         PlaySound( m_chime );
+}
+
+void Ui::soundSay() const
+{
+    if ( m_audio && m_volume > 0 )
+        PlaySound( m_say );
 }
 
 } // namespace app

@@ -295,7 +295,8 @@ std::string saveProgress( const ProgressT &progress )
     j[ "dailyLog" ]    = progress.m_dailyLog;
     for ( const auto &[ key, g ] : progress.m_gameStats )
         j[ "gameStats" ][ key ] = { g.m_games, g.m_won,   g.m_score, g.m_augen, g.m_re,    g.m_solos,
-                                    g.m_soloWon, g.m_calls, g.m_undos, g.m_tips, g.m_asked, g.m_askedRight };
+                                    g.m_soloWon, g.m_calls, g.m_undos, g.m_tips, g.m_asked, g.m_askedRight,
+                                    g.m_crib };
     j[ "rating" ] = progress.m_rating;
     for ( const auto &[ day, c ] : progress.m_countDays )
         j[ "countDays" ][ std::to_string( day ) ] = c;
@@ -365,8 +366,9 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                 GameStatsT g;
                 const std::vector<int> n = v.get<std::vector<int>>();
                 int *fields[] = { &g.m_games,   &g.m_won,   &g.m_score, &g.m_augen, &g.m_re,    &g.m_solos,
-                                  &g.m_soloWon, &g.m_calls, &g.m_undos, &g.m_tips,  &g.m_asked, &g.m_askedRight };
-                for ( size_t i = 0; i < n.size() && i < 12; ++i )
+                                  &g.m_soloWon, &g.m_calls, &g.m_undos, &g.m_tips,  &g.m_asked, &g.m_askedRight,
+                                  &g.m_crib };
+                for ( size_t i = 0; i < n.size() && i < std::size( fields ); ++i )
                     *fields[ i ] = n[ i ];
                 // Keys of version 1.1.2 named the opponents "strong" (now level 3) or "simple" (level 1).
                 std::string name = key;
