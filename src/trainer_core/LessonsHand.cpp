@@ -160,6 +160,141 @@ void makeAnnounceTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     task.m_questions.push_back( q );
 }
 
+constexpr int    MidCallDeals = 300; ///< B9: deals for the answer
+constexpr int    MidCallLook  = 80;  ///< B9: deals for the quick look
+constexpr double MidCallSlack = 0.2; ///< B9: the quick look may miss the margin by this much
+constexpr int    MidCallTries = 14;  ///< B9: positions judged in full at most; then the clearest is taken
+constexpr double MidCallEqual = 0.1; ///< B9: options this close to the best count as right too
+
+/** @brief The announcements seat 0 may still make (TSR 6.2.2, 6.3.2, 6.3.4, 6.4.3, 6.4.4; Game::mayCall): nothing,
+ *         Re or Kontra, keine 90, keine 60, each only above what his party has said.
+ *  @param[in] game the game
+ *  @return the levels, NONE first
+ */
+std::vector<doko::CallE> callOptions( const doko::Game &game )
+{
+    std::vector<doko::CallE> out  = { doko::CallE::NONE };
+    const doko::CallE        said = game.calls( game.partyOf( 0 ) );
+    for ( const doko::CallE level : { doko::CallE::PARTY, doko::CallE::NO90, doko::CallE::NO60 } )
+        if ( static_cast<int>( level ) > static_cast<int>( said ) && game.mayCall( 0, level ) )
+            out.push_back( level );
+    return out;
+}
+
+/** @brief The lead of the best option over the second.
+ *  @param[in] ev the averages
+ *  @return the margin (large when there is one option only)
+ */
+double callMargin( const std::vector<double> &ev )
+{
+    std::vector<double> sorted = ev;
+    std::sort( sorted.begin(), sorted.end() );
+    return sorted.size() < 2 ? 99.0 : sorted.back() - sorted[ sorted.size() - 2 ];
+}
+
+/** @brief B9, Ansagen im Spiel: a normal bot game after one to three tricks; announce now, and what? The truth is
+ *         doko::rolloutCalls from the moment (the unseen cards dealt to fit everything known); only positions whose
+ *         best answer is ahead of the next by the rung's margin. Half the tasks look for one where an announcement
+ *         is best, else „nichts“ would nearly always be right.
+ *  @param[in,out] task the task
+ *  @param[in] rung m_length the latest trick (1 to 3 played), m_tolerance the margin in tenths of a game point
+ *  @param[in,out] rng random numbers
+ */
+void makeMidCallTask( TaskT &task, const RungT &rung, doko::Rng &rng )
+{
+    const double              need = rung.m_tolerance / 10.0;
+    const bool                call = rng.chance( 0.5 ); // which kind of answer is to be right
+    std::optional<doko::Game> best;
+    std::vector<doko::CallE>  bestLevels;
+    std::vector<double>       bestEv;
+    double                    bestMargin = -1.0;
+    bool                      match      = false;
+    int                       full       = 0;
+    for ( int tries = 0; tries < 200 && full < MidCallTries && !( match && bestMargin >= need ); ++tries )
+    {
+        const doko::Game game = botGame( task.m_rules, rng );
+        const int        k    = 1 + rng.below( std::max( 1, rung.m_length ) );
+        if ( static_cast<int>( game.tricks().size() ) <= k )
+            continue;
+        const doko::Game               moment = replayPrefix( game, k );
+        const std::vector<doko::CallE> levels = callOptions( moment );
+        if ( levels.size() < 2 )
+            continue;
+        const std::vector<double> quick = doko::rolloutCalls( moment, 0, levels, MidCallLook, rng.next() );
+        const bool fits = ( std::max_element( quick.begin(), quick.end() ) != quick.begin() ) == call;
+        const std::uint64_t seed = rng.next();
+        if ( best && ( callMargin( quick ) < need - MidCallSlack || ( match && !fits ) ) )
+            continue;
+        ++full;
+        const std::vector<double> ev   = doko::rolloutCalls( moment, 0, levels, MidCallDeals, seed );
+        const bool                same = ( std::max_element( ev.begin(), ev.end() ) != ev.begin() ) == call;
+        if ( !best || ( same && !match ) || ( same == match && callMargin( ev ) > bestMargin ) )
+        {
+            best       = moment;
+            bestLevels = levels;
+            bestEv     = ev;
+            bestMargin = callMargin( ev );
+            match      = same;
+        }
+    }
+    const doko::Game &game = *best;
+    task.m_partiesShown    = false; // what the player knows of the others comes from the tricks
+    setParties( task, game );
+    task.m_hand = game.dealt( 0 );
+    for ( const doko::TrickT &t : game.tricks() )
+        task.m_steps.push_back( trickStep( t ) );
+
+    const int         own   = static_cast<int>( game.partyOf( 0 ) );
+    const std::string party = "party." + std::to_string( own );
+    StepT             hand  = handStep( game.hand( 0 ) );
+    hand.m_text             = "b9.hand";
+    const int         reSaid     = static_cast<int>( game.calls( doko::PartyE::RE ) );
+    const int         kontraSaid = static_cast<int>( game.calls( doko::PartyE::KONTRA ) );
+    hand.m_args                  = { std::to_string( game.pointsOf( doko::PartyE::RE ) ),
+                                     std::to_string( game.pointsOf( doko::PartyE::KONTRA ) ),
+                                     party,
+                                     "party.call.0." + std::to_string( reSaid ),
+                                     "party.call.1." + std::to_string( kontraSaid ),
+                                     std::to_string( game.trickIndex() ) };
+    task.m_steps.push_back( hand );
+
+    // The choices: the levels still open, worded for the player's party.
+    std::vector<std::string> choices;
+    for ( const doko::CallE level : bestLevels )
+        choices.push_back( level == doko::CallE::NONE    ? "ann.none"
+                           : level == doko::CallE::PARTY ? ( own == 0 ? "ann.re" : "ann.kontra" )
+                           : level == doko::CallE::NO90  ? "b9.no90"
+                                                         : "b9.no60" );
+    const double top    = *std::max_element( bestEv.begin(), bestEv.end() );
+    int          mask   = 0;
+    int          bestAt = 0;
+    for ( size_t i = 0; i < bestEv.size(); ++i )
+    {
+        if ( bestEv[ i ] >= top - MidCallEqual )
+            mask |= 1 << i;
+        if ( bestEv[ i ] == top )
+            bestAt = static_cast<int>( i );
+    }
+    QuestionT q = choiceQuestion( static_cast<int>( task.m_steps.size() ) - 1, choices, bestAt, "q.b9" );
+    if ( mask != ( 1 << bestAt ) )
+    {
+        q.m_grade  = GradeE::SET;
+        q.m_answer = mask;
+    }
+    // Why: the average of each option, "–" where it is no longer allowed.
+    auto evOf = [&]( doko::CallE level )
+    {
+        for ( size_t i = 0; i < bestLevels.size(); ++i )
+            if ( bestLevels[ i ] == level )
+                return signedDecimal( bestEv[ i ] );
+        return std::string( "–" );
+    };
+    q.m_explain     = "why.b9";
+    q.m_explainArgs = { evOf( doko::CallE::NONE ), party, evOf( doko::CallE::PARTY ), evOf( doko::CallE::NO90 ),
+                        evOf( doko::CallE::NO60 ) };
+    task.m_questions.push_back( q );
+}
+
 } // namespace
 
 void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng )
@@ -167,6 +302,11 @@ void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     if ( rung.m_variant == 8 )
     {
         makeAnnounceTask( task, rung, rng );
+        return;
+    }
+    if ( rung.m_variant == 9 )
+    {
+        makeMidCallTask( task, rung, rng );
         return;
     }
     // For the solo lesson half the hands are strong in some solo, else "no solo" would nearly always be right.
