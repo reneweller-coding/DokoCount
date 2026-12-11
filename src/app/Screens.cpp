@@ -45,7 +45,7 @@ std::string exportPath()
 
 /** All badges in the order of the notebook. */
 const char *const Badges[] = { "fuchs", "doppelkopf", "karlchen", "schwarz", "serie7", "augen",
-                               "karten", "partner", "blatt",     "probe",   "tag" };
+                               "karten", "partner", "blatt",     "probe",   "tag",    "spiel" };
 
 /** @brief Draws a badge as a medal: earned a gold disc with ribbons and its emblem, not yet earned a faint ring
  *         with the emblem as a shadow.
@@ -128,6 +128,14 @@ void drawMedal( const Ui &ui, int badge, Vector2 c, float r, bool earned )
     case 9: // Probe bestanden: a tick.
         DrawLineEx( { c.x - 0.7f * s, c.y }, { c.x - 0.15f * s, c.y + 0.55f * s }, 0.28f * s, ink );
         DrawLineEx( { c.x - 0.15f * s, c.y + 0.55f * s }, { c.x + 0.8f * s, c.y - 0.6f * s }, 0.28f * s, ink );
+        break;
+    case 11: // Spielführer: a trick, four small cards in a cross.
+        for ( int i = 0; i < 4; ++i )
+        {
+            const float a = 3.14159f * 0.5f * i;
+            DrawRectanglePro( { c.x + std::cos( a ) * 0.5f * s, c.y + std::sin( a ) * 0.5f * s, 0.5f * s, 0.75f * s },
+                              { 0.25f * s, 0.375f * s }, 90.0f * i, i == 0 ? ink : Fade( ink, 0.8f ) );
+        }
         break;
     default: // Tagesspiel: a sun.
         DrawCircleV( c, 0.42f * s, ink );
@@ -346,11 +354,11 @@ void App::kladde()
 
     // The lessons: a row per course, a tile per lesson, filled by its share right; gold rimmed when passed.
     {
-        const char  courses[] = { 'A', 'K', 'P', 'B', 'T' };
+        const char  courses[] = { 'A', 'K', 'P', 'B', 'S', 'T' };
         const float cell = 44.0f, pitch = 48.0f, rowH = 50.0f;
-        const float top  = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 5 * rowH - 6.0f },
+        const float top  = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 6 * rowH - 6.0f },
                                        m_ui.text( "kladde.lessons" ) );
-        for ( int c = 0; c < 5; ++c )
+        for ( int c = 0; c < 6; ++c )
         {
             const float ry = top + c * rowH;
             m_ui.draw( m_ui.text( std::string( "course." ) + courses[ c ] ), left + 20.0f, ry + 11.0f, 20.0f,
@@ -379,7 +387,7 @@ void App::kladde()
                            s.m_mastered ? colours::Gold : colours::Light, AlignE::CENTRE );
             }
         }
-        y = top + 5 * rowH + 8.0f + gap;
+        y = top + 6 * rowH + 8.0f + gap;
     }
 
     // The overview: the most common mistake, the probes, the real table.
@@ -491,8 +499,9 @@ void App::kladde()
         {
             const bool has = std::find( m_progress.m_badges.begin(), m_progress.m_badges.end(), Badges[ i ] ) !=
                              m_progress.m_badges.end();
-            // The second row of five sits between the first row's medals.
-            const float   cx = left + 10.0f + col * ( i % 6 + 0.5f ) + ( i >= 6 ? col * 0.5f : 0.0f );
+            // A shorter second row sits between the first row's medals; a full one under them.
+            const float   shift = i >= 6 && all < 12 ? col * 0.5f : 0.0f;
+            const float   cx = left + 10.0f + col * ( i % 6 + 0.5f ) + shift;
             const Vector2 c  = { cx, top + ( i / 6 ) * rowH + 32.0f };
             drawMedal( m_ui, i, c, 28.0f, has );
             const std::string name = m_ui.text( std::string( "badge." ) + Badges[ i ] );

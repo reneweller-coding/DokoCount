@@ -627,5 +627,28 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     sind Schweine ausgenommen, in S2 sind die Parteien immer gezeigt. Alle Schwellen sind Startwerte; auf dem Telefon
     nicht gemessen. Befunde aus den Probeläufen: In S1 ist „Fuchs nicht hergeben“ häufig; Stellungen, in denen der Bot
     den Fuchs freiwillig abgibt (weil er ohnehin verloren ist), werden nicht gefragt. In S3 sind Buben-, Damensolo und
-    Fleischloser als Antwort selten (gegen die Bots bringt meist das Farbsolo mehr). Der Reiter „Spielführung“ ist
-    mit sechs Reitern in kleinerer Schrift.
+    Fleischloser als Antwort selten (gegen die Bots bringt meist das Farbsolo mehr).
+- **Version 1.3.0 – Spielführung S4 und S5, Abzeichen** (Renes Auftrag, 11.12.2026):
+  - Gemeinsamer Ablauf für S1, S4, S5 (`findChoice` in `LessonsPlay.cpp`): Bot-Spiele, ein Moment je Spiel, Vorblick
+    mit 40 Verteilungen, volle Zählung mit `doko::evaluateCards` (300 Verteilungen, letzte zwei Stiche exakt; mit
+    mehr als fünf Karten zur Wahl weniger, mindestens 180, beim Vorblick 24 – der Vergleich ist gepaart). Gefragt nur,
+    was ein Grundsatz erklärt, mit 10 Nutzenpunkten Vorsprung (S1 weiter 12/10); findet sich in 40 Spielen nichts
+    so Klares, gilt die klarste erklärte Stellung mit mindestens 3 Punkten Vorsprung (Startwerte).
+  - **S4 „Was spiele ich aus?“** (nach S1): Normalspiel, der Spieler kommt heraus (Stufen: Stich 2 bis 4, ab Stich 4,
+    gemischt; mindestens drei verschiedene Karten, Parteien erkennbar, keine Schweine). Grundsätze: Fehl-Ass im
+    ersten oder zweiten Lauf, nur wenn `doko::runChance` mindestens 50 % gibt (Zahl in der Auflösung); Trumpf statt
+    Fehl; kleiner Trumpf statt hohem; Trumpf, aber nicht den Fuchs; kleine Karte in die Farbe, die der Partner nicht
+    mehr hat (er sticht); keine Volle in eine Farbe, die ein Gegner nicht mehr hat (TSR 5.2.2, 5.2.3). „Trumpf statt
+    Fehl“ nur jedes zweite Mal.
+  - **S5 „Gegen das Solo“** (nach S3): Solo eines Bots (Kreuz-, Herz-, Karo-, Damen-, Bubensolo wie im Turnierabend),
+    der Spieler gegen den Solisten. Stufen: zulegen, herauskommen, gemischt. Grundsätze: herauskommen mit Fehl statt
+    Trumpf, Ass solange der Solist die Farbe hat, kleine Karte in eine Farbe, die er nicht mehr hat (er muss
+    stechen); zulegen: schmieren, wenn ein Mitspieler vorn liegt und der Solist schon gelegt hat, keine Volle, wenn
+    er noch kommt, Stich des Solisten übernehmen, sonst Lusche. „Ass“ nur jedes zweite Mal. Ein Solist mit beiden
+    Kreuz-Damen wird von `replayPrefix` als Hochzeit nachgespielt; solche Spiele bleiben draußen. Der Platz des
+    Solisten heißt in der Tischansicht „Solist“; der Stichvorrang richtet sich nach der Spielart.
+  - Zeiten am PC je Aufgabe: S4 etwa 0,07 s (höchstens 0,25 s), S5 etwa 0,14 s (selten 0,5 bis 0,7 s).
+  - Reiter heißt jetzt „Spiel“ (Lektionstitel unverändert); Kladde mit Zeile „Spiel“; Abzeichen „Spielführer“ für
+    alle S-Lektionen (Emblem: ein Stich aus vier Karten).
+  - Abweichung: Das Blatt im Schritt „Dein Blatt“ ist auch bei S5 nach dem Normalspiel sortiert (die Sortierung
+    liegt in `Table.cpp`); die Karten zur Wahl sind nach der Spielart sortiert.

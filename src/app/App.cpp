@@ -745,7 +745,7 @@ void App::checkBadges( int points )
                 break;
             }
     const std::pair<char, const char *> courses[] = { { 'A', "augen" }, { 'K', "karten" }, { 'P', "partner" },
-                                                      { 'B', "blatt" } };
+                                                      { 'B', "blatt" },  { 'S', "spiel" } };
     for ( const auto &[ course, badge ] : courses )
     {
         bool all = true;
