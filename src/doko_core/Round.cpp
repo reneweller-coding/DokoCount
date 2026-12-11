@@ -27,7 +27,8 @@ const GameTypeE SoloKinds[] = { GameTypeE::SOLO_QUEENS, GameTypeE::SOLO_JACKS,  
 
 int levelSamples( int level )
 {
-    static const int samples[ LevelCount ] = { 0, 0, 8, 30, 80 };
+    // Level 3 had 30: 60 gave +0.12 game points per game in the arena (11.12.2026); the device budget caps them.
+    static const int samples[ LevelCount ] = { 0, 0, 8, 60, 150 };
     return samples[ std::clamp( level, 0, LevelCount - 1 ) ];
 }
 
