@@ -305,6 +305,9 @@ std::string saveProgress( const ProgressT &progress )
         j[ "profile" ][ key ] = { { "count", e.m_count }, { "loss", e.m_loss } };
     j[ "profileGames" ]   = progress.m_profileGames;
     j[ "profilePending" ] = progress.m_profilePending;
+    for ( const auto &[ id, c ] : progress.m_characters )
+        j[ "characters" ][ id ] = { c.m_games,      c.m_together,    c.m_wonTogether,
+                                    c.m_against,    c.m_wonAgainst,  c.m_lostAgainst, c.m_score };
     return j.dump( 1 );
 }
 
@@ -389,6 +392,18 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                 progress.m_profile[ key ] = { v.value( "count", 0 ), v.value( "loss", 0.0 ) };
         progress.m_profileGames   = j.value( "profileGames", 0 );
         progress.m_profilePending = j.value( "profilePending", std::vector<std::string>() );
+        // Since version 1.3.0; older files have none.
+        if ( j.contains( "characters" ) )
+            for ( const auto &[ id, v ] : j[ "characters" ].items() )
+            {
+                CharacterStatsT        c;
+                const std::vector<int> n        = v.get<std::vector<int>>();
+                int                   *fields[] = { &c.m_games,      &c.m_together,   &c.m_wonTogether, &c.m_against,
+                                                    &c.m_wonAgainst, &c.m_lostAgainst, &c.m_score };
+                for ( size_t i = 0; i < n.size() && i < 7; ++i )
+                    *fields[ i ] = n[ i ];
+                progress.m_characters[ id ] = c;
+            }
     }
     catch ( const nlohmann::json::exception & )
     {
@@ -438,6 +453,30 @@ void countGame( ProgressT &progress, const doko::Game &game, int level, int undo
             ++g.m_calls;
             break;
         }
+}
+
+void countCharacters( ProgressT &progress, const doko::Game &game, const std::array<int, doko::PlayerCount> &cast )
+{
+    if ( !game.isOver() )
+        return;
+    const doko::ScoreT score = game.score();
+    const doko::PartyE own   = game.partyOf( 0 );
+    for ( int p = 1; p < doko::PlayerCount; ++p )
+    {
+        if ( cast[ p ] < 0 )
+            continue;
+        CharacterStatsT &c    = progress.m_characters[ doko::character( cast[ p ] ).m_id ];
+        const bool       mate = game.partyOf( p ) == own;
+        const bool       won  = score.m_winner && *score.m_winner == own;
+        const bool       lost = score.m_winner && *score.m_winner != own;
+        ++c.m_games;
+        c.m_together += mate ? 1 : 0;
+        c.m_wonTogether += mate && won ? 1 : 0;
+        c.m_against += mate ? 0 : 1;
+        c.m_wonAgainst += !mate && won ? 1 : 0;
+        c.m_lostAgainst += !mate && lost ? 1 : 0;
+        c.m_score += score.m_playerScores[ 0 ];
+    }
 }
 
 void addReview( ProgressT &progress, const GameReviewT &review )

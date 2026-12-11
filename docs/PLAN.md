@@ -692,3 +692,22 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Partei einen davon, klingt ein leiser Dreiklang.
   - Töne (synthetisch, mit Lautstärke und `--mute`): Rascheln beim Geben im Takt der Päckchen, ein dunkles Wischen,
     wenn ein Stich zum Gewinner gleitet, der Dreiklang.
+- **Tipp mit Begründung und Bilanz gegen die Figuren** (Renes Auftrag, 11.12.2026):
+  - Die Grundsätze von S1, S4, S5 und S6 liegen jetzt in `trainer_core/Explain.cpp` (`smearPrinciple`,
+    `leadPrinciple`, `discardPrinciple`, `soloPrinciple`, je mit den Parteien als Eingabe); die Lektionen geben die
+    wahren Parteien und stellen dieselben Aufgaben wie vorher (`task_dump` für S1, S4, S5, S6 bis auf die Zeiten
+    gleich). `trainer::explainChoice` erklärt mit ihnen den Tipp im freien Spiel, aus den 40 Verteilungen, die der Tipp
+    schon rechnet, nur mit den Parteien, die der Spieler kennt (`PartyView`). Ein Grundsatz wird nur genannt, wenn die
+    beste Karte mindestens 8 Nutzenpunkte vor der nächsten deutlich schlechteren liegt und alle gleich guten Karten
+    denselben Grund haben; Sonderpunkte nur im Normalspiel. Sonst „Bringt hier im Schnitt am meisten.“, bei einer
+    Karte „Die einzige Karte …“, bei lauter gleichen „Hier ist es fast gleich …“. Darunter der Vorsprung vor der
+    zweitbesten Karte in Spielpunkten (ab 0,05). Das alte `tipFor` entfällt. Befund aus 210 Tipps im Autoplay (152 mit
+    echter Wahl): etwa ein Viertel bekommt einen Grundsatz, am häufigsten „knapp übernehmen“; die übrigen meist, weil
+    die Parteien noch offen sind oder die Karten nah beieinander liegen (Schwellen sind Startwerte).
+  - `--screen freetip`: der Autoplay fragt bei jeder eigenen Karte nach dem Tipp, lässt ihn 1,5 s stehen und
+    schreibt ihn mit Stich, Blatt, bekannten Parteien und Werten auf die Konsole.
+  - Bilanz gegen die Figuren: `ProgressT::m_characters` (Schlüssel `characters` in der Fortschrittsdatei, alte Dateien
+    laden ohne), gezählt in `countCharacters` zusammen mit `countGame` (nur gezählte freie Spiele, keine
+    Übungsstellungen). Auf der Spielstatistik eine Tafel mit Medaillon, Spielen, zusammen gewonnen, gegen
+    gewonnen : verloren und den eigenen Spielpunkten, so viele Zeilen wie Platz lassen.
+  - Nebenbei: eine hochgestellte Karte im Blatt bleibt im geteilten Querformat unter der Teilung.

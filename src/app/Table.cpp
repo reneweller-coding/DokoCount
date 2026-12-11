@@ -185,12 +185,14 @@ int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, c
     const float step = cards.size() > 1 ? std::min( width + 6.0f, span / ( cards.size() - 1 ) ) : 0.0f;
     const float left = ( CanvasW - ( step * ( cards.size() - 1 ) + width ) ) * 0.5f;
     int         hit  = -1;
+    // A raised card stays below the cut of the split landscape view.
+    const float raise = m_ui.split() && y > SplitAt ? std::min( 26.0f, y - SplitAt ) : 26.0f;
     for ( size_t at = 0; at < cards.size(); ++at )
     {
         const size_t i    = order[ at ];
         const bool   lift = i < raised.size() && raised[ i ];
         const bool   ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
-        Rectangle    box  = { left + at * step, y - ( lift ? 26.0f : 0.0f ), width, width * CardRatio };
+        Rectangle    box  = { left + at * step, y - ( lift ? raise : 0.0f ), width, width * CardRatio };
         m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
         if ( boxes )
             ( *boxes )[ i ] = box;
@@ -954,6 +956,11 @@ void drawLabel( const Ui &ui, const std::string &text, Vector2 centre, float gro
 }
 
 } // namespace
+
+void drawCharacterMedal( Vector2 c, int who, float r )
+{
+    drawMedal( c, who, 0.0f, r );
+}
 
 Vector2 App::reserveSeat( int seat )
 {

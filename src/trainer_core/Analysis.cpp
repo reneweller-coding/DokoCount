@@ -143,40 +143,6 @@ doko::Game gameAt( const doko::Game &game, int cards )
     return replay;
 }
 
-std::string tipFor( const doko::Game &game, doko::Card card )
-{
-    const int             seat  = game.toPlay();
-    const doko::PartyView view( game, seat );
-    const doko::TrickT   &trick = game.current();
-    const bool            trump = doko::isTrump( card, game.type() );
-    if ( trick.m_played == 0 )
-    {
-        if ( trump )
-            return "tip.trump_lead";
-        return card.m_rank == doko::RankE::ACE ? "tip.ace" : "tip.lead";
-    }
-    int best = 0;
-    for ( int i = 1; i < trick.m_played; ++i )
-        if ( doko::beats( trick.m_cards[ i ], trick.m_cards[ best ], game.type(), game.rules() ) )
-            best = i;
-    const int  holder = trick.playerAt( best );
-    const bool takes  = doko::beats( card, trick.m_cards[ best ], game.type(), game.rules() );
-    const bool last   = trick.m_played == doko::PlayerCount - 1;
-    if ( !takes && view.isPartner( holder ) && doko::points( card ) >= 10 )
-        return "tip.smear";
-    if ( takes && trick.points() >= 10 )
-        return last ? "tip.take_last" : "tip.take";
-    if ( !takes )
-    {
-        int lowest = 99;
-        for ( const doko::Card &c : game.legal() )
-            lowest = std::min( lowest, doko::points( c ) );
-        if ( doko::points( card ) == lowest )
-            return "tip.cheap";
-    }
-    return {};
-}
-
 GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint64_t seed )
 {
     GameReviewT review;

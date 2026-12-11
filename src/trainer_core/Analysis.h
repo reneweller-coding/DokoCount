@@ -56,11 +56,4 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
  */
 doko::Game gameAt( const doko::Game &game, int cards );
 
-/** @brief A short reason why a card is good now, for the tip in the free game.
- *  @param[in] game the game; the player to play is the one advised
- *  @param[in] card the card advised
- *  @return a text key ("tip.smear" ...), empty when no simple rule fits
- */
-std::string tipFor( const doko::Game &game, doko::Card card );
-
 } // namespace trainer

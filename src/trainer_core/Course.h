@@ -85,6 +85,18 @@ struct GameStatsT
     int m_askedRight = 0; ///< of them answered exactly
 };
 
+/** The counted free games with one character at the table (the Bilanz gegen die Figuren). */
+struct CharacterStatsT
+{
+    int m_games       = 0; ///< games with the character at the table
+    int m_together    = 0; ///< of them in the same party as the player
+    int m_wonTogether = 0; ///< of them won together
+    int m_against     = 0; ///< games in the other party
+    int m_wonAgainst  = 0; ///< of them won by the player
+    int m_lostAgainst = 0; ///< of them lost by the player (the rest: nobody won)
+    int m_score       = 0; ///< the player's game points in these games, summed
+};
+
 /** One finished tournament round of 24 games. */
 struct TournamentT
 {
@@ -126,6 +138,7 @@ struct ProgressT
     std::map<std::string, ProfileEntryT> m_profile;    ///< the error profile, by reason key ("review.fox", "other")
     int                                 m_profileGames = 0; ///< the games reviewed for it
     std::vector<std::string>            m_profilePending; ///< counted free games not yet reviewed (doko::Round::save())
+    std::map<std::string, CharacterStatsT> m_characters; ///< the counted free games by character id ("greta")
 };
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the
@@ -144,6 +157,13 @@ std::string rulesKey( const doko::RulesT &rules, int level );
  *  @param[in] tips tips asked for in it
  */
 void countGame( ProgressT &progress, const doko::Game &game, int level, int undos = 0, int tips = 0 );
+
+/** @brief Counts a finished free game for the characters at the table: with them, together, against them.
+ *  @param[in,out] progress the progress
+ *  @param[in] game the finished game; the player is seat 0
+ *  @param[in] cast per seat the index into doko::character(), -1 for none (seat 0, the player)
+ */
+void countCharacters( ProgressT &progress, const doko::Game &game, const std::array<int, doko::PlayerCount> &cast );
 
 /** @brief Adds a game's review to the error profile: each costly card under its reason ("other" without one).
  *  @param[in,out] progress the progress

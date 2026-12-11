@@ -418,6 +418,21 @@ void App::freeBotMove()
     }
 }
 
+std::string App::tipLine() const
+{
+    const trainer::ExplainT &why = m_free.m_tipWhy;
+    return m_ui.text( why.m_key, { cardName( why.m_best ), cardName( why.m_next ), std::to_string( why.m_percent ),
+                                   m_ui.text( "suit." + std::to_string( why.m_suit ) ) } );
+}
+
+std::string App::tipLead() const
+{
+    const trainer::ExplainT &why    = m_free.m_tipWhy;
+    const long               tenths = std::max( 1L, std::lround( why.m_lead * 10.0 ) );
+    return m_ui.text( "tip.lead_by", { std::to_string( tenths / 10 ) + "," + std::to_string( tenths % 10 ),
+                                       cardName( why.m_second ) } );
+}
+
 void App::freeTable()
 {
     FreeT       &f = m_free;
@@ -465,9 +480,14 @@ void App::freeTable()
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     if ( f.m_tip && mine )
-        m_ui.drawWrapped( m_ui.text( "tip.card", { cardName( *f.m_tip ) } ) +
-                              ( f.m_tipReason.empty() ? "" : " – " + m_ui.text( f.m_tipReason ) ),
-                          CanvasW * 0.5f, 1060.0f, CanvasW - 80.0f, 26.0f, colours::Gold, AlignE::CENTRE );
+    {
+        m_ui.draw( m_ui.text( "tip.card", { cardName( *f.m_tip ) } ), CanvasW * 0.5f, 1052.0f, 28.0f, colours::Gold,
+                   AlignE::CENTRE );
+        const float h = m_ui.drawWrapped( tipLine(), CanvasW * 0.5f, 1088.0f, CanvasW - 80.0f, 24.0f, colours::Light,
+                                          AlignE::CENTRE );
+        if ( f.m_tipWhy.m_lead > 0.0 )
+            m_ui.draw( tipLead(), CanvasW * 0.5f, 1094.0f + h, 22.0f, colours::Soft, AlignE::CENTRE );
+    }
 
     // The next announcement the player may make.
     const doko::PartyE own  = g.partyOf( 0 );
@@ -485,14 +505,44 @@ void App::freeTable()
                            colours::Gold ) )
         r.call( 0, doko::CallE::PARTY );
     // The tip and taking a card back.
-    if ( m_ui.button( { 325.0f, 960.0f, 150.0f, 80.0f }, m_ui.text( "free.tip" ), 28.0f, mine && !f.m_tip ) )
+    // The autoplay of "freetip" asks for a tip at each of its cards and leaves it on the screen a while.
+    const bool autoTip = m_options.m_autoplay && m_options.m_screen == "freetip" && mine && !f.m_tip;
+    if ( m_ui.button( { 325.0f, 960.0f, 150.0f, 80.0f }, m_ui.text( "free.tip" ), 28.0f, mine && !f.m_tip ) || autoTip )
     {
         const std::vector<doko::CardValueT> values = doko::evaluateCards( g, 40, r.m_seed * 31 + g.trickIndex() );
         if ( !values.empty() )
         {
-            f.m_tip       = values.front().m_card;
-            f.m_tipReason = trainer::tipFor( g, *f.m_tip );
+            f.m_tip    = values.front().m_card;
+            f.m_tipWhy = trainer::explainChoice( g, 0, values );
             ++r.m_tips;
+            if ( autoTip )
+            {
+                m_autoAt = m_now + 1.5;
+                std::printf( "tip: trick %d, %s | %s | %s\n", g.trickIndex() + 1, cardName( *f.m_tip ).c_str(),
+                             tipLine().c_str(),
+                             f.m_tipWhy.m_lead > 0.0 ? tipLead().c_str() : "-" );
+                // The moment for checking the reasons by hand: the trick so far, the hand, the parties known, the
+                // values of the cards.
+                std::string seen = "trick:";
+                for ( int i = 0; i < g.current().m_played; ++i )
+                    seen += " " + std::to_string( g.current().playerAt( i ) ) + "=" +
+                            doko::code( g.current().m_cards[ i ] );
+                seen += " | hand:";
+                for ( const doko::Card &c : g.hand( 0 ) )
+                    seen += " " + doko::code( c );
+                const trainer::detail::SidesT sides = trainer::detail::knownSides( g );
+                seen += " | sides: " + std::to_string( sides[ 1 ] ) + std::to_string( sides[ 2 ] ) +
+                        std::to_string( sides[ 3 ] ) + " | values:";
+                for ( const doko::CardValueT &v : values )
+                {
+                    char one[ 64 ];
+                    std::snprintf( one, sizeof( one ), " %s %.1f/%.2f", doko::code( v.m_card ).c_str(), v.m_value,
+                                   v.m_score );
+                    seen += one;
+                }
+                std::printf( "     %s\n", seen.c_str() );
+                std::fflush( stdout );
+            }
         }
     }
     bool played = false;
@@ -527,6 +577,8 @@ void App::freeTable()
     else if ( ( mine && autoNow ) || ( g.toPlay() != 0 && ( m_now >= f.m_botAt || m_options.m_autoplay ) ) )
     {
         freeBotMove();
+        if ( mine )
+            f.m_tip.reset();
         m_ui.soundCard();
         m_autoAt = m_now + 0.02;
     }
@@ -637,6 +689,8 @@ void App::freeFinish()
         r.finish();
         trainer::queueReview( m_progress, r.save() );
         trainer::countGame( m_progress, *r.m_game, r.m_level, r.m_undos, r.m_tips );
+        trainer::countCharacters( m_progress, *r.m_game,
+                                  { -1, r.characterAt( 1 ), r.characterAt( 2 ), r.characterAt( 3 ) } );
         trainer::GameStatsT &s = m_progress.m_gameStats[ trainer::rulesKey( r.m_game->rules(), r.m_level ) ];
         s.m_asked += f.m_asked;
         s.m_askedRight += f.m_askedRight;
@@ -899,7 +953,7 @@ void App::freeResult()
     const float w = 200.0f, gap = 20.0f;
     if ( m_ui.button( { 40.0f, 1010.0f, w, 90.0f }, m_ui.text( "review.open" ), 26.0f ) ||
          ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) == 0 && m_options.m_screen != "free" &&
-           m_options.m_screen != "freedeal" && m_now > m_autoAt ) )
+           m_options.m_screen != "freedeal" && m_options.m_screen != "freetip" && m_now > m_autoAt ) )
     {
         m_autoAt = m_now + 0.05;
         openReview( g, ScreenE::FREE, &r );
