@@ -847,7 +847,7 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Verschiebungen für Ansagen und Soli und Vorliebe fürs Trumpfziehen; die Stufe bestimmt die Stärke.
   - Anfängerstufe: statt einer Zufallskarte in einem von vier Fällen ein typischer Anfängerfehler (höchster Trumpf,
     wo ein kleiner reicht; Volle verschenkt; blanke Zehn ausgespielt); in der Arena −0,07 (±0,04) gegen vorher.
-- **Version 1.4.0 – Musik und Stimmen einbinden** (Renes Auftrag, 11.12.2026; Dateien und Herkunft: `docs/AUDIO.md`):
+- **Version 1.3.0 – Musik und Stimmen einbinden** (Renes Auftrag, 11.12.2026; Dateien und Herkunft: `docs/AUDIO.md`):
   - `src/app/Audio.h/.cpp`: Musik als Streams (`LoadMusicStream`; ogg lädt raylib als Ganzes aus dem Speicher, daher
     geht es auch aus den APK-Assets, `tools/android_apk.py` packt `assets/` ganz). Stücke: Startseite, Kladde und alles
     andere → `menu`; Lektionen und Proben → `lesson`; freies Spiel → `table` und `table_2` im Wechsel je Spiel. Die
