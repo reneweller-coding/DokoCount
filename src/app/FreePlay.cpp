@@ -39,6 +39,9 @@ const char *const SoloKeys[] = { "solo.queens", "solo.jacks", "solo.clubs", "sol
 /** The time a bot's move may take on this device, in milliseconds (the strong bot draws fewer samples above it). */
 constexpr double BotBudgetMs = 400.0;
 
+/** Samples for the tip: enough that its reason holds (40 were too noisy), a fraction of a second on all cores. */
+constexpr int TipSamples = 120;
+
 /** The settings of the counting question in the free game. */
 const char *const AskModes[] = { "off", "some", "often" };
 
@@ -509,7 +512,7 @@ void App::freeTable()
     const bool autoTip = m_options.m_autoplay && m_options.m_screen == "freetip" && mine && !f.m_tip;
     if ( m_ui.button( { 325.0f, 960.0f, 150.0f, 80.0f }, m_ui.text( "free.tip" ), 28.0f, mine && !f.m_tip ) || autoTip )
     {
-        const std::vector<doko::CardValueT> values = doko::evaluateCards( g, 40, r.m_seed * 31 + g.trickIndex() );
+        const std::vector<doko::CardValueT> values = doko::evaluateCards( g, TipSamples, r.m_seed * 31 + g.trickIndex() );
         if ( !values.empty() )
         {
             f.m_tip    = values.front().m_card;
