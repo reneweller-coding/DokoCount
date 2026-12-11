@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace app
@@ -853,44 +854,59 @@ void Ui::setVolume( int level )
             SetSoundVolume( s, gain[ m_volume ] );
 }
 
+void Ui::logEffect( const char *name ) const
+{
+    if ( !m_logEffects || m_volume == 0 )
+        return;
+    std::fprintf( stderr, "audio: %.3f s effect %s\n", m_music.now(), name );
+    std::fflush( stderr );
+}
+
 void Ui::soundRight() const
 {
+    logEffect( "right" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_right );
 }
 
 void Ui::soundWrong() const
 {
+    logEffect( "wrong" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_wrong );
 }
 
 void Ui::soundCard() const
 {
+    logEffect( "card" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_card );
 }
 
 void Ui::soundDeal() const
 {
+    logEffect( "deal" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_deal );
 }
 
 void Ui::soundCollect() const
 {
+    logEffect( "collect" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_collect );
 }
 
 void Ui::soundChime() const
 {
+    logEffect( "chime" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_chime );
 }
 
 void Ui::soundSay() const
 {
+    logEffect( "say" );
     if ( m_audio && m_volume > 0 )
         PlaySound( m_say );
 }

@@ -88,6 +88,11 @@ public:
      */
     int roll( int n );
 
+    /** @brief The time of the last frame.
+     *  @return the seconds on the app's clock
+     */
+    double now() const { return m_now; }
+
     /** @brief The cue now playing.
      *  @return its name (empty: none)
      */

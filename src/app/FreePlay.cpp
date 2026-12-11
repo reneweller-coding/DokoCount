@@ -189,11 +189,13 @@ void App::dealFreeGame()
     m_tableCue     = f.m_round.m_games % 2 == 0 ? "table" : "table_2";
     m_screen       = ScreenE::FREE;
     // The cards are dealt in view (not in the autoplay, except for the picture of the deal).
-    f.m_dealAt = !m_options.m_autoplay || m_options.m_screen == "freedeal" ? m_now : -1.0;
+    f.m_dealAt = !fast() || m_options.m_screen == "freedeal" ? m_now : -1.0;
     if ( f.m_dealAt >= 0.0 )
         m_ui.soundDeal();
     if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
         m_autoAt = m_now + 3.0; // the picture of the reservation: the autoplay waits a while after the deal
+    else if ( m_options.m_autoplay && !fast() )
+        m_autoAt = m_now + 4.5; // a video: the deal, then a look at the hand
     saveRound();
 }
 
@@ -380,7 +382,7 @@ void App::freeReserve()
                           30.0f, true, colours::Gold ) ||
              ( m_options.m_autoplay && m_now > m_autoAt ) )
         {
-            m_autoAt = m_now + 0.05;
+            m_autoAt = m_now + pause( 0.05, 0.5 );
             beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
             return;
         }
@@ -622,7 +624,7 @@ void App::freeTable()
             ++r.m_tips;
             if ( autoTip )
             {
-                m_autoAt = m_now + 1.5;
+                m_autoAt = m_now + pause( 1.5, 3.5 );
                 std::printf( "tip: trick %d, %s | %s | %s\n", g.trickIndex() + 1, cardName( *f.m_tip ).c_str(),
                              tipLine().c_str(),
                              f.m_tipWhy.m_lead > 0.0 ? tipLead().c_str() : "-" );
@@ -683,22 +685,22 @@ void App::freeTable()
         f.m_tip.reset();
         m_ui.soundCard();
     }
-    else if ( ( mine && autoNow ) || ( g.toPlay() != 0 && ( m_now >= f.m_botAt || m_options.m_autoplay ) ) )
+    else if ( ( mine && autoNow ) || ( g.toPlay() != 0 && ( m_now >= f.m_botAt || fast() ) ) )
     {
         freeBotMove();
         if ( mine )
             f.m_tip.reset();
         m_ui.soundCard();
-        m_autoAt = m_now + 0.02;
+        m_autoAt = m_now + pause( 0.02, 2.6 );
     }
     else
         return;
-    f.m_botAt = m_now + 0.55;
+    f.m_botAt = m_now + pause( 0.55, 1.3 );
     saveRound();
     if ( g.current().m_played == 0 && !g.tricks().empty() )
     {
         f.m_last      = g.tricks().back();
-        f.m_lastUntil = m_now + ( m_options.m_autoplay ? 0.0 : 1.1 );
+        f.m_lastUntil = m_now + ( fast() ? 0.0 : 1.1 );
         const int done = g.trickIndex() - 1;
         if ( std::find( f.m_askAfter.begin(), f.m_askAfter.end(), done ) != f.m_askAfter.end() )
         {
@@ -766,16 +768,27 @@ void App::freeQuestion()
         f.m_asking = false;
         return;
     }
-    if ( m_options.m_autoplay )
+    if ( fast() )
     {
         f.m_entry = std::to_string( f.m_askValue );
         done      = true;
+    }
+    else if ( m_options.m_autoplay && m_now > m_autoAt )
+    {
+        // A video: the number is typed, a moment later it is confirmed.
+        if ( f.m_entry != std::to_string( f.m_askValue ) )
+        {
+            f.m_entry = std::to_string( f.m_askValue );
+            m_autoAt  = m_now + 1.4;
+        }
+        else
+            done = true;
     }
     if ( !done )
         return;
     const bool right = std::atoi( f.m_entry.c_str() ) == f.m_askValue;
     f.m_askRight     = right;
-    f.m_askUntil     = m_now + ( m_options.m_autoplay ? 0.0 : right ? 1.2 : 3.0 );
+    f.m_askUntil     = m_now + ( fast() ? 0.0 : right ? 1.2 : 3.0 );
     ++f.m_asked;
     f.m_askedRight += right ? 1 : 0;
     std::array<int, 4> &day = m_progress.m_countDays[ today() ];
@@ -894,10 +907,12 @@ void App::freeResult()
         freeSounds();
         if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
             m_autoAt = m_now + 3.0; // the picture of the result: the autoplay waits a while
+        else if ( m_options.m_autoplay && !fast() )
+            m_autoAt = m_now + 9.0; // a video: time to read the result
     }
     // The Augen bar fills in a moment (at once in the autoplay).
     const float rise = static_cast<float>( std::clamp( ( m_now - f.m_resultAt ) / 0.8, 0.0, 1.0 ) );
-    const float fill = m_options.m_autoplay ? 1.0f : 1.0f - std::pow( 1.0f - rise, 3.0f );
+    const float fill = fast() ? 1.0f : 1.0f - std::pow( 1.0f - rise, 3.0f );
     const Color reColour = { 214, 160, 72, 255 }, kontraColour = { 92, 146, 186, 255 };
 
     // Who has won, and what kind of game it was.
@@ -1053,7 +1068,7 @@ void App::freeResult()
         if ( m_ui.button( { 370.0f, 1010.0f, 310.0f, 90.0f }, m_ui.text( "free.new_game" ), 30.0f, true, colours::Gold ) ||
              ( m_options.m_autoplay && m_options.m_screen != "freepractice" && m_now > m_autoAt ) )
         {
-            m_autoAt = m_now + 0.05;
+            m_autoAt = m_now + pause( 0.05, 0.5 );
             endPractice();
             if ( m_free.m_step == 2 )
                 dealFreeGame();
@@ -1069,7 +1084,7 @@ void App::freeResult()
            m_options.m_screen != "freedeal" && m_options.m_screen != "freetip" && m_options.m_screen != "freeaids" &&
            m_now > m_autoAt ) )
     {
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 0.5 );
         openReview( g, ScreenE::FREE, &r );
         return;
     }
@@ -1092,7 +1107,7 @@ void App::freeResult()
                       m_ui.text( r.roundOver() ? "free.new_round" : "free.next" ), 26.0f, true, colours::Gold ) ||
          ( m_options.m_autoplay && m_now > m_autoAt ) )
     {
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 0.5 );
         dealFreeGame();
         return;
     }
@@ -1112,6 +1127,8 @@ void App::openReview( const doko::Game &game, ScreenE back, const doko::Round *r
     m_reviewBack  = back;
     m_reviewPick  = -1;
     m_reviewTrick = 0;
+    if ( m_options.m_autoplay && !fast() )
+        m_autoAt = m_now + 5.0; // a video: the list is looked at before the first moment opens
     m_reviewRound.reset();
     m_reviewQueued.clear();
     if ( round )
@@ -1282,7 +1299,7 @@ void App::reviewScreen()
              ( i == 0 && m_options.m_autoplay &&
                ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ) && m_now > m_autoAt ) )
         {
-            m_autoAt      = m_now + 0.05;
+            m_autoAt      = m_now + pause( 0.05, 7.0 );
             m_reviewPick  = static_cast<int>( i );
             m_reviewTrick = m.m_trick;
         }
@@ -1291,7 +1308,7 @@ void App::reviewScreen()
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) ||
          ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) != 0 && m_now > m_autoAt ) )
     {
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 1.0 );
         m_screen = m_reviewBack;
     }
 }

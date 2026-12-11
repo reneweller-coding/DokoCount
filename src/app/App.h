@@ -39,6 +39,11 @@ struct OptionsT
     int         m_width    = 540;   ///< the window's width on Windows
     int         m_height   = 960;   ///< the window's height on Windows
     std::string m_pad;              ///< gamepad steps for pictures of the focus (Ui::setPadScript())
+    std::string m_record;           ///< record a video's frames into this folder (Record.h); implies the autoplay
+    int         m_seconds  = 10;    ///< recording: the longest it runs, in seconds of the app's clock
+    int         m_fps      = 30;    ///< recording: frames a second; the app's clock advances 1 / m_fps a frame
+    std::string m_until;            ///< recording: stop earlier, "result:<s>" or "detail:<s>" (s seconds after it)
+    std::string m_from;             ///< recording: no frames before result, review, detail, ask, tip or game:n
 };
 
 /** The screens. */
@@ -228,6 +233,24 @@ public:
      */
     bool autoplayDone() const { return m_autoDone; }
 
+    /** @brief A recording (Record.cpp) has seen what it was asked to wait for.
+     *  @return true when the recording may stop (see OptionsT::m_until)
+     */
+    bool recordDone() const;
+
+    /** @brief Notes places worth a chapter mark (the result, the review) in the log of the recording; once a frame. */
+    void recordNote();
+
+    /** @brief The recording has reached the place it was asked to start at (OptionsT::m_from).
+     *  @return true when frames are to be taken (always, without a place)
+     */
+    bool recordStarted() const;
+
+    /** @brief The app's clock.
+     *  @return the seconds of the last frame
+     */
+    double clock() const { return m_now; }
+
     /** @brief The folder for exported files: the documents on Windows and Linux, the app's folder on the shared
      *         storage on Android.
      *  @return the path without the last separator
@@ -235,6 +258,18 @@ public:
     static std::string exportFolder();
 
 private:
+    /** @brief The autoplay runs as fast as it can (not while a video is recorded: that one keeps a human pace).
+     *  @return true for a plain autoplay
+     */
+    bool fast() const { return m_options.m_autoplay && m_options.m_record.empty(); }
+
+    /** @brief How long the autoplay waits before its next step.
+     *  @param[in] quick the seconds of a plain autoplay
+     *  @param[in] calm the seconds while a video is recorded
+     *  @return the seconds
+     */
+    double pause( double quick, double calm ) const { return m_options.m_record.empty() ? quick : calm; }
+
     // Screens (App.cpp, Screens.cpp).
     /** @brief The first start: three pages, then the placement or the first lesson. */
     void intro();
