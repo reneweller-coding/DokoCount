@@ -276,11 +276,11 @@ Die **Turnierregeln** des Deutschen Doppelkopf-Verbands erreichst du, indem du m
 
 # Steuerung
 
-Die App lässt sich auf allen Geräten mit Touch, Maus, Tastatur und Gamepad bedienen. Im Querformat liegt beim Spielen der Tisch links und die Eingabe rechts.
+Die App lässt sich auf allen Geräten mit Touch, Maus, Tastatur und Gamepad bedienen. Im Querformat (Computer, Steam Deck, Tablet) ist jeder Bildschirm in zwei Hälften geteilt, die nebeneinander stehen: beim Spielen der Tisch links und die Eingabe rechts, auf der Startseite die Knöpfe links und die Lektionen rechts, in den Listen läuft die Liste rechts weiter. So ist die Schrift überall so groß wie am Tisch.
 
 ## Touch, Maus und Tastatur
 
-Ein Tipp mit dem Finger oder ein Linksklick mit der Maus ist dasselbe. Karten, Knöpfe, Stiche und Rasterfelder werden angetippt. Zurück geht es mit dem Pfeil oben links, mit Escape am Computer und mit der Zurück-Taste unter Android. Auf dem Computer tippst du Zahlen auch mit den Zifferntasten, bestätigst mit Enter und korrigierst mit der Rücktaste.
+Ein Tipp mit dem Finger oder ein Linksklick mit der Maus ist dasselbe. Karten, Knöpfe, Stiche und Rasterfelder werden angetippt. Zurück geht es mit dem Pfeil oben links, mit Escape am Computer und mit der Zurück-Taste unter Android. Auf dem Computer tippst du Zahlen auch mit den Zifferntasten, bestätigst mit Enter und korrigierst mit der Rücktaste. Mit **F11** oder **Alt+Enter** schaltest du den Vollbildmodus (randlos) ein und aus. Das Fenster öffnet sich auf dem Computer im Querformat (16:9, 80 % des Bildschirms) und lässt sich in der Größe ändern; auf dem Steam Deck füllt es den Bildschirm (1280 × 800).
 
 ## Gamepad und Steam Deck
 

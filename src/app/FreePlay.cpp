@@ -419,7 +419,8 @@ void App::freeBotMove()
     if ( own > 0 && f.m_msPerSample > 0.0 )
         samples = std::clamp( static_cast<int>( BotBudgetMs / f.m_msPerSample ), 6, own );
     const double start = GetTime();
-    if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ) &&
+    if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ||
+                                 m_options.m_screen == "freelist" ) &&
          !r.m_practice )
         r.play( doko::levelCard( g, 0, moment ) ); // the autoplay as a beginner, so that the review finds something
     else if ( g.toPlay() == 0 )
@@ -1262,10 +1263,7 @@ void App::reviewScreen()
              12.0f;
     for ( size_t i = 0; i < r.m_moves.size() && y < 990.0f; ++i )
     {
-        const trainer::ReviewMoveT &m   = r.m_moves[ i ];
-        const float                 top = y;
-        m_ui.drawCard( m.m_played, { 40.0f, y, 70.0f, 70.0f * CardRatio } );
-        m_ui.drawCard( m.m_best, { 120.0f, y, 70.0f, 70.0f * CardRatio }, Color{ 255, 255, 200, 255 } );
+        const trainer::ReviewMoveT &m = r.m_moves[ i ];
         const int tenths = static_cast<int>( m.m_loss * 10 + 0.5 );
         // The best card and the ones nearly as good: "Pik-Dame (fast so gut: Herz-Dame)".
         std::string best = cardName( m.m_best ), others;
@@ -1273,9 +1271,24 @@ void App::reviewScreen()
             others += ( others.empty() ? "" : ", " ) + cardName( c );
         if ( !others.empty() )
             best += " " + m_ui.text( "review.also", { others } );
-        const float head = m_ui.drawWrapped(
-            m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), best } ), 210.0f,
-            y + 4.0f, CanvasW - 260.0f, 24.0f, colours::Light ) - 24.0f * 1.15f;
+        const std::string moveText =
+            m_ui.text( "review.move", { std::to_string( m.m_trick + 1 ), cardName( m.m_played ), best } );
+        // Why the better card was better (one line, wrapped where it is long).
+        const std::string reason = reviewReason( m );
+        if ( m_ui.split() && y < m_ui.seam() )
+        {
+            // Landscape: the list goes on right of the cut where a row would not fit above it.
+            const float headH =
+                std::max( 0.0f, m_ui.measureWrapped( moveText, CanvasW - 260.0f, 24.0f ) - 24.0f * 1.15f );
+            const float reasonH = reason.empty() ? 0.0f : m_ui.measureWrapped( reason, CanvasW - 260.0f, 22.0f );
+            if ( y + headH + std::max( 70.0f * CardRatio, 86.0f + reasonH ) + 8.0f > m_ui.seam() )
+                y = m_ui.seam() + 14.0f;
+        }
+        const float                 top = y;
+        m_ui.drawCard( m.m_played, { 40.0f, y, 70.0f, 70.0f * CardRatio } );
+        m_ui.drawCard( m.m_best, { 120.0f, y, 70.0f, 70.0f * CardRatio }, Color{ 255, 255, 200, 255 } );
+        const float head = m_ui.drawWrapped( moveText, 210.0f, y + 4.0f, CanvasW - 260.0f, 24.0f, colours::Light ) -
+                           24.0f * 1.15f;
         y += std::max( 0.0f, head );
         // Where the card was played: led, or onto which cards.
         std::string before;
@@ -1286,8 +1299,6 @@ void App::reviewScreen()
         m_ui.draw( m_ui.text( "review.cost", { std::to_string( tenths / 10 ) + "," + std::to_string( tenths % 10 ),
                                                std::to_string( static_cast<int>( m.m_augen + 0.5 ) ) } ),
                    210.0f, y + 60.0f, 22.0f, colours::Soft );
-        // Why the better card was better (one line, wrapped where it is long).
-        const std::string reason = reviewReason( m );
         float             reasonH = 0.0f;
         if ( !reason.empty() )
             reasonH = m_ui.drawWrapped( reason, 210.0f, y + 86.0f, CanvasW - 260.0f, 22.0f, colours::Gold );

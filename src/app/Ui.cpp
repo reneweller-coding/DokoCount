@@ -385,15 +385,17 @@ void Ui::unload()
         UnloadRenderTexture( m_canvas );
 }
 
-void Ui::beginFrame( bool split )
+void Ui::beginFrame( bool split, float seam )
 {
     const float w = static_cast<float>( GetScreenWidth() );
     const float h = static_cast<float>( GetScreenHeight() );
     m_split       = split && w > h * 1.1f;
+    m_seam        = std::clamp( seam, 300.0f, CanvasH - 300.0f );
     if ( m_split )
     {
-        m_scale  = std::min( w / ( 2.0f * CanvasW ), h / SplitAt );
-        m_offset = { ( w - 2.0f * CanvasW * m_scale ) * 0.5f, ( h - SplitAt * m_scale ) * 0.5f };
+        const float tallest = std::max( m_seam, CanvasH - m_seam );
+        m_scale             = std::min( w / ( 2.0f * CanvasW ), h / tallest );
+        m_offset            = { ( w - 2.0f * CanvasW * m_scale ) * 0.5f, ( h - tallest * m_scale ) * 0.5f };
     }
     else
     {
@@ -478,8 +480,8 @@ void Ui::beginFrame( bool split )
     {
         // In the split view the boxes lie as the player sees them: the bottom part to the right of the top.
         const Rectangle r     = last[ i ];
-        const bool      right = m_split && r.y + r.height * 0.5f >= SplitAt;
-        boxes[ i ] = { r.x + ( right ? CanvasW : 0.0f ), r.y - ( right ? SplitAt : 0.0f ), r.width, r.height,
+        const bool      right = m_split && r.y + r.height * 0.5f >= m_seam;
+        boxes[ i ] = { r.x + ( right ? CanvasW : 0.0f ), r.y - ( right ? m_seam : 0.0f ), r.width, r.height,
                        kinds[ i ] == TargetE::CARD };
     }
     const bool same = m_focusAt >= 0 && m_focusAt < static_cast<int>( last.size() ) && last.size() == m_focusOf &&
@@ -487,9 +489,9 @@ void Ui::beginFrame( bool split )
                       std::fabs( last[ m_focusAt ].height - m_focus.height ) < 1.0f;
     if ( !same )
     {
-        const bool  right = m_split && m_focus.y + m_focus.height * 0.5f >= SplitAt;
+        const bool  right = m_split && m_focus.y + m_focus.height * 0.5f >= m_seam;
         const float fx    = m_focus.x + m_focus.width * 0.5f + ( right ? CanvasW : 0.0f );
-        const float fy    = m_focus.y + m_focus.height * 0.5f - ( right ? SplitAt : 0.0f );
+        const float fy    = m_focus.y + m_focus.height * 0.5f - ( right ? m_seam : 0.0f );
         // At first: the hand's first card, else the box at the top left.
         const int card    = nextCard( boxes, -1, 1 );
         m_focusAt         = m_focus.x >= 0 ? nearestFocus( boxes, fx, fy )
@@ -543,10 +545,10 @@ void Ui::endCanvas()
         const Rectangle r     = { f.x - 6, f.y - 6, f.width + 12, f.height + 12 };
         const float     round = std::clamp( 28.0f / std::max( 1.0f, std::min( r.width, r.height ) ), 0.0f, 1.0f );
         // In the split view the ring stays in the half of its box.
-        const bool top = f.y + f.height * 0.5f < SplitAt;
+        const bool top = f.y + f.height * 0.5f < m_seam;
         if ( m_split )
-            clip( top ? Rectangle{ 0.0f, 0.0f, CanvasW, SplitAt }
-                      : Rectangle{ 0.0f, SplitAt, CanvasW, CanvasH - SplitAt } );
+            clip( top ? Rectangle{ 0.0f, 0.0f, CanvasW, m_seam }
+                      : Rectangle{ 0.0f, m_seam, CanvasW, CanvasH - m_seam } );
         DrawRectangleRoundedLinesEx( r, round, 8, 4.0f, colours::Gold );
         DrawRectangleRoundedLinesEx( { r.x - 4, r.y - 4, r.width + 8, r.height + 8 }, round, 8, 3.0f,
                                      Fade( colours::Gold, 0.3f ) );
@@ -568,8 +570,8 @@ void Ui::present() const
     };
     if ( m_split )
     {
-        part( 0.0f, SplitAt, m_offset );
-        part( SplitAt, CanvasH - SplitAt, { m_offset.x + CanvasW * m_scale, m_offset.y } );
+        part( 0.0f, m_seam, m_offset );
+        part( m_seam, CanvasH - m_seam, { m_offset.x + CanvasW * m_scale, m_offset.y } );
     }
     else
         part( 0.0f, CanvasH, m_offset );
@@ -589,7 +591,7 @@ Vector2 Ui::pointer() const
         const float half = CanvasW * m_scale;
         if ( p.x < m_offset.x + half )
             return { ( p.x - m_offset.x ) / m_scale, ( p.y - m_offset.y ) / m_scale };
-        return { ( p.x - m_offset.x - half ) / m_scale, SplitAt + ( p.y - m_offset.y ) / m_scale };
+        return { ( p.x - m_offset.x - half ) / m_scale, m_seam + ( p.y - m_offset.y ) / m_scale };
     }
     return { ( p.x - m_offset.x ) / m_scale, ( p.y - m_offset.y ) / m_scale };
 }
@@ -752,8 +754,8 @@ void Ui::drawBackground( float alpha ) const
     };
     if ( m_split )
     {
-        part( 0.0f, SplitAt );
-        part( SplitAt, CanvasH - SplitAt );
+        part( 0.0f, m_seam );
+        part( m_seam, CanvasH - m_seam );
     }
     else
         part( 0.0f, CanvasH );

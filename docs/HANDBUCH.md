@@ -23,6 +23,7 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 | Tippen, Linksklick | Karten, Knöpfe, Stiche, Rasterfelder |
 | Zifferntasten, Enter, Rücktaste (Computer) | Zahlen eingeben, bestätigen, korrigieren |
 | Escape, Zurück-Taste (Android), Pfeil oben links | einen Schritt zurück |
+| F11, Alt+Enter (Computer) | Vollbild (randlos) ein und aus |
 | Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung |
 | A / B / Start | Knopf antippen / zurück / Startseite |
 | L1 und R1 | durch die spielbaren Karten der Hand |

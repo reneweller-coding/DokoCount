@@ -129,8 +129,11 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::HANDENTRY;
     else if ( m_options.m_screen == "title" )
         m_screen = ScreenE::TITLE;
-    else if ( m_options.m_screen == "intro" )
-        m_screen = ScreenE::INTRO;
+    else if ( m_options.m_screen.rfind( "intro", 0 ) == 0 ) // intro, intro2, intro3: the pages (for pictures)
+    {
+        m_screen    = ScreenE::INTRO;
+        m_introPage = m_options.m_screen.size() > 5 ? m_options.m_screen[ 5 ] - '1' : 0;
+    }
     else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice, freetip
         startFreeGame();
     if ( m_options.m_lesson == "probe" )
@@ -169,8 +172,13 @@ bool App::frame()
     m_now              = !m_options.m_record.empty() ? ++frames / static_cast<double>( m_options.m_fps )
                                                    : m_options.m_autoplay ? ++frames / 60.0 : GetTime();
     musicFrame();
-    m_ui.beginFrame( m_screen == ScreenE::TITLE || m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
-                     ( m_screen == ScreenE::REVIEW && m_reviewPick >= 0 && m_review ) || m_screen == ScreenE::HANDENTRY );
+#if !defined( __ANDROID__ )
+    // F11 and Alt+Enter: borderless fullscreen and back (not in automatic runs, whose window is hidden).
+    const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
+    if ( !m_options.m_autoplay && ( IsKeyPressed( KEY_F11 ) || ( alt && IsKeyPressed( KEY_ENTER ) ) ) )
+        ToggleBorderlessWindowed();
+#endif
+    m_ui.beginFrame( true, seamOf() );
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
         if ( m_screen == ScreenE::HOME || m_screen == ScreenE::TITLE )
@@ -220,6 +228,21 @@ bool App::frame()
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
+}
+
+float App::seamOf() const
+{
+    switch ( m_screen )
+    {
+    case ScreenE::HOME: return 640.0f;
+    case ScreenE::SETTINGS: return 600.0f;
+    case ScreenE::KLADDE: return 650.0f;
+    case ScreenE::STATS: return 668.0f;
+    case ScreenE::LOG: return 547.0f;
+    case ScreenE::RESULT: return 780.0f;
+    case ScreenE::REVIEW: return m_reviewPick >= 0 && m_review ? SplitAt : 640.0f;
+    default: return SplitAt;
+    }
 }
 
 void App::musicFrame()
@@ -353,7 +376,9 @@ void App::home()
     for ( const trainer::LessonT &l : trainer::lessons() )
         if ( l.m_course == m_tab )
             list.push_back( &l );
-    const float top = 214.0f, bottom = 930.0f, rowH = 104.0f;
+    // Landscape: the menu (header, tabs, the buttons) left of the cut, the lessons right of it.
+    const bool  wide = m_ui.split();
+    const float top = wide ? m_ui.seam() + 16.0f : 214.0f, bottom = wide ? CanvasH - 16.0f : 930.0f, rowH = 104.0f;
     const float content = list.size() * rowH;
     m_scroll            = std::clamp( m_scroll + GetMouseWheelMove() * 60.0f, std::min( 0.0f, bottom - top - content ), 0.0f );
     if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( m_ui.pointer(), { 0, top, CanvasW, bottom - top } ) )
@@ -419,7 +444,11 @@ void App::home()
         }
         // A row out of view is for the gamepad only; when its focus goes there, the list scrolls to show it.
         const bool inView = row.y >= top - 1 && row.y + row.height <= bottom + 1;
-        if ( open && !dragging && m_ui.tapped( row, inView ? TargetE::BUTTON : TargetE::HIDDEN ) )
+        // Out of view the box stays at the list's edge, so that the focus finds it on the list's side of the cut.
+        Rectangle focusBox = row;
+        if ( !inView && wide )
+            focusBox.y = row.y < top ? top - row.height * 0.5f : bottom - row.height * 0.5f;
+        if ( open && !dragging && m_ui.tapped( focusBox, inView ? TargetE::BUTTON : TargetE::HIDDEN ) )
             startSession( id );
         if ( open && !dragging && !inView && m_ui.focused() )
             m_scroll = std::clamp( m_scroll + ( row.y < top ? top - row.y + 8.0f : bottom - row.y - row.height - 8.0f ),
@@ -436,11 +465,14 @@ void App::home()
     const int         due       = static_cast<int>( m_course.due( today() ).size() );
     const std::string drill     = trainer::drillKind( m_progress );
     const float       w3 = 213.0f, gap = 10.0f, x0 = 30.0f;
-    if ( m_ui.button( { x0, 944.0f, w3, 76.0f }, m_ui.text( "home.free" ), 28.0f, true, colours::Gold ) )
+    const float       bh = wide ? 92.0f : 76.0f;
+    const float       ry[ 3 ] = { wide ? 226.0f : 944.0f, wide ? 332.0f : 1033.0f, wide ? 438.0f : 1122.0f };
+    if ( m_ui.button( { x0, ry[ 0 ], w3, bh }, m_ui.text( "home.free" ), 28.0f, true, colours::Gold ) )
         startFreeGame();
-    if ( m_ui.button( { x0 + w3 + gap, 944.0f, w3, 76.0f }, m_ui.text( dailyDone ? "home.daily.done" : "home.daily" ), 24.0f ) )
+    if ( m_ui.button( { x0 + w3 + gap, ry[ 0 ], w3, bh }, m_ui.text( dailyDone ? "home.daily.done" : "home.daily" ),
+                      24.0f ) )
         startDaily();
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 944.0f, w3, 76.0f }, m_ui.text( "home.probe" ), 28.0f ) )
+    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 0 ], w3, bh }, m_ui.text( "home.probe" ), 28.0f ) )
         startProbe();
     // The second row: what comes back. Long labels are written smaller so that they stay on their button.
     auto fit = [&]( const std::string &label, float size )
@@ -450,17 +482,17 @@ void App::home()
     const std::string drillText =
         drill.empty() ? m_ui.text( "home.drill.none" ) : m_ui.text( "home.drill", { m_ui.text( "drill." + drill ) } );
     const std::string mineText = m_ui.text( "home.mine", { std::to_string( mine ) } );
-    if ( m_ui.button( { x0, 1033.0f, w3, 76.0f }, repeatText, fit( repeatText, 24.0f ), due > 0 ) )
+    if ( m_ui.button( { x0, ry[ 1 ], w3, bh }, repeatText, fit( repeatText, 24.0f ), due > 0 ) )
         startRepeat();
-    if ( m_ui.button( { x0 + w3 + gap, 1033.0f, w3, 76.0f }, drillText, fit( drillText, 24.0f ), !drill.empty() ) )
+    if ( m_ui.button( { x0 + w3 + gap, ry[ 1 ], w3, bh }, drillText, fit( drillText, 24.0f ), !drill.empty() ) )
         startDrill( drill );
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 1033.0f, w3, 76.0f }, mineText, fit( mineText, 24.0f ), mine > 0 ) )
+    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 1 ], w3, bh }, mineText, fit( mineText, 24.0f ), mine > 0 ) )
         startMistakes();
-    if ( m_ui.button( { x0, 1122.0f, w3, 76.0f }, m_ui.text( "home.kladde" ), 28.0f ) )
+    if ( m_ui.button( { x0, ry[ 2 ], w3, bh }, m_ui.text( "home.kladde" ), 28.0f ) )
         m_screen = ScreenE::KLADDE;
-    if ( m_ui.button( { x0 + w3 + gap, 1122.0f, w3, 76.0f }, m_ui.text( "home.log" ), 24.0f ) )
+    if ( m_ui.button( { x0 + w3 + gap, ry[ 2 ], w3, bh }, m_ui.text( "home.log" ), 24.0f ) )
         m_screen = ScreenE::LOG;
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 1122.0f, w3, 76.0f }, m_ui.text( "ui.settings" ), 24.0f ) )
+    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 2 ], w3, bh }, m_ui.text( "ui.settings" ), 24.0f ) )
         m_screen = ScreenE::SETTINGS;
 
     // --screen holdhome keeps the autoplay on the course map (the gamepad's pictures).
