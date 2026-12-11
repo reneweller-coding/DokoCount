@@ -1,0 +1,35 @@
+# Die Bilder des Handbuchs: NAME | Fortschritt (fresh, mid) | Bilder bis zur Aufnahme | weitere Argumente der App
+# make_shots.py startet die App je Zeile stumm und versteckt, 720 x 1280, und legt docs/manual/shots/NAME.jpg ab.
+# --lesson X --screen holdask hält die Lektion bei der ersten Frage; die Namen hinter --screen stehen in src/app/main.cpp.
+# Die Bildzahlen sind Zeitpunkte des (festen) Ablaufs: freedeal zeigt den Vorbehalt nach dem Geben, freeresult das
+# Ergebnis des ersten Spiels, freestelle eine Stelle der Auswertung.
+intro       | fresh | 30  | --screen intro
+home        | mid   | 30  | --screen holdhome
+padhome     | mid   | 30  | --screen holdhome --pad dd
+placement   | fresh | 60  | --lesson A0 --screen holdask
+values      | mid   | 60  | --lesson A1 --screen holdask
+trick       | mid   | 60  | --lesson A2 --screen holdask
+pile        | mid   | 60  | --lesson A3 --screen holdask
+kiebitz     | mid   | 60  | --lesson A5 --screen holdask
+trumps      | mid   | 60  | --lesson K1 --screen holdask
+runs        | mid   | 60  | --lesson K9 --screen holdask
+sign        | mid   | 60  | --lesson P1 --screen holdask
+callcoach   | mid   | 60  | --lesson B8 --screen holdask
+smear       | mid   | 60  | --lesson S1 --screen holdask
+endgame     | mid   | 60  | --lesson S2 --screen holdask
+solo        | mid   | 60  | --lesson S3 --screen holdask
+freedeal    | mid   | 100 | --screen freedeal
+free        | mid   | 70  | --screen free
+freetip     | mid   | 90  | --screen freetip
+freeaids    | mid   | 90  | --screen freeaids
+freeresult  | mid   | 250 | --screen freedeal
+freestelle  | mid   | 60  | --screen freestelle
+mineask     | mid   | 60  | --screen mineask
+minedone    | mid   | 60  | --screen minedone
+probe       | mid   | 60  | --lesson probe --screen holdask
+stats       | mid   | 30  | --screen stats
+kladde      | mid   | 30  | --screen kladde
+log         | mid   | 30  | --screen log
+handentry   | mid   | 30  | --screen handentry
+settings    | mid   | 30  | --screen settings
+padfree     | mid   | 70  | --screen free --pad ">>>"
