@@ -1,0 +1,738 @@
+{
+ "greta": {
+  "de": {
+   "re": {
+    "file": "greta_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.44,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "Rei"
+   },
+   "kontra": {
+    "file": "greta_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.71,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "CONTRA"
+   },
+   "no90": {
+    "file": "greta_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.98,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "greta_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 1.03,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "greta_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 1.02,
+    "take": 1,
+    "seed": 475190276,
+    "heard": "Keine 30!"
+   },
+   "black": {
+    "file": "greta_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.6,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "greta_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.68,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "Hochzeit!"
+   },
+   "solo": {
+    "file": "greta_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.7,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "ZOLO"
+   },
+   "pigs": {
+    "file": "greta_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.8,
+    "take": 1,
+    "seed": 475190276,
+    "heard": "Schweine!"
+   },
+   "cheer": {
+    "file": "greta_de_cheer.ogg",
+    "text": "Hab ich doch gesagt!",
+    "seconds": 1.07,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Hab ich doch gesagt?"
+   },
+   "grumble": {
+    "file": "greta_de_grumble.ogg",
+    "text": "Na, das war nichts.",
+    "seconds": 1.12,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "Na, das war nichts."
+   }
+  }
+ },
+ "anton": {
+  "de": {
+   "re": {
+    "file": "anton_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.57,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Reh"
+   },
+   "kontra": {
+    "file": "anton_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.69,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "Contra"
+   },
+   "no90": {
+    "file": "anton_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.87,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "anton_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.93,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "anton_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 0.88,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Keine 30."
+   },
+   "black": {
+    "file": "anton_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.61,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "anton_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.54,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "Hochzeit."
+   },
+   "solo": {
+    "file": "anton_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.64,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Solo"
+   },
+   "pigs": {
+    "file": "anton_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.66,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Schweine."
+   },
+   "cheer": {
+    "file": "anton_de_cheer.ogg",
+    "text": "Schön ruhig gewonnen.",
+    "seconds": 1.2,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Schön ruhig gewonnen."
+   },
+   "grumble": {
+    "file": "anton_de_grumble.ogg",
+    "text": "Hm, schade.",
+    "seconds": 1.26,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "Hm, schade."
+   }
+  }
+ },
+ "ilse": {
+  "de": {
+   "re": {
+    "file": "ilse_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.41,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Ré!"
+   },
+   "kontra": {
+    "file": "ilse_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.5,
+    "take": 1,
+    "seed": 1101450514,
+    "heard": "Contra."
+   },
+   "no90": {
+    "file": "ilse_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.88,
+    "take": 1,
+    "seed": 1101450514,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "ilse_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.88,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Keine 60!"
+   },
+   "no30": {
+    "file": "ilse_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 0.86,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Keine 30!"
+   },
+   "black": {
+    "file": "ilse_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.64,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Schwarz!"
+   },
+   "wedding": {
+    "file": "ilse_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.57,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Hochzeit!"
+   },
+   "solo": {
+    "file": "ilse_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.59,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Solo!"
+   },
+   "pigs": {
+    "file": "ilse_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.54,
+    "take": 1,
+    "seed": 1101450514,
+    "heard": "Schweine!"
+   },
+   "cheer": {
+    "file": "ilse_de_cheer.ogg",
+    "text": "Trumpf gewinnt!",
+    "seconds": 0.84,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Trumpf gewinnt!"
+   },
+   "grumble": {
+    "file": "ilse_de_grumble.ogg",
+    "text": "Zu wenig Trumpf!",
+    "seconds": 0.91,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Zu wenig Trumpf!"
+   }
+  }
+ },
+ "bruno": {
+  "de": {
+   "re": {
+    "file": "bruno_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.48,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Re"
+   },
+   "kontra": {
+    "file": "bruno_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.52,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Contra"
+   },
+   "no90": {
+    "file": "bruno_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 1.05,
+    "take": 3,
+    "seed": 501958422,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "bruno_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 1.0,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "bruno_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 1.0,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Keine 30."
+   },
+   "black": {
+    "file": "bruno_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.63,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "bruno_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.63,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Hochzeit"
+   },
+   "solo": {
+    "file": "bruno_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.65,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Solo"
+   },
+   "pigs": {
+    "file": "bruno_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.64,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Schweine"
+   },
+   "cheer": {
+    "file": "bruno_de_cheer.ogg",
+    "text": "Ha! Wunderbar!",
+    "seconds": 1.54,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Ha, wunderbar!"
+   },
+   "grumble": {
+    "file": "bruno_de_grumble.ogg",
+    "text": "Na, so was!",
+    "seconds": 0.97,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Na sowas."
+   }
+  }
+ },
+ "frieda": {
+  "de": {
+   "re": {
+    "file": "frieda_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.39,
+    "take": 2,
+    "seed": 23243014,
+    "heard": "Ré"
+   },
+   "kontra": {
+    "file": "frieda_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.6,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "Contra"
+   },
+   "no90": {
+    "file": "frieda_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.89,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "frieda_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.81,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "frieda_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 0.78,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Keine 30"
+   },
+   "black": {
+    "file": "frieda_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.51,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "frieda_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.55,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Hochzeit?"
+   },
+   "solo": {
+    "file": "frieda_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.61,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "ZOLO"
+   },
+   "pigs": {
+    "file": "frieda_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.67,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "Schweine"
+   },
+   "cheer": {
+    "file": "frieda_de_cheer.ogg",
+    "text": "Genau nach Plan.",
+    "seconds": 0.96,
+    "take": 2,
+    "seed": 23243014,
+    "heard": "Genau nach Plan."
+   },
+   "grumble": {
+    "file": "frieda_de_grumble.ogg",
+    "text": "Das üben wir noch.",
+    "seconds": 0.85,
+    "take": 2,
+    "seed": 23243014,
+    "heard": "Das üben wir noch."
+   }
+  }
+ },
+ "konrad": {
+  "de": {
+   "re": {
+    "file": "konrad_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.46,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Re"
+   },
+   "kontra": {
+    "file": "konrad_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.46,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "CONTRA"
+   },
+   "no90": {
+    "file": "konrad_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.8,
+    "take": 3,
+    "seed": 869874873,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "konrad_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.77,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "konrad_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 0.76,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Keine 30."
+   },
+   "black": {
+    "file": "konrad_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.62,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "konrad_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.52,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "Hochzeit"
+   },
+   "solo": {
+    "file": "konrad_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.49,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Solo"
+   },
+   "pigs": {
+    "file": "konrad_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.46,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "Schweine."
+   },
+   "cheer": {
+    "file": "konrad_de_cheer.ogg",
+    "text": "Na also.",
+    "seconds": 0.61,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "Na also."
+   },
+   "grumble": {
+    "file": "konrad_de_grumble.ogg",
+    "text": "Tja, Pech gehabt.",
+    "seconds": 1.03,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Tja, Pech gehabt."
+   }
+  }
+ },
+ "wilma": {
+  "de": {
+   "re": {
+    "file": "wilma_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.38,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Re"
+   },
+   "kontra": {
+    "file": "wilma_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.53,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "CONTRA"
+   },
+   "no90": {
+    "file": "wilma_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.89,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "wilma_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.86,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "wilma_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 1.01,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Keine 30."
+   },
+   "black": {
+    "file": "wilma_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.53,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "wilma_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.65,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Hochzeit"
+   },
+   "solo": {
+    "file": "wilma_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.66,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "Solo"
+   },
+   "pigs": {
+    "file": "wilma_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.63,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "Schweine"
+   },
+   "cheer": {
+    "file": "wilma_de_cheer.ogg",
+    "text": "Ha! Gewagt, gewonnen!",
+    "seconds": 1.58,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Ha! Gewagt! Gewonnen!"
+   },
+   "grumble": {
+    "file": "wilma_de_grumble.ogg",
+    "text": "Na, nächstes Mal!",
+    "seconds": 1.28,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Na, nächstes Mal."
+   }
+  }
+ },
+ "henning": {
+  "de": {
+   "re": {
+    "file": "henning_de_re.ogg",
+    "text": "Re!",
+    "seconds": 0.39,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Reh."
+   },
+   "kontra": {
+    "file": "henning_de_kontra.ogg",
+    "text": "Kontra!",
+    "seconds": 0.59,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Contra."
+   },
+   "no90": {
+    "file": "henning_de_no90.ogg",
+    "text": "Keine 90!",
+    "seconds": 0.84,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Keine 90."
+   },
+   "no60": {
+    "file": "henning_de_no60.ogg",
+    "text": "Keine 60!",
+    "seconds": 0.91,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Keine 60."
+   },
+   "no30": {
+    "file": "henning_de_no30.ogg",
+    "text": "Keine 30!",
+    "seconds": 0.85,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Keine 30."
+   },
+   "black": {
+    "file": "henning_de_black.ogg",
+    "text": "Schwarz!",
+    "seconds": 0.46,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Schwarz"
+   },
+   "wedding": {
+    "file": "henning_de_wedding.ogg",
+    "text": "Hochzeit!",
+    "seconds": 0.51,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Hochzeit."
+   },
+   "solo": {
+    "file": "henning_de_solo.ogg",
+    "text": "Solo!",
+    "seconds": 0.52,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Solo"
+   },
+   "pigs": {
+    "file": "henning_de_pigs.ogg",
+    "text": "Schweine!",
+    "seconds": 0.61,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Schweine."
+   },
+   "cheer": {
+    "file": "henning_de_cheer.ogg",
+    "text": "Oh, das ging ja gut.",
+    "seconds": 1.1,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Oh, das ging ja gut."
+   },
+   "grumble": {
+    "file": "henning_de_grumble.ogg",
+    "text": "Oh, tut mir leid.",
+    "seconds": 0.99,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Oh, tut mir leid."
+   }
+  }
+ }
+}

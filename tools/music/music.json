@@ -1,0 +1,66 @@
+{
+  "name": "DokoCount",
+  "style": "instrumental acoustic background music for a cosy evening of cards at a German kitchen table, warm and homely, soft and unobtrusive, gentle dynamics, no vocals, no lyrics",
+  "key": "F major",
+  "bpm": 84,
+  "timesig": "4",
+  "takes": 2,
+  "format": "flac",
+  "seed": 4711,
+  "cues": [
+    {
+      "id": "menu",
+      "type": "loop",
+      "bars": 40,
+      "bpm": 84,
+      "key": "F major",
+      "style": "friendly living room jazz trio, warm upright piano melody, soft fingerpicked acoustic guitar, walking double bass, light brushes on a snare, a faint accordion in the background, relaxed and welcoming",
+      "hint": "instrumental background music, loopable, calm and steady, no intro, no ending, no vocals"
+    },
+    {
+      "id": "table",
+      "type": "loop",
+      "bars": 48,
+      "bpm": 76,
+      "key": "B flat major",
+      "style": "very quiet background music at a card table, mellow solo piano chords and soft double bass, barely there brushes, slow and even, nothing in the foreground, like a radio playing softly in the next room",
+      "hint": "instrumental background music, loopable, calm and steady, low energy, no intro, no ending, no vocals"
+    },
+    {
+      "id": "table_2",
+      "type": "loop",
+      "bars": 52,
+      "bpm": 80,
+      "key": "C major",
+      "style": "very quiet background music at a card table, gentle nylon string guitar and soft double bass, a light accordion pad now and then, soft brushes, unhurried and cosy, nothing in the foreground",
+      "hint": "instrumental background music, loopable, calm and steady, low energy, no intro, no ending, no vocals"
+    },
+    {
+      "id": "lesson",
+      "type": "loop",
+      "bars": 36,
+      "bpm": 70,
+      "key": "D major",
+      "style": "very sparse calm music for concentrating, soft felt piano with a few slow notes, quiet sustained double bass, lots of space between the notes, peaceful and still",
+      "hint": "instrumental background music, loopable, calm and steady, very sparse, no drums, no intro, no ending, no vocals"
+    },
+    {
+      "id": "win",
+      "type": "stinger",
+      "seconds": 5,
+      "bpm": 96,
+      "key": "F major",
+      "style": "short warm happy flourish, a rising piano phrase with acoustic guitar and double bass, ending on a soft major chord, cosy and pleased",
+      "hint": "short instrumental stinger, decisive musical phrase with a clear ending, no vocals"
+    },
+    {
+      "id": "tournament",
+      "type": "stinger",
+      "seconds": 10,
+      "bpm": 104,
+      "key": "B flat major",
+      "style": "short cheerful celebration after a finished card tournament, lively piano and accordion melody, plucked double bass, light brushes, a little flourish and a warm final chord, festive but gentle",
+      "hint": "short instrumental stinger, decisive musical phrase with a clear ending, no vocals"
+    }
+  ]
+}

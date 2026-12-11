@@ -9,6 +9,14 @@ Kartenbilder
 Icon
   Selbst gezeichnet mit tools/make_icon.py.
 
+Musik
+  Lokal erzeugt mit ACE-Step 1.5 (tools/music/make_music.py); Einzelheiten in docs/AUDIO.md.
+
+Stimmen
+  Die Stimmen der acht Mitspieler sind lokal mit Qwen3-TTS gemacht (Stimmgestaltung aus einer Beschreibung und
+  Klonen dieser Stimme, tools/voices/make_voices.py): erfundene Stimmen, keiner realen Person nachgebildet, Deutsch.
+  Einzelheiten in docs/AUDIO.md.
+
 Schrift
   Barlow Regular, SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
 
