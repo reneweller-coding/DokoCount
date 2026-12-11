@@ -7,11 +7,14 @@
  *  kladde|log|stats|settings|intro|title|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone|
  *  holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute for automatic runs),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
- *  buttons, a the A button; the steps end at the last frame).
+ *  buttons, a the A button; the steps end at the last frame), --record folder --seconds n --fps n
+ *  --until result:s --from result|review|detail|ask|tip|game:n (frames of a hidden window on a fixed time step as
+ *  pictures, Record.h; the size is 1920x1080 unless --size says else).
  *
  *  @author DokoCount
  */
 #include "app/App.h"
+#include "app/Record.h"
 
 #include "rlgl.h"
 
@@ -31,6 +34,7 @@ namespace
 app::OptionsT parseOptions( int argc, char **argv )
 {
     app::OptionsT options;
+    bool          sized = false;
     for ( int i = 1; i < argc; ++i )
     {
         const char *a    = argv[ i ];
@@ -50,9 +54,33 @@ app::OptionsT parseOptions( int argc, char **argv )
         else if ( std::strcmp( a, "--screen" ) == 0 && more )
             options.m_screen = argv[ ++i ];
         else if ( std::strcmp( a, "--size" ) == 0 && more )
+        {
             std::sscanf( argv[ ++i ], "%dx%d", &options.m_width, &options.m_height );
+            sized = true;
+        }
+        else if ( std::strcmp( a, "--record" ) == 0 && more )
+            options.m_record = argv[ ++i ];
+        else if ( std::strcmp( a, "--seconds" ) == 0 && more )
+            options.m_seconds = std::atoi( argv[ ++i ] );
+        else if ( std::strcmp( a, "--fps" ) == 0 && more )
+            options.m_fps = std::max( 1, std::atoi( argv[ ++i ] ) );
+        else if ( std::strcmp( a, "--until" ) == 0 && more )
+            options.m_until = argv[ ++i ];
+        else if ( std::strcmp( a, "--from" ) == 0 && more )
+            options.m_from = argv[ ++i ];
         else if ( std::strcmp( a, "--pad" ) == 0 && more )
             options.m_pad = argv[ ++i ];
+    }
+    if ( !options.m_record.empty() )
+    {
+        // A recording is an automatic run with a camera: muted, hidden, 16:9.
+        options.m_autoplay = true;
+        options.m_mute     = true;
+        if ( !sized )
+        {
+            options.m_width  = 1920;
+            options.m_height = 1080;
+        }
     }
     return options;
 }
@@ -97,6 +125,8 @@ void saveScreen( const std::string &path )
 int main( int argc, char **argv )
 {
     const app::OptionsT options = parseOptions( argc, argv );
+    app::Recorder       recorder;
+    recorder.start( options );
     if ( options.m_autoplay )
         SetTraceLogLevel( LOG_WARNING );
     // Automatic runs (tests, screenshots) open their window hidden and without taking the focus.
@@ -105,6 +135,7 @@ int main( int argc, char **argv )
     InitWindow( options.m_width, options.m_height, "DokoCount " DOKO_VERSION );
 #if !defined( __ANDROID__ )
     // A window taller than the screen hides the bottom (the keypad): shrink it to fit, upright as before.
+    if ( !recorder.active() )
     {
         const int monitor = GetCurrentMonitor();
         const int room    = GetMonitorHeight( monitor ) - 120;
@@ -130,6 +161,7 @@ int main( int argc, char **argv )
 
     app::Ui ui;
     ui.load( !options.m_mute, options.m_autoplay );
+    ui.setLogEffects( recorder.active() );
     // The gamepad's steps end just before the last frame (the picture), else start at the 20th.
     const long padLength = 3 * static_cast<long>( options.m_pad.size() ) + 2;
     ui.setPadScript( options.m_pad, std::max( 20L, options.m_frames - padLength ) );
@@ -140,7 +172,17 @@ int main( int argc, char **argv )
     {
         run = application.frame();
         ++frame;
-        const bool last = ( options.m_frames > 0 && frame >= options.m_frames ) || application.autoplayDone();
+        if ( recorder.active() )
+            application.recordNote();
+        bool last = ( options.m_frames > 0 && frame >= options.m_frames ) || application.autoplayDone();
+        if ( recorder.active() )
+        {
+            // The frame just drawn is kept once the run has reached its place. The recording ends at its limit, at
+            // the place it waited for, or after 40 minutes of the app's clock (a place that is never reached).
+            if ( recorder.taken() > 0 || application.recordStarted() )
+                last = recorder.capture( application.clock() ) >= recorder.limit() || application.recordDone() || last;
+            last = last || frame >= 40 * 60 * options.m_fps;
+        }
         if ( last && !options.m_shot.empty() )
         {
             rlDrawRenderBatchActive();
@@ -152,6 +194,7 @@ int main( int argc, char **argv )
     }
     if ( options.m_autoplay )
         std::printf( "autoplay: %s after %d frames\n", application.autoplayDone() ? "all lessons done" : "stopped", frame );
+    recorder.finish();
     ui.unload();
     CloseWindow();
     return 0;

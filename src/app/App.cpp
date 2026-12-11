@@ -101,6 +101,7 @@ App::App( Ui &ui, const OptionsT &options )
     m_ui.audio().setVoices( choice( "voices", 1 ) != 0 );
     m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
+    m_autoAt     = m_options.m_record.empty() ? 0.0 : 4.0; // a video: the first screen is looked at first
     m_afterTitle = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
     m_screen     = options.m_autoplay ? ScreenE::HOME : ScreenE::TITLE;
     if ( m_options.m_autoplay )
@@ -165,7 +166,8 @@ int App::place() const
 bool App::frame()
 {
     static long frames = 0;
-    m_now              = m_options.m_autoplay ? ++frames / 60.0 : GetTime();
+    m_now              = !m_options.m_record.empty() ? ++frames / static_cast<double>( m_options.m_fps )
+                                                   : m_options.m_autoplay ? ++frames / 60.0 : GetTime();
     musicFrame();
     m_ui.beginFrame( m_screen == ScreenE::TITLE || m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
                      ( m_screen == ScreenE::REVIEW && m_reviewPick >= 0 && m_review ) || m_screen == ScreenE::HANDENTRY );
@@ -235,7 +237,7 @@ void App::drawTransition()
     // The screen that was changed to during the last frame has already been drawn once: fade it in from the felt.
     // The autoplay runs without, so a picture after a fixed number of frames shows the screen itself.
     const double fade = 0.18;
-    if ( m_options.m_autoplay || m_changedAt < 0.0 || m_now - m_changedAt >= fade )
+    if ( fast() || m_changedAt < 0.0 || m_now - m_changedAt >= fade )
         return;
     const float t = static_cast<float>( ( m_now - m_changedAt ) / fade );
     m_ui.drawBackground( ( 1.0f - t ) * ( 1.0f - t ) );
@@ -472,7 +474,7 @@ void App::home()
             m_tab                     = l->m_course;
             startSession( next );
         }
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 3.0 );
     }
 }
 
@@ -786,7 +788,7 @@ void App::finishTask()
         checkBadges( trainer::sessionPoints( s.m_right, s.m_done ) );
         m_screen      = ScreenE::RESULT;
         m_celebrateAt = s.m_passed ? m_now : -1.0;
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 6.0 );
     }
     else
         startTask();
@@ -922,7 +924,7 @@ void App::session()
             if ( step.m_reveal )
                 s.m_revealed = true;
             widgetTrick( step );
-            m_autoAt = m_now + 0.03;
+            m_autoAt = m_now + pause( 0.03, 4.0 );
             advance();
             return;
         }
@@ -931,7 +933,7 @@ void App::session()
             // The own hand or a situation without a question: look, then go on.
             if ( m_ui.button( { 160.0f, 1110.0f, 400.0f, 96.0f }, m_ui.text( "ui.continue" ), 42.0f ) || autoNow )
             {
-                m_autoAt = m_now + 0.03;
+                m_autoAt = m_now + pause( 0.03, 1.5 );
                 advance();
             }
         }
@@ -941,7 +943,7 @@ void App::session()
     {
         if ( autoNow )
         {
-            m_autoAt = m_now + 0.03;
+            m_autoAt = m_now + pause( 0.03, 1.5 );
             answer( s.m_question < static_cast<int>( s.m_autoAnswers.size() ) ? s.m_autoAnswers[ s.m_question ]
                                                                                : s.m_task.m_questions[ s.m_question ].m_answer );
             return;
@@ -954,7 +956,7 @@ void App::session()
     const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
     auto                      next = [&]()
     {
-        m_autoAt = m_now + 0.03;
+        m_autoAt = m_now + pause( 0.03, 1.6 );
         ++s.m_question;
         advance();
     };
@@ -1012,7 +1014,7 @@ void App::session()
         s.m_phase = PhaseE::RECOUNT;
         return;
     }
-    if ( s.m_lastRight && !explained && m_now - s.m_shownAt > ( m_options.m_autoplay ? 0.03 : RightPause ) )
+    if ( s.m_lastRight && !explained && m_now - s.m_shownAt > ( fast() ? 0.03 : RightPause ) )
     {
         next();
         return;
@@ -1097,7 +1099,7 @@ void App::result()
          ( m_options.m_autoplay && m_now > m_autoAt ) )
     {
         m_screen = ScreenE::HOME;
-        m_autoAt = m_now + 0.05;
+        m_autoAt = m_now + pause( 0.05, 3.0 );
     }
 }
 

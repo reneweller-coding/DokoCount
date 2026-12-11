@@ -886,3 +886,26 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Korrektur: das erste Bild zeigte englische Karten (J/Q). Neu gemalt ohne Karten (Seed 7, 1920 x 1088); der Kartenfächer
     (Bube, Ass, Herz-Zehn, Damen) und die Rücken sind die eigenen Karten aus `assets/cards`, in `tools/make_title.py`
     gedreht, beleuchtet und mit Schatten eingesetzt. Auf der Titelseite verläuft das Bild unten weich in den Filz.
+- **Version 1.3.0 – Videos für YouTube** (Renes Auftrag, 11.12.2026; Trailer und Spielvideo, nichts hochgeladen):
+  - Aufnahmemodus in der App (`src/app/Record.h/.cpp`, wenige Einhängezeilen in `main.cpp`, `App`, `Ui`, `Audio`):
+    `--record <Ordner> --seconds N --fps 30 --size 1920x1080` (ohne `--size` 1920 × 1080) schaltet den Autoplay zur
+    Kamera: verstecktes Fenster, stumm, die Uhr der App geht je Bild genau 1/fps weiter (nicht die Wanduhr), jedes Bild
+    als `frame_000001.png` (mehrere Schreibfäden, das Lesen der Pixel bleibt im Zeichenfaden). `--until result:s` und
+    `--until detail:s` beenden früher, `--from result|review|detail|ask|tip` lassen erst ab dort Bilder nehmen (die
+    App spielt bis dahin im gleichen ruhigen Takt weiter, nur ohne Bilder). Der Autoplay läuft im Aufnahmemodus in
+    Menschentempo (`App::fast()` und `App::pause( schnell, ruhig )` statt der alten Sofortschritte): Austeilen und Blick
+    auf die Hand, Bots eine Karte je 1,3 s, eigene Karte nach 2,6 s, Zählfrage mit getippter Zahl, Ergebnis und
+    Auswertung mit Lesezeit. Der Ton wird nicht gespielt: `events.log` im Ordner hält Musikwechsel, Stinger, Stimmen und
+    die synthetischen Klänge mit ihrer Zeit (`Ui::setLogEffects`), dazu `record: start`, Marken für Ergebnis und
+    Auswertung und die Bildzahl.
+  - `tools/video/make_video.py` fährt die App je Clip, kodiert (x264, yuv420p) mit Bildunterschrift und Blenden, mischt
+    den Ton offline (`mix_audio.py`: Musik aus `assets/music`, Stimmen aus `assets/voices`, die Klänge wie in `Ui.cpp`
+    nachgerechnet, Musik unter Stimmen und Stinger abgesenkt wie in `Audio.cpp`, dann auf −16 LUFS), fügt alles mit
+    ffmpeg (H.264, AAC) zusammen und schreibt Vorschaubilder (`art.py`) und `work/video/youtube.json`. Alles liegt unter
+    `work/video` (nicht im Repo). Die Clips entstehen mit einer Kopie von `profile_base.json` (ein schneller Autoplay
+    durch die ersten Lektionen), nie mit dem Fortschritt des Spielers.
+  - Beim Aussehen gefunden und behoben: in der Lektion „Mein Stapel“ überschrieb „Stiche auf deinem Stapel: n“ den
+    Hinweis „Stich antippen zum Umdrehen“; die Zahl steht jetzt unter dem Stapel.
+  - Offen: Der Titelbildschirm (anderer Zweig) kommt als Clip `title` dazu, sobald `assets/title` da ist; ohne ihn
+    beginnt der Trailer mit der Startseite. Die Hochformat-Seiten (Startseite, Kladde, Auswertungsliste) erscheinen im
+    16:9-Bild als schmale Spalte mit Filz an den Seiten; dort steht die Bildunterschrift links daneben.

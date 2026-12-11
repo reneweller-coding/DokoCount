@@ -266,6 +266,11 @@ public:
      */
     void drawBack( Rectangle box ) const;
 
+    /** @brief Writes every effect that would sound, with its time, to stderr (a recording mixes them in later).
+     *  @param[in] on true for on
+     */
+    void setLogEffects( bool on ) { m_logEffects = on; }
+
     /** @brief Plays the sound for a right answer. */
     void soundRight() const;
 
@@ -338,6 +343,13 @@ private:
     Texture2D                          m_back     = {};     ///< the back
     Texture2D                          m_ownBacks[ OwnBacks ] = {}; ///< the backs drawn by the program at the start
     bool                               m_audio    = false;  ///< the sound device is open
+    bool                               m_logEffects = false; ///< the effects are logged to stderr
+
+    /** @brief Logs an effect when asked to (setLogEffects()).
+     *  @param[in] name the effect's name
+     */
+    void logEffect( const char *name ) const;
+
     Audio                              m_music;             ///< the music and the voices
     int                                m_volume   = 2;      ///< the loudness, 0 for off
     Sound                              m_right    = {};     ///< two soft rising chimes

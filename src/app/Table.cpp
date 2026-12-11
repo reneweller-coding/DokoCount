@@ -325,8 +325,8 @@ int App::drawTable()
     {
         for ( int i = 0; i < std::min( s.m_pile, 6 ); ++i )
             m_ui.drawBack( { 600.0f + i * 3.0f, 470.0f - i * 4.0f, 90.0f, 90.0f * CardRatio } );
-        m_ui.draw( m_ui.text( "ui.pile", { std::to_string( s.m_pile ) } ), CanvasW - 20.0f, TableBottom - 30.0f, 22.0f,
-                   colours::Soft, AlignE::RIGHT );
+        m_ui.draw( m_ui.text( "ui.pile", { std::to_string( s.m_pile ) } ), CanvasW - 20.0f, 628.0f, 22.0f,
+                   colours::Soft, AlignE::RIGHT ); // under the stack, clear of the hint at the foot
     }
 
     // Aids: the value table (A1), the trump strip (K1, B1).
@@ -499,9 +499,9 @@ void App::playFrame()
     {
         if ( autoNow )
         {
-            m_autoAt = m_now + 0.03;
+            m_autoAt = m_now + pause( 0.03, 1.5 );
             const trainer::QuestionT &q = t.m_questions[ s.m_question ];
-            answer( GetRandomValue( 0, 9 ) < 9 ? q.m_answer : q.m_answer + 1 );
+            answer( !fast() || GetRandomValue( 0, 9 ) < 9 ? q.m_answer : q.m_answer + 1 );
             return;
         }
         drawInput();
@@ -516,10 +516,10 @@ void App::playFrame()
                    AlignE::CENTRE );
         if ( !s.m_explain.empty() )
             m_ui.drawWrapped( s.m_explain, CanvasW * 0.5f, 400.0f, CanvasW - 80.0f, 30.0f, colours::Light, AlignE::CENTRE );
-        const bool quick = s.m_lastRight && m_now - s.m_shownAt > ( m_options.m_autoplay ? 0.03 : 0.7 );
+        const bool quick = s.m_lastRight && m_now - s.m_shownAt > ( fast() ? 0.03 : 0.7 );
         if ( quick || m_ui.button( { 160.0f, 1130.0f, 400.0f, 90.0f }, m_ui.text( "ui.continue" ), 40.0f ) || autoNow )
         {
-            m_autoAt = m_now + 0.03;
+            m_autoAt = m_now + pause( 0.03, 1.6 );
             ++s.m_question;
             s.m_phase = PhaseE::PLAY;
             if ( g.isOver() && s.m_question >= static_cast<int>( t.m_questions.size() ) )
@@ -607,9 +607,9 @@ void App::playFrame()
             return;
         g.play( card );
         m_ui.soundCard();
-        m_autoAt = m_now + 0.02;
+        m_autoAt = m_now + pause( 0.02, 1.6 );
     }
-    else if ( m_now >= s.m_botAt || m_options.m_autoplay )
+    else if ( m_now >= s.m_botAt || fast() )
     {
         doko::Rng rng( t.m_dealSeed + static_cast<std::uint64_t>( g.trickIndex() * 4 + g.current().m_played ) );
         doko::botCalls( g, doko::BotStyleT(), rng );
@@ -618,11 +618,11 @@ void App::playFrame()
     }
     else
         return;
-    s.m_botAt = m_now + 0.5;
+    s.m_botAt = m_now + pause( 0.5, 1.0 );
     if ( g.current().m_played == 0 )
     {
         s.m_lastTrick = g.tricks().back();
-        s.m_lastUntil = m_now + ( m_options.m_autoplay ? 0.0 : 1.1 );
+        s.m_lastUntil = m_now + ( fast() ? 0.0 : 1.1 );
         widgetTrick( trainer::StepT{ trainer::StepKindE::TRICK,
                                      { s.m_lastTrick->m_cards.begin(), s.m_lastTrick->m_cards.end() },
                                      s.m_lastTrick->m_leader, s.m_lastTrick->m_winner } );
