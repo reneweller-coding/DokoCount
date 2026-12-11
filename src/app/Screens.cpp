@@ -833,6 +833,8 @@ void App::logScreen()
         m_progress.m_log.pop_back();
         save();
     }
+    if ( m_ui.button( { 40.0f, 1030.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "hand.open" ), 34.0f ) )
+        m_screen = ScreenE::HANDENTRY; // Blatt eingeben (HandEntry.cpp)
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }

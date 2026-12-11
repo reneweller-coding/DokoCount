@@ -86,7 +86,7 @@ Kontra mit 9 Karten in der Hand, als Erwiderung auf die Gegenseite mit 8; „kei
 Absage enthält die Ansage). Die Auflösung nennt den Durchschnitt jeder Antwort aus 300 Verteilungen der Karten, die du
 nicht kennst.
 
-**Spielführung** (S1 bis S6, Reiter „Spiel“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
+**Spielführung** (S1 bis S7, Reiter „Spiel“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
 Grundsatz der Stufe, auf der du stehst.
 
 - **Schmieren oder sparen** (S1): Ein Stich aus einem Spiel der Bots läuft, du bist dran. Oben stehen die anderen mit
@@ -118,9 +118,13 @@ Grundsatz der Stufe, auf der du stehst.
 - **Abwerfen** (S6, nach S4): Du kannst nicht bedienen. Liegt dein Partner vorn, schmierst du und stichst nicht
   unnötig; geht der Stich an die Gegner, wirfst du eine Lusche ab, am liebsten die letzte Karte einer kurzen Farbe
   (dann bist du dort frei und kannst später stechen), und ein Ass, das noch laufen kann, behältst du.
+- **Hochzeit** (S7, nach S4): Erst hast du beide Kreuz-Damen: Hochzeit ansagen, stille Hochzeit oder ein Solo?
+  Dann hast du Hochzeit angesagt und kommst heraus (Fehl anspielen, am besten ein Ass: wer sticht, wird dein Partner).
+  Dann hat ein anderer Hochzeit angesagt und du legst im Klärungsstich zu: übernehmen und Partner werden oder nicht.
+  Zuletzt gemischt.
 
 Die Prüfung läuft jeweils auf der letzten Stufe (8 von 10). Auch hier gilt: gegen die Bots dieser App gerechnet.
-Wer alle sechs Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“. Der Reiter heißt kurz „Spiel“.
+Wer alle sieben Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“. Der Reiter heißt kurz „Spiel“.
 
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,
 Kassensturz. Jede Technik wird kurz erklärt; ihre Hilfe ist erst sichtbar und wird von Hand bedient, dann blass,
@@ -194,6 +198,12 @@ dann nur noch im Kopf.
 - **Zählprobe:** drei Spiele zusehen, drei selbst spielen, jedes Mal die Augen der Gegenpartei. Sie misst, wo du
   stehst, und steht in der Kladde.
 - **Abendprotokoll:** Nach Spielen am echten Tisch deine Zählung und das ausgezählte Ergebnis eintragen.
+- **Blatt eingeben** (im Abendprotokoll): Tippe ein Blatt vom echten Tisch ein (jede Karte bis zu zweimal; ein
+  dritter Tipp nimmt sie heraus), sag, wer herauskommt, und tippe „Auswerten“. Die App nennt Trümpfe, hohe Trümpfe,
+  Fehl-Asse und fehlende Farben, die Spielpunkte im Schnitt für nichts, Re oder Kontra und „keine 90“ (mit beiden
+  Kreuz-Damen: Hochzeit und stille Hochzeit) und das beste Solo, je mit einem kurzen Urteil. Gerechnet wird gegen die
+  Bots dieser App (300 Verteilungen der übrigen Karten); das dauert ein paar Sekunden, der Bildschirm bleibt dabei
+  bedienbar. Im Querformat stehen die Karten links, Auswertung rechts.
 - **Kladde:** Trefferquote je Lektion, häufigste Fehlerart, Zählproben, Trefferquote am echten Tisch neben der in
   der App, die Einschätzung der Gewinnchance gegen das Ergebnis, die Abzeichen.
 - **Serie:** zählt Übungstage; zwei freie Tage je Woche unterbrechen sie nicht, und wenn sie reißt, wird nichts

@@ -740,3 +740,32 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Abweichungen: Die Marke fürs Spickzettel-Spiel liegt in den Wahlen des Fortschritts statt in `doko::Round`
     (doko_core blieb unverändert). Der Schalter am Tisch steht neben „Du bist dran“, nicht in der Kopfzeile. Mit einem
     Tipp und Schrift über 100 % kann die letzte Tippzeile den Zettel berühren (nicht geprüft).
+- **Version 1.3.0 – S7 „Hochzeit“ und „Blatt eingeben“** (Renes Auftrag, 11.12.2026):
+  - **S7** (Lehrgang Spiel, nach S4), vier Stufen, Prüfung auf der gemischten:
+    (a) beide Kreuz-Damen (TSR 4.4.1): Hochzeit ansagen (4.4.2, 4.4.3), stille Hochzeit (4.4.5, gewertet wie ein Solo,
+    7.2.4) oder ein Solo (Herauskommen wie beim Lustsolo nach 4.3.1: der linke Nachbar des Gebers, hier zufällig).
+    Die App kann alle drei (`ContractE::WEDDING`, `SILENT_WEDDING`, Soli im freien Spiel). Wahrheit: neu
+    `trainer::rolloutWedding` (die übrigen Karten zufällig, die Bots spielen) und `doko::rolloutSolo` für jedes Solo
+    mit Chance (wie `bestSolo`), 160 Verteilungen je Möglichkeit, dieselben für alle, parallel; gefragt ab 1,0
+    Spielpunkten Vorsprung, bis 0,2 dahinter zählt mit. Die Hälfte der Blätter mit mindestens sieben Trümpfen, sonst ist
+    die Hochzeit fast immer richtig.
+    (c) als Hochzeiter zum ersten Stich heraus: Fehl statt Trumpf, am besten ein Ass. (b) als möglicher Partner im
+    Klärungsstich (Stiche 1 bis 3, solange die Hochzeit offen ist): übernehmen oder nicht. Wahrheit für (b) und (c):
+    `doko::evaluateCards` über `findChoice` (Spiele mit Hochzeit, die Bots spielen bis zum Moment), Vorsprung 10
+    Nutzenpunkte; weil hier ein ganzes Blatt beurteilt wird, nur 12 (statt 40) Spiele für eine klare Stellung. Die
+    Tischansicht nennt den Hochzeiter, die anderen „offen“.
+    Befunde: Gegen die Bots ist im Klärungsstich das Übernehmen fast immer richtig – in rund 40 Aufgaben kam „nicht
+    übernehmen“ kein einziges Mal klar heraus; die Stufe übt damit vor allem, womit man übernimmt. Die stille Hochzeit
+    war in den Probeläufen nie die beste Wahl (nur mit sehr starken Blättern nahe am Karo-Solo).
+  - **Blatt eingeben** (`app/HandEntry.cpp`, erreichbar im Abendprotokoll): alle Karten des Decks in der Reihenfolge
+    eines Blatts, je Tipp eine Karte mehr (bis zwei, der dritte Tipp nimmt sie heraus), wer herauskommt, „Auswerten“.
+    Ergebnis aus neu `trainer::adviseHand` (`trainer_core/HandAdvice`): Trümpfe, hohe Trümpfe, Fehl-Asse, fehlende
+    Farben; nichts / Re-Kontra / keine 90 aus `doko::rollout` (mit beiden Kreuz-Damen Hochzeit und stille Hochzeit);
+    das beste Solo mit Chance aus `doko::rolloutSolo`; je 300 Verteilungen. Urteile: Ansage nur, wenn sie mehr als
+    0,25 Spielpunkte bringt; Solo, wenn es mehr als 0,5 über dem Besten ohne Solo liegt (Startwerte). Gerechnet wird
+    auf einem eigenen Faden (`std::async`), der Bildschirm bleibt bedienbar; geteilt bei y = 700 wie der Spieltisch.
+  - `findChoice` nimmt jetzt eine Quelle für die Spiele (fertige Bot-Spiele oder ein frischer Spielbeginn) und eine
+    Zahl der Spiele.
+  - Zeiten: In dieser Sitzung lief der Rechner voll (andere Bauläufe), alle Messungen sind dadurch etwa drei- bis
+    viermal zu hoch (S1 statt 0,04 s um 0,17 s). S7 (a) dann etwa 0,03 bis 0,7 s, (b) und (c) 0,1 bis 2 s je Aufgabe:
+    (b) und (c) sind die teuersten Aufgaben des Lehrgangs; auf dem Telefon ansehen.

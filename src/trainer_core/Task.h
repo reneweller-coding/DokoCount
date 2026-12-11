@@ -84,6 +84,7 @@ struct TableViewT
     std::array<int, 2>                     m_calls  = {};    ///< the announcements of Re and Kontra (doko::CallE)
     int                                    m_type   = 0;     ///< the kind of game (doko::GameTypeE)
     int                                    m_solo   = -1;    ///< the soloist, -1 in a normal game
+    int                                    m_wedding = -1;   ///< the Hochzeiter while the wedding is open, else -1
 };
 
 /** One thing shown. */

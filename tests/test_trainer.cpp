@@ -12,6 +12,7 @@
 #include "doko_core/Bot.h"
 #include "trainer_core/Simulation.h"
 #include "trainer_core/SuitRun.h"
+#include "trainer_core/HandAdvice.h"
 
 #include "doko_core/Strong.h"
 
@@ -648,6 +649,83 @@ TEST_CASE( "S1's truth is steady between two counts" )
     MESSAGE( "S1: the best card stayed within 3 of the best in " << steady << " of " << asked << " moments" );
     CHECK( asked >= 5 );
     CHECK( steady >= asked - 1 );
+}
+
+/** @brief Test: the hand advice counts the pattern, knows a wedding, is the same from the same seed, finds a solo in a
+ *         hand of ten trumps and none in a weak hand. */
+TEST_CASE( "the advice on a hand from the real table" )
+{
+    const doko::RulesT rules;
+    // Kreuz-Dame, both Dullen, Pik- and Herz-Dame, Karo-Bube; three plain aces, a Karo-König: Re, no suit missing.
+    const std::vector<doko::Card> hand = doko::parseCards( "CQ HT HT SQ HQ DJ CA SA HA DK" );
+    const HandAdviceT             a    = adviseHand( rules, hand, 0, 60, 7 );
+    CHECK( a.m_trumps == 7 );
+    CHECK( a.m_high == 4 );
+    CHECK( a.m_aces == 3 );
+    CHECK( a.m_missing == 0 );
+    CHECK_FALSE( a.m_wedding );
+    CHECK( adviseHand( rules, hand, 0, 60, 7 ).m_evCall == a.m_evCall );
+
+    const HandAdviceT strong = adviseHand( rules, doko::parseCards( "HT HT CQ SQ SQ HQ HQ DQ DQ CJ" ), 0, 60, 3 );
+    CHECK( strong.m_wedding == false );
+    REQUIRE( strong.m_hasSolo );
+    CHECK( strong.m_evSolo > strong.m_evPass );
+
+    const HandAdviceT weak = adviseHand( rules, doko::parseCards( "CK CK ST SK HK HK DJ DK DT CT" ), 1, 60, 3 );
+    CHECK_FALSE( weak.m_hasSolo );
+
+    const std::vector<doko::Card> both = doko::parseCards( "CQ CQ CK CA SJ SQ ST HA DJ DT" );
+    const HandAdviceT             w    = adviseHand( rules, both, 2, 60, 5 );
+    CHECK( w.m_wedding );
+    // With a middling hand the announced wedding beats playing alone (scored threefold, TSR 4.4.5, 7.2.4).
+    CHECK( w.m_evPass > w.m_evNo90 );
+    CHECK( rolloutWedding( rules, both, 2, true, 40, 9 ) == rolloutWedding( rules, both, 2, true, 40, 9 ) );
+}
+
+/** @brief Test: S7 asks the three parts of a wedding: the choice with both Kreuz-Damen (the best of the averages), the
+ *         Hochzeiter's lead to the first trick, a possible partner's card while the wedding is open. */
+TEST_CASE( "the tasks of S7" )
+{
+    const LessonT *s7 = findLesson( "S7" );
+    REQUIRE( s7 != nullptr );
+    for ( int rung = 0; rung < 3; ++rung )
+        for ( std::uint64_t seed = 1; seed <= 4; ++seed )
+        {
+            const TaskT task = makeTask( *s7, rung, false, doko::RulesT(), seed );
+            INFO( "rung " << rung << " seed " << seed );
+            const QuestionT &q = task.m_questions.at( 0 );
+            if ( rung == 0 )
+            {
+                REQUIRE( q.m_choices.size() == 3 );
+                CHECK( std::count( task.m_hand.begin(), task.m_hand.end(),
+                                   doko::Card{ doko::SuitE::CLUBS, doko::RankE::QUEEN } ) == 2 );
+                double best = -1e9;
+                int    at   = 0;
+                for ( int i = 0; i < 3; ++i )
+                    if ( q.m_explainArgs[ i ] != "–" && number( q.m_explainArgs[ i ] ) > best )
+                    {
+                        best = number( q.m_explainArgs[ i ] );
+                        at   = i;
+                    }
+                const std::vector<std::string> right = rightChoices( q );
+                CHECK( std::find( right.begin(), right.end(), q.m_choices[ at ] ) != right.end() );
+                continue;
+            }
+            REQUIRE( task.m_steps.size() == 2 );
+            const StepT &sit = task.m_steps[ 1 ];
+            CHECK( sit.m_view.m_wedding >= 0 );
+            CHECK( rightChoices( q ).size() < q.m_choices.size() );
+            if ( rung == 1 )
+            {
+                CHECK( sit.m_view.m_wedding == 0 );
+                CHECK( sit.m_view.m_trick.empty() );
+            }
+            else
+            {
+                CHECK( sit.m_view.m_wedding > 0 );
+                CHECK_FALSE( sit.m_view.m_trick.empty() );
+            }
+        }
 }
 
 /** @brief Test: B9 asks after one to three tricks, offers nothing plus only announcements still allowed (TSR 6.2.2,
