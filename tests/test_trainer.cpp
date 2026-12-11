@@ -1046,6 +1046,52 @@ TEST_CASE( "the tip explains the best card with a lesson's principle" )
     }
 }
 
+/** @brief Test: in a stille Hochzeit no special points count (TSR 7.2.4), so the tip does not give keeping the
+ *         Fuchs (a special point) as the reason. */
+TEST_CASE( "the tip names no special point in a stille Hochzeit" )
+{
+    const doko::RulesT rules;
+    const doko::Card   fox   = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+    const doko::Card   queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    int                found = 0;
+    for ( std::uint64_t seed = 1; seed < 400; ++seed )
+    {
+        doko::Rng  rng( seed );
+        const auto hands = doko::dealHands( rules, rng );
+        if ( std::count( hands[ 0 ].begin(), hands[ 0 ].end(), queen ) != 2 ||
+             std::count( hands[ 0 ].begin(), hands[ 0 ].end(), fox ) < 1 )
+            continue;
+        // Seat 0 holds both Kreuz-Damen and a Fuchs; seat 1 leads.
+        doko::Game silent( rules, hands, 1, true );
+        REQUIRE( silent.contract() == doko::ContractE::SILENT_WEDDING );
+        while ( silent.toPlay() != 0 )
+            REQUIRE( silent.play( silent.legal().front() ) );
+        const doko::Card              top = silent.current().m_cards[ 0 ];
+        const std::vector<doko::Card> legal = silent.legal();
+        std::optional<doko::Card>     low;
+        for ( const doko::Card &c : legal )
+            if ( c != fox && !doko::beats( c, top, silent.type(), rules ) && doko::points( c ) < 10 )
+                low = c;
+        if ( !low || std::find( legal.begin(), legal.end(), fox ) == legal.end() ||
+             doko::beats( fox, top, silent.type(), rules ) )
+            continue;
+        auto value = []( doko::Card c, double utility, double score )
+        {
+            doko::CardValueT v;
+            v.m_card  = c;
+            v.m_value = utility;
+            v.m_score = score;
+            return v;
+        };
+        const ExplainT e = explainChoice( silent, 0, { value( *low, 100.0, 1.0 ), value( fox, 60.0, 0.2 ) } );
+        CHECK( e.m_key.find( "fox" ) == std::string::npos );
+        CHECK( e.m_key.find( "doppelkopf" ) == std::string::npos );
+        CHECK( e.m_key.find( "karlchen" ) == std::string::npos );
+        ++found;
+    }
+    CHECK( found > 0 );
+}
+
 namespace
 {
 

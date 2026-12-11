@@ -341,9 +341,11 @@ std::string principleFor( const doko::Game &game, int seat, const detail::SidesT
         if ( has || isOther( key ) )
             key = detail::smearPrinciple( game, sides, card, next );
     }
-    // The special points count in normal games only, with the setting on, and a Karo-Ass among Schweine is none.
+    // The special points count in normal games only (not in a solo, and TSR 7.2.4 not in a stille Hochzeit), with the
+    // setting on, and a Karo-Ass among Schweine is none.
+    const bool noSpecials = solo || game.contract() == doko::ContractE::SILENT_WEDDING;
     if ( isOther( key ) ||
-         ( isSpecial( key ) && ( solo || !game.rules().m_specialPoints || game.swinesSeat() == seat ) ) )
+         ( isSpecial( key ) && ( noSpecials || !game.rules().m_specialPoints || game.swinesSeat() == seat ) ) )
         return std::string();
     return key;
 }
