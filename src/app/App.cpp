@@ -114,6 +114,8 @@ App::App( Ui &ui, const OptionsT &options )
         startProbe();
     else if ( m_options.m_lesson == "daily" )
         startDaily();
+    else if ( m_options.m_lesson == "mine" || m_options.m_screen.rfind( "mine", 0 ) == 0 ) // minehand, mineask ...
+        startMistakes();
     else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
     m_shownScreen = m_screen; // the first screen comes without a fade
@@ -395,12 +397,20 @@ void App::home()
         startDaily();
     if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 944.0f, w3, 76.0f }, m_ui.text( "home.probe" ), 28.0f ) )
         startProbe();
-    if ( m_ui.button( { x0, 1033.0f, 325.0f, 76.0f }, m_ui.text( "home.repeat", { std::to_string( due ) } ), 26.0f, due > 0 ) )
+    // The second row: what comes back. Long labels are written smaller so that they stay on their button.
+    auto fit = [&]( const std::string &label, float size )
+    { return std::min( size, size * ( w3 - 18.0f ) / std::max( 1.0f, m_ui.width( label, size ) ) ); };
+    const int         mine       = static_cast<int>( trainer::dueMistakes( m_progress.m_mistakes, today() ).size() );
+    const std::string repeatText = m_ui.text( "home.repeat", { std::to_string( due ) } );
+    const std::string drillText =
+        drill.empty() ? m_ui.text( "home.drill.none" ) : m_ui.text( "home.drill", { m_ui.text( "drill." + drill ) } );
+    const std::string mineText = m_ui.text( "home.mine", { std::to_string( mine ) } );
+    if ( m_ui.button( { x0, 1033.0f, w3, 76.0f }, repeatText, fit( repeatText, 24.0f ), due > 0 ) )
         startRepeat();
-    if ( m_ui.button( { x0 + 335.0f, 1033.0f, 325.0f, 76.0f },
-                      drill.empty() ? m_ui.text( "home.drill.none" ) : m_ui.text( "home.drill", { m_ui.text( "drill." + drill ) } ),
-                      24.0f, !drill.empty() ) )
+    if ( m_ui.button( { x0 + w3 + gap, 1033.0f, w3, 76.0f }, drillText, fit( drillText, 24.0f ), !drill.empty() ) )
         startDrill( drill );
+    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 1033.0f, w3, 76.0f }, mineText, fit( mineText, 24.0f ), mine > 0 ) )
+        startMistakes();
     if ( m_ui.button( { x0, 1122.0f, w3, 76.0f }, m_ui.text( "home.kladde" ), 28.0f ) )
         m_screen = ScreenE::KLADDE;
     if ( m_ui.button( { x0 + w3 + gap, 1122.0f, w3, 76.0f }, m_ui.text( "home.log" ), 24.0f ) )
@@ -471,6 +481,19 @@ void App::startDrill( const std::string &kind )
     startTask();
 }
 
+void App::startMistakes()
+{
+    m_session          = SessionT();
+    m_session.m_kind   = KindE::MISTAKES;
+    m_session.m_lesson = "mine";
+    m_session.m_queue  = trainer::mistakeTasks( m_progress.m_mistakes, today(), m_seed++ );
+    m_session.m_total  = static_cast<int>( m_session.m_queue.size() );
+    if ( m_session.m_queue.empty() )
+        return;
+    m_screen = ScreenE::SESSION;
+    startTask();
+}
+
 void App::startDaily()
 {
     m_session          = SessionT();
@@ -484,7 +507,8 @@ void App::startDaily()
 void App::startTask()
 {
     SessionT &s = m_session;
-    if ( s.m_kind == KindE::PROBE || s.m_kind == KindE::REPEAT || s.m_kind == KindE::DRILL )
+    if ( s.m_kind == KindE::PROBE || s.m_kind == KindE::REPEAT || s.m_kind == KindE::DRILL ||
+         s.m_kind == KindE::MISTAKES )
     {
         s.m_task = s.m_queue.front();
         s.m_queue.erase( s.m_queue.begin() );
@@ -601,6 +625,9 @@ void App::answer( int value )
         for ( const std::string &a : q.m_explainArgs )
             args.push_back( argText( a ) );
         s.m_explain += ( s.m_explain.empty() ? "" : " " ) + m_ui.text( q.m_explain, args );
+        // „Meine Fehler“: the principle behind the better card, as the review named it.
+        if ( s.m_task.m_lesson == "mine" && q.m_explainArgs.size() >= 6 && !q.m_explainArgs[ 3 ].empty() )
+            s.m_explain += " " + m_ui.text( q.m_explainArgs[ 3 ], { args[ 0 ], args[ 1 ], args[ 4 ], args[ 5 ] } );
     }
     if ( s.m_task.m_type == trainer::TaskTypeE::SUIT_RUN && q.m_kind == trainer::AnswerE::CHOICE )
         s.m_explain += " " + m_ui.text( "ui.run_note" );
@@ -648,6 +675,12 @@ void App::finishTask()
         m_course.review( s.m_task.m_reviewKey, correct, today() );
     else if ( s.m_kind == KindE::DRILL )
     {
+    }
+    else if ( s.m_kind == KindE::MISTAKES )
+    {
+        // Right on two different days: the position is done. A wrong answer costs nothing; it comes again.
+        if ( trainer::mistakeAnswered( m_progress.m_mistakes, trainer::mistakeId( s.m_task ), correct, today() ) )
+            s.m_messages.push_back( m_ui.text( "mine.solved" ) );
     }
     else if ( s.m_kind == KindE::DAILY )
     {
@@ -757,6 +790,17 @@ void App::checkBadges( int points )
     }
 }
 
+std::string App::sessionTitle() const
+{
+    const SessionT &s = m_session;
+    return s.m_kind == KindE::PROBE      ? m_ui.text( "probe.title" )
+           : s.m_kind == KindE::DAILY    ? m_ui.text( "daily.title" )
+           : s.m_kind == KindE::REPEAT   ? m_ui.text( "home.repeat.title" )
+           : s.m_kind == KindE::MISTAKES ? m_ui.text( "home.mine.title" )
+           : s.m_kind == KindE::DRILL    ? m_ui.text( "home.drill", { m_ui.text( "drill." + s.m_drill ) } )
+                                         : m_ui.text( "lesson." + s.m_lesson );
+}
+
 void App::session()
 {
     SessionT &s = m_session;
@@ -767,18 +811,20 @@ void App::session()
         m_screen = ScreenE::HOME;
         return;
     }
-    const std::string title = s.m_kind == KindE::PROBE    ? m_ui.text( "probe.title" )
-                              : s.m_kind == KindE::DAILY  ? m_ui.text( "daily.title" )
-                              : s.m_kind == KindE::REPEAT ? m_ui.text( "home.repeat.title" )
-                              : s.m_kind == KindE::DRILL  ? m_ui.text( "home.drill", { m_ui.text( "drill." + s.m_drill ) } )
-                                                          : m_ui.text( "lesson." + s.m_lesson );
+    const std::string title = sessionTitle();
     m_ui.draw( title, 100.0f, 14.0f, 36.0f, colours::Light );
     m_ui.draw( m_ui.text( "ui.task", { std::to_string( s.m_done + 1 ), std::to_string( s.m_total ) } ), 100.0f, 56.0f,
                26.0f, colours::Soft );
     if ( s.m_task.m_test )
         m_ui.draw( m_ui.text( "status.testing" ), CanvasW - 24.0f, 30.0f, 30.0f, colours::Gold, AlignE::RIGHT );
 
-    const bool autoNow = m_options.m_autoplay && m_now > m_autoAt;
+    // „Meine Fehler“ for pictures: --screen minehand, mineask and minedone hold the autoplay at the hand, at the
+    // question and at the explanation.
+    const std::string &hold = m_options.m_screen;
+    const bool held = s.m_kind == KindE::MISTAKES && ( ( hold == "minehand" && s.m_phase == PhaseE::SHOW ) ||
+                                                       ( hold == "mineask" && s.m_phase == PhaseE::ASK ) ||
+                                                       ( hold == "minedone" && s.m_phase == PhaseE::FEEDBACK ) );
+    const bool autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
     if ( s.m_phase == PhaseE::INTRO )
     {
         std::vector<std::string> args;
@@ -937,11 +983,7 @@ void App::result()
     const SessionT &s      = m_session;
     const int       points = trainer::sessionPoints( s.m_right, s.m_done );
     const int       level  = trainer::winLevel( points );
-    const std::string title = s.m_kind == KindE::PROBE    ? m_ui.text( "probe.title" )
-                              : s.m_kind == KindE::DAILY  ? m_ui.text( "daily.title" )
-                              : s.m_kind == KindE::REPEAT ? m_ui.text( "home.repeat.title" )
-                              : s.m_kind == KindE::DRILL  ? m_ui.text( "home.drill", { m_ui.text( "drill." + s.m_drill ) } )
-                                                          : m_ui.text( "lesson." + s.m_lesson );
+    const std::string title = sessionTitle();
     m_ui.draw( title, CanvasW * 0.5f, 70.0f, 46.0f, colours::Soft, AlignE::CENTRE );
     float y = 180.0f;
     if ( s.m_kind == KindE::DAILY && s.m_dailyAnswers.size() >= 2 )

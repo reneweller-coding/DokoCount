@@ -966,3 +966,272 @@ TEST_CASE( "the tip explains the best card with a lesson's principle" )
                "tip.why.none" );
     }
 }
+
+namespace
+{
+
+/** @brief A finished free game of a round, all four seats played by the simple bot.
+ *  @param[in] seed the deal and the bots' choices come from it
+ *  @return the round, its game over
+ */
+doko::Round playedRound( std::uint64_t seed )
+{
+    doko::Round round;
+    round.m_level = 1;
+    round.deal( doko::RulesT(), seed );
+    round.begin( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL, seed + 1 );
+    while ( !round.m_game->isOver() )
+        round.botStep( seed++ );
+    round.finish();
+    return round;
+}
+
+/** @brief A costly card of seat 0 made up for a finished game: the first moment at which he had three different
+ *         cards to choose from; the first other card counts as the best, the second as nearly as good.
+ *  @param[in] game the finished game
+ *  @param[in] loss what the card is said to have cost
+ *  @return the move, or nothing when the game has no such moment
+ */
+std::optional<ReviewMoveT> madeUpMove( const doko::Game &game, double loss )
+{
+    const int cards = static_cast<int>( game.tricks().size() ) * doko::PlayerCount;
+    for ( int at = 0; at < cards; ++at )
+    {
+        const doko::Game moment = gameAt( game, at );
+        if ( moment.toPlay() != 0 )
+            continue;
+        const doko::Card        played = game.tricks()[ at / doko::PlayerCount ].m_cards[ at % doko::PlayerCount ];
+        std::vector<doko::Card> others;
+        for ( const doko::Card &c : moment.legal() )
+            if ( c != played && std::find( others.begin(), others.end(), c ) == others.end() )
+                others.push_back( c );
+        if ( others.size() < 2 )
+            continue;
+        ReviewMoveT m;
+        m.m_trick    = at / doko::PlayerCount;
+        m.m_card     = at;
+        m.m_played   = played;
+        m.m_best     = others[ 0 ];
+        m.m_alsoGood = { others[ 1 ] };
+        m.m_loss     = loss;
+        return m;
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+/** @brief Test: the review's principles belong to kinds of mistake of the error profile; a made-up position shows
+ *         the principle against the card played. */
+TEST_CASE( "the review explains a costly card and sorts it into the error profile" )
+{
+    CHECK( profileCategory( "tip.why.s1.smear" ) == "review.no_smear" );
+    CHECK( profileCategory( "tip.why.s6.smear_early" ) == "review.no_smear" );
+    CHECK( profileCategory( "tip.why.s1.fox_keep" ) == "review.fox" );
+    CHECK( profileCategory( "tip.why.s4.no_full" ) == "review.void_lead" );
+    CHECK( profileCategory( "tip.why.s6.no_trump" ) == "review.over_partner" );
+    CHECK( profileCategory( "tip.why.s4.ace" ) == "review.ace" );
+    CHECK( profileCategory( "tip.why.s6.keep_ace" ) == "review.discard" );
+    CHECK( profileCategory( "tip.why.none" ).empty() );
+    CHECK( profileCategory( "tip.why.equal" ).empty() );
+    CHECK( profileCategory( "review.fox" ).empty() );
+    ExplainT none;
+    none.m_key = "tip.why.none";
+    CHECK_FALSE( hasPrinciple( none ) );
+
+    const doko::RulesT rules;
+    auto               value = []( doko::Card c, double utility, double score )
+    {
+        doko::CardValueT v;
+        v.m_card  = c;
+        v.m_value = utility;
+        v.m_score = score;
+        return v;
+    };
+    int found = 0;
+    for ( std::uint64_t seed = 1; seed < 40; ++seed )
+    {
+        doko::Rng                 rng( seed );
+        const doko::Game          game( rules, doko::dealHands( rules, rng ), 0 );
+        std::optional<doko::Card> trump, plain;
+        const doko::Card          fox = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+        for ( const doko::Card &c : game.hand( 0 ) )
+        {
+            if ( doko::isTrump( c, game.type() ) && c != fox )
+                trump = c;
+            if ( !doko::isTrump( c, game.type() ) && c.m_rank != doko::RankE::ACE )
+                plain = c;
+        }
+        if ( !trump || !plain || game.contract() != doko::ContractE::NORMAL )
+            continue;
+        ++found;
+        // He led the plain card where the trump was better: Trumpf ziehen, measured against the card played.
+        const std::vector<doko::CardValueT> values = { value( *trump, 100.0, 1.0 ), value( *plain, 90.0, 0.7 ) };
+        const ExplainT                      e      = explainMistake( game, 0, values, *plain );
+        CHECK( e.m_key == "tip.why.s4.trump" );
+        CHECK( e.m_best == *trump );
+        CHECK( e.m_next == *plain );
+        CHECK( e.m_lead == doctest::Approx( 0.3 ) );
+        CHECK( hasPrinciple( e ) );
+        CHECK( profileCategory( e.m_key ) == "review.lead" );
+        // The best card itself, or a card that was not judged: nothing to explain.
+        CHECK( explainMistake( game, 0, values, *trump ).m_key == "tip.why.none" );
+        CHECK( explainMistake( game, 0, { value( *trump, 100.0, 1.0 ) }, *plain ).m_key == "tip.why.none" );
+    }
+    CHECK( found > 10 );
+
+    // A whole review: every costly card has an explanation, and its kind of mistake follows the principle.
+    const doko::Round round  = playedRound( 77 );
+    const GameReviewT review = reviewGame( *round.m_game, 0, 20, 5 );
+    for ( const ReviewMoveT &m : review.m_moves )
+    {
+        CHECK( m.m_why.m_best == m.m_best );
+        CHECK( m.m_why.m_next == m.m_played );
+        if ( hasPrinciple( m.m_why ) )
+            CHECK( m.m_reason == profileCategory( m.m_why.m_key ) );
+    }
+}
+
+/** @brief Test: „Meine Fehler“: only clearly costly cards are kept, none twice, at most three a game and thirty in
+ *         all; the task asks the position, the best card and the ones nearly as good are right; two right answers
+ *         on different days end a position; the progress file keeps the list. */
+TEST_CASE( "Meine Fehler keeps clearly costly cards, asks them again and drops them when solved" )
+{
+    const doko::Round round = playedRound( 42 );
+    REQUIRE( round.m_game->isOver() );
+    const std::string                text = round.save();
+    const std::optional<ReviewMoveT> move = madeUpMove( *round.m_game, 0.6 );
+    REQUIRE( move.has_value() );
+
+    // Storing: a small loss is not kept, nothing without a round, the same card not twice.
+    std::vector<MistakeT> list;
+    GameReviewT           review;
+    ReviewMoveT           small = *move;
+    small.m_loss                = MistakeLoss - 0.05;
+    small.m_card                = move->m_card + 99;
+    review.m_moves              = { *move, small };
+    CHECK( storeMistakes( list, review, "", 100 ) == 0 );
+    CHECK( storeMistakes( list, review, text, 100 ) == 1 );
+    CHECK( storeMistakes( list, review, text, 101 ) == 0 );
+    REQUIRE( list.size() == 1 );
+    CHECK( list[ 0 ].m_id == 1 );
+    CHECK( list[ 0 ].m_card == move->m_card );
+    CHECK( list[ 0 ].m_played == doko::code( move->m_played ) );
+    CHECK( list[ 0 ].m_good ==
+           std::vector<std::string>{ doko::code( move->m_best ), doko::code( move->m_alsoGood[ 0 ] ) } );
+    CHECK( list[ 0 ].m_why.empty() );
+    CHECK( list[ 0 ].m_day == 100 );
+
+    // The task: the position, the cards offered, the answers.
+    const std::optional<TaskT> task = mistakeTask( list[ 0 ], 9 );
+    REQUIRE( task.has_value() );
+    CHECK( task->m_type == TaskTypeE::CARD_PLAY );
+    CHECK( task->m_lesson == "mine" );
+    CHECK( mistakeId( *task ) == 1 );
+    CHECK( mistakeId( TaskT() ) == -1 );
+    REQUIRE( task->m_steps.size() == 2 );
+    REQUIRE( task->m_questions.size() == 1 );
+    const doko::Game moment = gameAt( *round.m_game, move->m_card );
+    CHECK( task->m_hand == moment.hand( 0 ) );
+    CHECK( task->m_steps[ 1 ].m_view.m_shown );
+    CHECK( static_cast<int>( task->m_steps[ 1 ].m_view.m_trick.size() ) == moment.current().m_played );
+    const QuestionT &q = task->m_questions[ 0 ];
+    CHECK( q.m_choices.size() == task->m_steps[ 1 ].m_cards.size() );
+    CHECK( static_cast<int>( q.m_choices.size() ) <= MistakeChoices );
+    int right = 0;
+    for ( size_t i = 0; i < q.m_choices.size(); ++i )
+    {
+        const bool good = q.m_choices[ i ] == doko::code( move->m_best ) ||
+                          q.m_choices[ i ] == doko::code( move->m_alsoGood[ 0 ] );
+        CHECK( isRight( q, static_cast<int>( i ) ) == good );
+        right += good ? 1 : 0;
+    }
+    CHECK( right == 2 ); // the best card and the one nearly as good are both offered and both right
+    CHECK( std::find( q.m_choices.begin(), q.m_choices.end(), doko::code( move->m_played ) ) != q.m_choices.end() );
+    // The parties: his own is known, the others only as far as the play has shown them.
+    const doko::PartyView view( moment, 0 );
+    CHECK( task->m_parties[ 0 ] == static_cast<int>( moment.partyOf( 0 ) ) );
+    for ( int p = 1; p < doko::PlayerCount; ++p )
+        CHECK( ( task->m_parties[ p ] >= 0 ) == view.partyOf( p ).has_value() );
+
+    // A position that cannot be read gives no task and is taken out of the list.
+    MistakeT broken = list[ 0 ];
+    broken.m_id     = 7;
+    broken.m_round  = "no round";
+    CHECK_FALSE( mistakeTask( broken, 1 ).has_value() );
+    MistakeT wrongCard = list[ 0 ];
+    wrongCard.m_card   = 10000;
+    CHECK_FALSE( mistakeTask( wrongCard, 1 ).has_value() );
+    std::vector<MistakeT> mixed = { broken, list[ 0 ] };
+    CHECK( mistakeTasks( mixed, 100, 3 ).size() == 1 );
+    REQUIRE( mixed.size() == 1 );
+    CHECK( mixed[ 0 ].m_id == 1 );
+
+    // Answers: wrong changes nothing, right counts once a day, the second day ends it.
+    CHECK( dueMistakes( list, 100 ) == std::vector<int>{ 1 } );
+    CHECK_FALSE( mistakeAnswered( list, 1, false, 100 ) );
+    CHECK( list[ 0 ].m_right == 0 );
+    CHECK( dueMistakes( list, 100 ) == std::vector<int>{ 1 } );
+    CHECK_FALSE( mistakeAnswered( list, 1, true, 100 ) );
+    CHECK( list[ 0 ].m_right == 1 );
+    CHECK( dueMistakes( list, 100 ).empty() ); // right today: it rests until tomorrow
+    CHECK_FALSE( mistakeAnswered( list, 1, true, 100 ) );
+    CHECK( list[ 0 ].m_right == 1 );
+    CHECK_FALSE( mistakeAnswered( list, 99, true, 101 ) ); // no such position
+    CHECK( dueMistakes( list, 101 ) == std::vector<int>{ 1 } );
+
+    // The progress file keeps the list; a file from before has none.
+    ProgressT progress;
+    progress.m_mistakes                = list;
+    progress.m_mistakes[ 0 ].m_why     = "tip.why.s1.smear";
+    progress.m_mistakes[ 0 ].m_percent = 55;
+    progress.m_mistakes[ 0 ].m_suit    = 2;
+    ProgressT back;
+    REQUIRE( loadProgress( saveProgress( progress ), back ) );
+    REQUIRE( back.m_mistakes.size() == 1 );
+    const MistakeT &a = progress.m_mistakes[ 0 ], &b = back.m_mistakes[ 0 ];
+    CHECK( b.m_id == a.m_id );
+    CHECK( b.m_round == a.m_round );
+    CHECK( b.m_card == a.m_card );
+    CHECK( b.m_played == a.m_played );
+    CHECK( b.m_good == a.m_good );
+    CHECK( b.m_loss == doctest::Approx( a.m_loss ) );
+    CHECK( b.m_why == "tip.why.s1.smear" );
+    CHECK( b.m_percent == 55 );
+    CHECK( b.m_suit == 2 );
+    CHECK( b.m_day == 100 );
+    CHECK( b.m_right == 1 );
+    CHECK( b.m_rightDay == 100 );
+    CHECK( b.m_askedDay == 100 );
+    CHECK( mistakeTask( b, 9 ).has_value() );
+    ProgressT old;
+    REQUIRE( loadProgress( R"({ "rating": 1050, "profileGames": 2 })", old ) );
+    CHECK( old.m_mistakes.empty() );
+
+    CHECK( mistakeAnswered( list, 1, true, 101 ) ); // right on a second day: done
+    CHECK( list.empty() );
+
+    // Bounding: three a game, thirty in all, the oldest drop out; the numbers stay unique.
+    GameReviewT many;
+    for ( int i = 0; i < 5; ++i )
+    {
+        ReviewMoveT m = *move;
+        m.m_card      = i;
+        m.m_loss      = 2.0 - 0.1 * i;
+        many.m_moves.push_back( m );
+    }
+    CHECK( storeMistakes( list, many, text, 100 ) == MistakesPerGame );
+    for ( int g = 0; g < 20; ++g )
+        storeMistakes( list, many, text + " " + std::to_string( g ), 100 + g );
+    REQUIRE( static_cast<int>( list.size() ) == MistakesMax );
+    CHECK( list.back().m_day == 119 );
+    CHECK( list.front().m_day == 110 );
+    for ( size_t i = 1; i < list.size(); ++i )
+        CHECK( list[ i ].m_id > list[ i - 1 ].m_id );
+    // Those not asked for longest come first.
+    list[ 0 ].m_askedDay   = 200;
+    const std::vector<int> due = dueMistakes( list, 200 );
+    REQUIRE( static_cast<int>( due.size() ) == MistakesMax );
+    CHECK( due.front() == list[ 1 ].m_id );
+    CHECK( due.back() == list[ 0 ].m_id );
+}

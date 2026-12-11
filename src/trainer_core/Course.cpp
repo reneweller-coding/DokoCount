@@ -305,6 +305,20 @@ std::string saveProgress( const ProgressT &progress )
         j[ "profile" ][ key ] = { { "count", e.m_count }, { "loss", e.m_loss } };
     j[ "profileGames" ]   = progress.m_profileGames;
     j[ "profilePending" ] = progress.m_profilePending;
+    for ( const MistakeT &m : progress.m_mistakes )
+        j[ "mistakes" ].push_back( { { "id", m.m_id },
+                                     { "round", m.m_round },
+                                     { "card", m.m_card },
+                                     { "played", m.m_played },
+                                     { "good", m.m_good },
+                                     { "loss", m.m_loss },
+                                     { "why", m.m_why },
+                                     { "percent", m.m_percent },
+                                     { "suit", m.m_suit },
+                                     { "day", m.m_day },
+                                     { "right", m.m_right },
+                                     { "rightDay", m.m_rightDay },
+                                     { "askedDay", m.m_askedDay } } );
     for ( const auto &[ id, c ] : progress.m_characters )
         j[ "characters" ][ id ] = { c.m_games,      c.m_together,    c.m_wonTogether,
                                     c.m_against,    c.m_wonAgainst,  c.m_lostAgainst, c.m_score };
@@ -392,6 +406,27 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                 progress.m_profile[ key ] = { v.value( "count", 0 ), v.value( "loss", 0.0 ) };
         progress.m_profileGames   = j.value( "profileGames", 0 );
         progress.m_profilePending = j.value( "profilePending", std::vector<std::string>() );
+        // „Meine Fehler“, since version 1.3.0; older files have none.
+        if ( j.contains( "mistakes" ) )
+            for ( const auto &v : j[ "mistakes" ] )
+            {
+                MistakeT m;
+                m.m_id       = v.value( "id", 0 );
+                m.m_round    = v.value( "round", std::string() );
+                m.m_card     = v.value( "card", 0 );
+                m.m_played   = v.value( "played", std::string() );
+                m.m_good     = v.value( "good", std::vector<std::string>() );
+                m.m_loss     = v.value( "loss", 0.0 );
+                m.m_why      = v.value( "why", std::string() );
+                m.m_percent  = v.value( "percent", 0 );
+                m.m_suit     = v.value( "suit", 0 );
+                m.m_day      = v.value( "day", 0 );
+                m.m_right    = v.value( "right", 0 );
+                m.m_rightDay = v.value( "rightDay", -1 );
+                m.m_askedDay = v.value( "askedDay", -1 );
+                if ( m.m_id > 0 && !m.m_round.empty() && !m.m_good.empty() )
+                    progress.m_mistakes.push_back( m );
+            }
         // Since version 1.3.0; older files have none.
         if ( j.contains( "characters" ) )
             for ( const auto &[ id, v ] : j[ "characters" ].items() )

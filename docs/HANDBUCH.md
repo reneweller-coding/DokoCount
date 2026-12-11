@@ -162,11 +162,17 @@ dann nur noch im Kopf.
 - **Fehlerbild:** Jedes gezählte freie Spiel wird nachgerechnet wie in der Auswertung – sofort, wenn du die
   Auswertung öffnest, sonst beim nächsten Öffnen der Spielstatistik (dort steht dann kurz, wie viele Spiele noch
   nachgerechnet werden; höchstens die letzten zwölf warten). Die Statistik zeigt die drei teuersten Gründe: wie oft
-  und wie viele Spielpunkte zusammen, mit einem Rat dazu. Teure Karten ohne einfachen Grund stehen gesammelt unter
+  und wie viele Spielpunkte zusammen, mit einem Rat dazu. Die Gründe sind Gruppen der Grundsätze aus der Auswertung
+  (nicht geschmiert, Volle den Gegnern gegeben, Fuchs, hohen Trumpf hergegeben, Stich nicht passend übernommen,
+  Sonderpunkt, Fehl-Ass, ausgespielt, abgeworfen …). Teure Karten ohne einfachen Grund stehen gesammelt unter
   „Teure Karten ohne einfachen Grund“.
 - **Auswertung:** Nach jedem freien Spiel und nach den Lektionen, in denen du selbst spielst, rechnet der starke Bot
-  jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und, wenn eine
-  einfache Regel passt, dem Grund (Fuchs verloren, Partner überstochen, nicht geschmiert …).
+  jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis und einer
+  Zeile, warum die bessere Karte besser war. Die Zeile nennt denselben Grundsatz wie der Tipp und die Lektionen der
+  Spielführung („Schmieren: Der Stich gehört euch.“, „Knapp übernehmen: …“, „Trumpf ziehen: …“), gemessen an der
+  Karte, die du gelegt hast, und nur aus dem, was du in dem Moment wissen konntest (die Parteien, soweit sie gezeigt
+  waren). Passt kein Grundsatz, steht dort der Grund aus dem Verlauf des Stichs (Fuchs verloren, Partner
+  überstochen …) oder nichts.
   - **Stelle ansehen:** Tippe auf einen Zug der Liste. Du siehst den Tisch in diesem Moment: den Stich bis dahin, wer
     was gelegt hat, deine Hand von damals (die bessere Karte und die fast so guten angehoben, nicht erlaubte grau),
     den Preis und den Grund. Mit „Stich zurück“ und „Stich weiter“ blätterst du durch die Stiche davor.
@@ -176,8 +182,17 @@ dann nur noch im Kopf.
     nicht“. Danach geht es zurück zur Auswertung oder mit einem neuen Spiel der alten Runde weiter; die laufende
     Runde wartet so lange beiseite, auch wenn du die App schließt.
 - **Wiederholen:** Karten, Stichmuster und Lektionen, die laut Karteikasten heute fällig sind.
-- **Fehlertraining:** Wenn eine Fehlerart sich häuft (etwa Asse als Zehn), bietet die Startseite eine Runde genau
-  dagegen an.
+- **Fehlertraining** („Training: …“): Wenn eine Fehlerart sich häuft (etwa Asse als Zehn), bietet die Startseite
+  eine Runde genau dagegen an.
+- **Meine Fehler:** Stellen aus deinen eigenen gezählten freien Spielen, an denen die Auswertung eine deutlich teure
+  Karte gefunden hat (ab etwa 0,25 Spielpunkten, mit 300 Verteilungen nachgeprüft; höchstens drei je Spiel, die
+  neuesten 30 bleiben). Die Schaltfläche zeigt, wie viele heute dran sind. Du siehst dein Blatt von damals, dann den
+  Tisch (den Stich bis dahin, die Parteien, soweit du sie kennen konntest, sonst „noch offen“) und bis zu vier
+  Karten zur Wahl; darunter ist die Karte, die du im Spiel gelegt hast. Richtig ist die beste Karte oder eine, die
+  fast so gut ist. Danach steht dort, was die beste Karte war, was deine damals gekostet hat und der Grundsatz
+  dahinter. Eine Stelle, die du an zwei verschiedenen Tagen richtig gelöst hast, kommt nicht wieder; eine falsche
+  Antwort kostet nichts, die Stelle kommt einfach noch einmal. Übungsstellungen und Spiele aus Lektionen kommen
+  nicht hinein.
 - **Spiel des Tages:** dasselbe Spiel für alle an einem Tag; beide Parteien zählen. Das Ergebnis lässt sich als
   Text kopieren (Windows).
 - **Zählprobe:** drei Spiele zusehen, drei selbst spielen, jedes Mal die Augen der Gegenpartei. Sie misst, wo du

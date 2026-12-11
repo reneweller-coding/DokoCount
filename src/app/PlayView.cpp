@@ -46,7 +46,7 @@ void App::drawPlayView( const trainer::StepT &step )
     {
         std::string &n     = notes[ seat ];
         const int    party = t.m_parties[ seat ];
-        if ( v.m_calls[ party ] > 0 )
+        if ( party >= 0 && v.m_calls[ party ] > 0 ) // a party still open („Meine Fehler“): nothing to show
             n = m_ui.text( "call." + std::to_string( party ) + "." + std::to_string( v.m_calls[ party ] ) );
         if ( v.m_hands[ seat ].empty() )
             for ( int g = 0; g <= doko::TrumpGroup; ++g )
@@ -62,12 +62,14 @@ void App::drawPlayView( const trainer::StepT &step )
     for ( int seat = 1; seat < doko::PlayerCount; ++seat )
     {
         const float x       = ColumnX0 + ( seat - 1 ) * ( ColumnW + 6.0f );
+        const bool  open    = t.m_parties[ seat ] < 0; // „Meine Fehler“: the player could not know the party yet
         const bool  partner = t.m_parties[ seat ] == t.m_parties[ 0 ];
         // Smaller where a line is long, so that it stays in its column.
         auto fit = [&]( const std::string &text, float size )
         { return std::min( size, size * ( ColumnW - 6.0f ) / std::max( 1.0f, m_ui.width( text, size ) ) ); };
         const std::string label = m_ui.text( "seat." + std::to_string( seat ) ) + " · " +
                                   ( seat == v.m_solo ? m_ui.text( "s.soloist" )
+                                    : open           ? m_ui.text( "party.open" )
                                                      : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) ) ) +
                                   ( partner ? " " + m_ui.text( "s.partner" ) : "" );
         m_ui.draw( label, x, BandTop, fit( label, 22.0f ), partner ? colours::Gold : colours::Light );
