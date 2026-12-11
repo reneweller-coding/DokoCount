@@ -1087,6 +1087,19 @@ void App::openReview( const doko::Game &game, ScreenE back, const doko::Round *r
     m_screen = ScreenE::REVIEW;
 }
 
+std::string App::whyLine( const trainer::ExplainT &why ) const
+{
+    return m_ui.text( why.m_key, { cardName( why.m_best ), cardName( why.m_next ), std::to_string( why.m_percent ),
+                                   m_ui.text( "suit." + std::to_string( why.m_suit ) ) } );
+}
+
+std::string App::reviewReason( const trainer::ReviewMoveT &move ) const
+{
+    if ( trainer::hasPrinciple( move.m_why ) )
+        return whyLine( move.m_why );
+    return move.m_reason.empty() ? std::string() : m_ui.text( move.m_reason );
+}
+
 void App::reviewQueued()
 {
     std::vector<std::string> &pending = m_progress.m_profilePending;
@@ -1094,7 +1107,11 @@ void App::reviewQueued()
         return;
     doko::Round round;
     if ( round.load( pending.front() ) && round.m_game && round.m_game->isOver() )
-        trainer::addReview( m_progress, trainer::reviewGame( *round.m_game, 0, 60, 4242 ) );
+    {
+        const trainer::GameReviewT review = trainer::reviewGame( *round.m_game, 0, 60, 4242 );
+        trainer::addReview( m_progress, review );
+        trainer::storeMistakes( m_progress.m_mistakes, review, pending.front(), today() );
+    }
     pending.erase( pending.begin() );
     save();
 }
@@ -1171,6 +1188,7 @@ void App::reviewScreen()
             {
                 pending.erase( it );
                 trainer::addReview( m_progress, *m_review );
+                trainer::storeMistakes( m_progress.m_mistakes, *m_review, m_reviewQueued, today() );
                 save();
             }
         }
@@ -1190,7 +1208,7 @@ void App::reviewScreen()
         y += m_ui.drawWrapped( m_ui.text( "review.tap" ), CanvasW * 0.5f, y, CanvasW - 80.0f, 22.0f, colours::Soft,
                                AlignE::CENTRE ) +
              12.0f;
-    for ( size_t i = 0; i < r.m_moves.size() && y < 1000.0f; ++i )
+    for ( size_t i = 0; i < r.m_moves.size() && y < 990.0f; ++i )
     {
         const trainer::ReviewMoveT &m   = r.m_moves[ i ];
         const float                 top = y;
@@ -1216,9 +1234,12 @@ void App::reviewScreen()
         m_ui.draw( m_ui.text( "review.cost", { std::to_string( tenths / 10 ) + "," + std::to_string( tenths % 10 ),
                                                std::to_string( static_cast<int>( m.m_augen + 0.5 ) ) } ),
                    210.0f, y + 60.0f, 22.0f, colours::Soft );
-        if ( !m.m_reason.empty() )
-            m_ui.draw( m_ui.text( m.m_reason ), 210.0f, y + 86.0f, 22.0f, colours::Gold );
-        y += std::max( 70.0f * CardRatio, m.m_reason.empty() ? 86.0f : 112.0f ) + 14.0f;
+        // Why the better card was better (one line, wrapped where it is long).
+        const std::string reason = reviewReason( m );
+        float             reasonH = 0.0f;
+        if ( !reason.empty() )
+            reasonH = m_ui.drawWrapped( reason, 210.0f, y + 86.0f, CanvasW - 260.0f, 22.0f, colours::Gold );
+        y += std::max( 70.0f * CardRatio, 86.0f + reasonH ) + 14.0f;
         // The whole row opens the moment.
         const Rectangle row = { 30.0f, top - 6.0f, CanvasW - 60.0f, y - top };
         m_ui.draw( ">", CanvasW - 40.0f, top + ( y - top ) * 0.5f - 30.0f, 40.0f, colours::Soft, AlignE::RIGHT );
@@ -1231,7 +1252,7 @@ void App::reviewScreen()
             m_reviewTrick = m.m_trick;
         }
     }
-    m_ui.drawWrapped( m_ui.text( "review.note" ), CanvasW * 0.5f, 1050.0f, CanvasW - 80.0f, 22.0f, colours::Soft, AlignE::CENTRE );
+    m_ui.drawWrapped( m_ui.text( "review.note" ), CanvasW * 0.5f, 1034.0f, CanvasW - 80.0f, 22.0f, colours::Soft, AlignE::CENTRE );
     if ( m_ui.button( { 40.0f, 1150.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "ui.back" ), 38.0f ) ||
          ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) != 0 && m_now > m_autoAt ) )
     {
@@ -1291,7 +1312,7 @@ void App::reviewDetail()
             marked.erase( it ); // one copy of a card is enough
     }
     drawHand( at.hand( 0 ), 740.0f, 96.0f, atMove ? at.legal() : std::vector<doko::Card>(), raised, &at );
-    float y = 900.0f;
+    float y = 896.0f;
     if ( atMove )
     {
         std::string best = cardName( m.m_best ), others;
@@ -1310,8 +1331,9 @@ void App::reviewDetail()
                                                            std::to_string( static_cast<int>( m.m_augen + 0.5 ) ) } ),
                                180.0f, y, CanvasW - 220.0f, 22.0f, colours::Soft ) +
              4.0f;
-        if ( !m.m_reason.empty() )
-            m_ui.drawWrapped( m_ui.text( m.m_reason ), 180.0f, y, CanvasW - 220.0f, 22.0f, colours::Gold );
+        const std::string reason = reviewReason( m );
+        if ( !reason.empty() )
+            m_ui.drawWrapped( reason, 180.0f, y, CanvasW - 220.0f, 22.0f, colours::Gold );
     }
     else
     {
@@ -1325,7 +1347,7 @@ void App::reviewDetail()
     // Play on from here: only a free game has a round to play on in.
     if ( m_reviewRound )
     {
-        if ( m_ui.button( { 40.0f, 1040.0f, CanvasW - 80.0f, 90.0f }, m_ui.text( "review.replay" ), 34.0f, true,
+        if ( m_ui.button( { 40.0f, 1054.0f, CanvasW - 80.0f, 82.0f }, m_ui.text( "review.replay" ), 34.0f, true,
                           colours::Gold ) ||
              ( m_options.m_autoplay && m_options.m_screen == "freepractice" && m_now > m_autoAt + 0.5 ) )
         {

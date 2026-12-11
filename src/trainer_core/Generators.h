@@ -150,4 +150,16 @@ void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng );
  */
 void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng );
 
+/** @brief Sorts cards as the hand is sorted on the screen: trumps first, the highest first, then the plain suits.
+ *  @param[in,out] cards the cards
+ *  @param[in] game the game (its trumps)
+ */
+void sortForShow( std::vector<doko::Card> &cards, const doko::Game &game );
+
+/** @brief The table as the player sees it: the running trick, the Augen and the announcements, the voids shown.
+ *  @param[in] game the game at the moment
+ *  @return the view, the hands hidden
+ */
+TableViewT tableView( const doko::Game &game );
+
 } // namespace trainer::detail

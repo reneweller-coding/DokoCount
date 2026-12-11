@@ -8,6 +8,8 @@
 #include "doko_core/Strong.h"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace trainer
 {
@@ -126,6 +128,60 @@ void applyCalls( const doko::Game &game, doko::Game &replay, size_t &event )
 
 } // namespace
 
+bool hasPrinciple( const ExplainT &why )
+{
+    return !profileCategory( why.m_key ).empty();
+}
+
+std::string profileCategory( const std::string &key )
+{
+    // The principles of S1, S4, S5 and S6 (Explain.cpp) under the kinds of mistake the profile adds up.
+    static const std::array<std::pair<const char *, const char *>, 34> Table = { {
+        { "s1.smear", "review.no_smear" },
+        { "s1.smear_early", "review.no_smear" },
+        { "s5.smear", "review.no_smear" },
+        { "s6.smear", "review.no_smear" },
+        { "s6.smear_early", "review.no_smear" },
+        { "s1.save", "review.gift" },
+        { "s1.lusche", "review.gift" },
+        { "s5.save", "review.gift" },
+        { "s5.lusche", "review.gift" },
+        { "s6.lusche", "review.gift" },
+        { "s1.fox_keep", "review.fox" },
+        { "s1.fox_home", "review.fox" },
+        { "s4.no_fox", "review.fox" },
+        { "s1.spare", "review.high_trump" },
+        { "s1.keep_trump", "review.high_trump" },
+        { "s4.trump_low", "review.high_trump" },
+        { "s6.no_trump_theirs", "review.high_trump" },
+        { "s1.just", "review.take" },
+        { "s1.high", "review.take" },
+        { "s1.secure", "review.take" },
+        { "s5.take", "review.take" },
+        { "s1.doppelkopf", "review.special" },
+        { "s1.karlchen", "review.special" },
+        { "s4.ace", "review.ace" },
+        { "s4.ace_again", "review.ace" },
+        { "s5.ace", "review.ace" },
+        { "s4.trump", "review.lead" },
+        { "s4.partner_void", "review.lead" },
+        { "s5.make_trump", "review.lead" },
+        { "s5.lead_plain", "review.lead" },
+        { "s4.no_full", "review.void_lead" },
+        { "s6.no_trump", "review.over_partner" },
+        { "s6.void", "review.discard" },
+        { "s6.keep_ace", "review.discard" },
+    } };
+    const std::string prefix = "tip.why.";
+    if ( key.rfind( prefix, 0 ) != 0 )
+        return {};
+    const std::string principle = key.substr( prefix.size() );
+    for ( const auto &[ name, category ] : Table )
+        if ( principle == name )
+            return category;
+    return {};
+}
+
 doko::Game gameAt( const doko::Game &game, int cards )
 {
     doko::Game replay = startOf( game );
@@ -193,7 +249,12 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
                                     m.m_alsoGood.push_back( values[ k ].m_card );
                             m.m_loss   = loss;
                             m.m_augen  = values.front().m_points - chosen->m_points;
-                            m.m_reason = reasonFor( replay, after, seat, card );
+                            // Why the better card was better, from what he could know; the kind of mistake for the
+                            // profile comes from that principle, else from how the trick went.
+                            m.m_why    = explainMistake( replay, seat, values, card );
+                            m.m_reason = profileCategory( m.m_why.m_key );
+                            if ( m.m_reason.empty() )
+                                m.m_reason = reasonFor( replay, after, seat, card );
                             m.m_before.assign( t.m_cards.begin(), t.m_cards.begin() + i );
                             review.m_moves.push_back( m );
                             review.m_total += loss;

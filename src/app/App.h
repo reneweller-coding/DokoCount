@@ -74,7 +74,8 @@ enum class KindE
     PROBE,  ///< the probe: six fixed tasks
     DAILY,  ///< the game of the day
     REPEAT, ///< the repetition of due items
-    DRILL   ///< the training of one kind of mistake
+    DRILL,  ///< the training of one kind of mistake
+    MISTAKES ///< „Meine Fehler“: positions from the player's own games
 };
 
 /** The state of a memory technique's widget during a task. */
@@ -368,6 +369,8 @@ private:
      *  @param[in] kind the error key
      */
     void startDrill( const std::string &kind );
+    /** @brief Starts „Meine Fehler“: the due positions from the player's own games, each asked for its card. */
+    void startMistakes();
 
     // The flow of a session (App.cpp).
     /** @brief Starts a session.
@@ -482,6 +485,22 @@ private:
      *  @return the name
      */
     std::string cardName( doko::Card card ) const;
+    /** @brief An explanation's short line: the principle with its cards, chance and suit filled in, as tipLine()
+     *         does for the tip (FreePlay.cpp).
+     *  @param[in] why the explanation (trainer::explainChoice, trainer::explainMistake)
+     *  @return the text
+     */
+    std::string whyLine( const trainer::ExplainT &why ) const;
+    /** @brief The line under a costly card of the review: why the better card was better, else the kind of mistake
+     *         read from the trick, else nothing (FreePlay.cpp).
+     *  @param[in] move the costly card
+     *  @return the text, empty when there is nothing to say
+     */
+    std::string reviewReason( const trainer::ReviewMoveT &move ) const;
+    /** @brief The title of the running session: the lesson, or the kind of session.
+     *  @return the text
+     */
+    std::string sessionTitle() const;
     /** @brief Why the free game's tip advises its card, in one short line (FreePlay.cpp).
      *  @return the text
      */

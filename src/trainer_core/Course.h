@@ -13,6 +13,7 @@
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Errors.h"
 #include "trainer_core/Lessons.h"
+#include "trainer_core/Mistakes.h"
 
 #include "doko_core/Game.h"
 #include "doko_core/Round.h"
@@ -140,6 +141,7 @@ struct ProgressT
     int                                 m_profileGames = 0; ///< the games reviewed for it
     std::vector<std::string>            m_profilePending; ///< counted free games not yet reviewed (doko::Round::save())
     std::map<std::string, CharacterStatsT> m_characters; ///< the counted free games by character id ("greta")
+    std::vector<MistakeT>               m_mistakes;    ///< „Meine Fehler“: the positions kept from reviewed games
 };
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the

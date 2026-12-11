@@ -769,3 +769,35 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Zeiten: In dieser Sitzung lief der Rechner voll (andere Bauläufe), alle Messungen sind dadurch etwa drei- bis
     viermal zu hoch (S1 statt 0,04 s um 0,17 s). S7 (a) dann etwa 0,03 bis 0,7 s, (b) und (c) 0,1 bis 2 s je Aufgabe:
     (b) und (c) sind die teuersten Aufgaben des Lehrgangs; auf dem Telefon ansehen.
+- **Auswertung mit Begründung und „Meine Fehler“** (Renes Auftrag, 11.12.2026):
+  - Auswertung: `trainer::explainMistake` (Explain.cpp) erklärt die beste Karte gegen die gespielte, mit denselben
+    Grundsätzen wie der Tipp (`principleFor`, gemeinsam mit `explainChoice`), aus den 300 Verteilungen der
+    Nachprüfung und nur mit den Parteien, die der Spieler kannte. Anders als beim Tipp ist die Vergleichskarte die
+    gespielte, und es gibt keine zweite Schwelle: Die Karte ist schon als teuer nachgeprüft. Ein Grundsatz wird nur
+    genannt, wenn er die beiden Karten wirklich trennt (schmieren nur gegen eine Karte unter 10 Augen, sparen und
+    Lusche nur gegen eine Volle, Karlchen nur gegen den Kreuz-Buben) und alle gleich guten Karten denselben Grund
+    haben. `ReviewMoveT::m_why` trägt die Erklärung; Liste und Stelle zeigen die Zeile (Texte `tip.why.*`), sonst den
+    alten Grund aus dem Stichverlauf.
+  - Fehlerbild: `trainer::profileCategory` ordnet jeden Grundsatz einer Gruppe zu. Die alten Schlüssel bleiben
+    (`review.fox`, `review.no_smear`, `review.gift`, `review.over_partner`, `review.void_lead`, `review.left_trick`,
+    `other`), neu sind `review.high_trump`, `review.take`, `review.special`, `review.ace`, `review.lead`,
+    `review.discard`, je mit Text und Rat. Gespeicherte Fehlerbilder laden unverändert. Ohne Grundsatz gilt wie
+    bisher `reasonFor`.
+  - „Meine Fehler“ (`trainer_core/Mistakes.h/.cpp`): `storeMistakes` legt aus der Auswertung eines gezählten freien
+    Spiels die Karten ab 0,25 Spielpunkten Verlust ab (Startwert; höchstens 3 je Spiel, die teuersten; keine Stelle
+    doppelt; die neuesten 30), als Rundentext (`doko::Round::save()`) mit Zugnummer, gespielter Karte, den guten
+    Karten (beste und alle unter `SameValue` dahinter) und dem Grundsatz. `ProgressT::m_mistakes`, Schlüssel
+    `mistakes` in der Fortschrittsdatei; alte Dateien laden ohne. Abgelegt wird dort, wo das Spiel ins Fehlerbild
+    geht (Auswertung geöffnet oder Spielstatistik).
+  - Aufgabe (`mistakeTask`): Aufgabentyp CARD_PLAY mit der Tischansicht der Spielführung, Lektion „mine“. Die
+    Parteien nur, soweit `PartyView` sie kennt (`m_parties` −1: „noch offen“ in der Tischansicht). Bis zu vier
+    Karten: die guten (höchstens drei), die damals gespielte, der Rest zufällig. Richtig: jede gute Karte. Die guten
+    Karten kommen aus der Ablage, es wird nichts neu gerechnet.
+  - Wiederkehr: nicht über `Course::review` (dessen Schlüssel erzeugen neue Aufgaben, die Stellen hier sind
+    endlich), sondern einfach: fällig ist, was heute noch nicht richtig war; zuerst, was am längsten nicht gefragt
+    wurde; höchstens 5 je Sitzung; zweimal an verschiedenen Tagen richtig, dann fällt die Stelle weg. Falsch ändert
+    nichts. Kein Lehrgangsfortschritt, keine Fehlerzählung.
+  - Startseite: die zweite Reihe hat jetzt drei Schaltflächen (Wiederholen, Training, Meine Fehler); lange
+    Beschriftungen werden kleiner geschrieben, „Kein Fehlertraining fällig“ heißt „Kein Training fällig“.
+    `--lesson mine` startet die Sitzung für Fotos.
+  - Nebenbei: `tableView` und `sortForShow` aus `LessonsPlay.cpp` sind jetzt in `Generators.h` erklärt.

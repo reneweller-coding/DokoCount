@@ -46,7 +46,7 @@ void App::drawPlayView( const trainer::StepT &step )
     {
         std::string &n     = notes[ seat ];
         const int    party = t.m_parties[ seat ];
-        if ( v.m_calls[ party ] > 0 )
+        if ( party >= 0 && v.m_calls[ party ] > 0 ) // a party still open („Meine Fehler“): nothing to show
             n = m_ui.text( "call." + std::to_string( party ) + "." + std::to_string( v.m_calls[ party ] ) );
         if ( v.m_hands[ seat ].empty() )
             for ( int g = 0; g <= doko::TrumpGroup; ++g )
@@ -62,15 +62,18 @@ void App::drawPlayView( const trainer::StepT &step )
     for ( int seat = 1; seat < doko::PlayerCount; ++seat )
     {
         const float x = ColumnX0 + ( seat - 1 ) * ( ColumnW + 6.0f );
-        // An open wedding: the Hochzeiter, the others still open (no partner known yet).
-        const bool open    = v.m_wedding >= 0;
-        const bool partner = !open && t.m_parties[ seat ] == t.m_parties[ 0 ];
+        // An open wedding: the Hochzeiter, the others still open (no partner known yet). „Meine Fehler“: a party the
+        // player could not know yet is open as well.
+        const bool wedding = v.m_wedding >= 0;
+        const bool unknown = t.m_parties[ seat ] < 0;
+        const bool partner = !wedding && !unknown && t.m_parties[ seat ] == t.m_parties[ 0 ];
         // Smaller where a line is long, so that it stays in its column.
         auto fit = [&]( const std::string &text, float size )
         { return std::min( size, size * ( ColumnW - 6.0f ) / std::max( 1.0f, m_ui.width( text, size ) ) ); };
         const std::string side  = seat == v.m_solo      ? m_ui.text( "s.soloist" )
                                   : seat == v.m_wedding ? m_ui.text( "s.wedding" )
-                                  : open                ? m_ui.text( "s.open" )
+                                  : wedding             ? m_ui.text( "s.open" )
+                                  : unknown             ? m_ui.text( "party.open" )
                                                         : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) );
         const std::string label = m_ui.text( "seat." + std::to_string( seat ) ) + " · " + side +
                                   ( partner ? " " + m_ui.text( "s.partner" ) : "" );

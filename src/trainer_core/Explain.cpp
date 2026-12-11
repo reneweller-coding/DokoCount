@@ -310,6 +310,67 @@ bool isSpecial( const std::string &key )
            key.find( "karlchen" ) != std::string::npos;
 }
 
+/** @brief The principle of the lessons that explains a card against another at a moment: against a solo after S5, a
+ *         lead after S4, a discard after S6 (else, and where S6 names nothing, adding to a trick after S1).
+ *  @param[in] game the game; the player is the one to play
+ *  @param[in] seat the player
+ *  @param[in] sides the parties as the player knows them
+ *  @param[in] card the card to explain
+ *  @param[in] next the card it is compared with
+ *  @return the key ("why.s1.smear" ...), empty when no principle explains it or it is about a special point that
+ *          does not count (a solo, the setting off, a Karo-Ass among Schweine)
+ */
+std::string principleFor( const doko::Game &game, int seat, const detail::SidesT &sides, doko::Card card,
+                          doko::Card next )
+{
+    const doko::TrickT &trick = game.current();
+    const bool          solo  = game.contract() == doko::ContractE::SOLO;
+    bool                has   = false; // the player can follow the group led
+    for ( const doko::Card &c : game.hand( seat ) )
+        has = has || ( trick.m_played > 0 &&
+                       doko::followGroup( c, game.type() ) == doko::followGroup( trick.m_cards[ 0 ], game.type() ) );
+    std::string key;
+    if ( solo && game.declarer() != seat )
+        key = detail::soloPrinciple( game, card, next );
+    else if ( trick.m_played == 0 )
+        key = detail::leadPrinciple( game, sides, card, next );
+    else
+    {
+        if ( !has )
+            key = detail::discardPrinciple( game, sides, card, next );
+        if ( has || isOther( key ) )
+            key = detail::smearPrinciple( game, sides, card, next );
+    }
+    // The special points count in normal games only, with the setting on, and a Karo-Ass among Schweine is none.
+    if ( isOther( key ) ||
+         ( isSpecial( key ) && ( solo || !game.rules().m_specialPoints || game.swinesSeat() == seat ) ) )
+        return std::string();
+    return key;
+}
+
+/** @brief Whether a principle really tells the best card from the one played: "schmieren" only against a card that
+ *         is no full one, "sparen" and "Lusche" only against a full one, "Karlchen" only against the Kreuz-Bube.
+ *  @param[in] key the principle's key ("why.s1.smear" ...)
+ *  @param[in] played the card played instead
+ *  @return true when the principle explains the difference
+ */
+bool fitsPlayed( const std::string &key, doko::Card played )
+{
+    auto ends = [&]( const char *tail )
+    {
+        const std::string t = tail;
+        return key.size() >= t.size() && key.compare( key.size() - t.size(), t.size(), t ) == 0;
+    };
+    const bool full = doko::points( played ) >= 10;
+    if ( ends( ".smear" ) || ends( ".smear_early" ) )
+        return !full;
+    if ( ends( ".save" ) || ends( ".spare" ) || ends( ".lusche" ) )
+        return full;
+    if ( ends( ".karlchen" ) )
+        return played == doko::Card{ doko::SuitE::CLUBS, doko::RankE::JACK };
+    return true;
+}
+
 } // namespace
 
 ExplainT explainChoice( const doko::Game &game, int seat, const std::vector<doko::CardValueT> &values )
@@ -343,33 +404,8 @@ ExplainT explainChoice( const doko::Game &game, int seat, const std::vector<doko
     e.m_next = values[ right ].m_card;
 
     const detail::SidesT sides = detail::knownSides( game );
-    const doko::TrickT  &trick = game.current();
-    const bool           solo  = game.contract() == doko::ContractE::SOLO;
-    bool                 has   = false; // the player can follow the group led
-    for ( const doko::Card &c : game.hand( seat ) )
-        has = has || ( trick.m_played > 0 &&
-                       doko::followGroup( c, game.type() ) == doko::followGroup( trick.m_cards[ 0 ], game.type() ) );
     // The principle that explains a card against the next one, empty when none does.
-    auto principle = [&]( doko::Card card )
-    {
-        std::string key;
-        if ( solo && game.declarer() != seat )
-            key = detail::soloPrinciple( game, card, e.m_next );
-        else if ( trick.m_played == 0 )
-            key = detail::leadPrinciple( game, sides, card, e.m_next );
-        else
-        {
-            if ( !has )
-                key = detail::discardPrinciple( game, sides, card, e.m_next );
-            if ( has || isOther( key ) )
-                key = detail::smearPrinciple( game, sides, card, e.m_next );
-        }
-        // The special points count in normal games only, with the setting on, and a Karo-Ass among Schweine is none.
-        if ( isOther( key ) ||
-             ( isSpecial( key ) && ( solo || !game.rules().m_specialPoints || game.swinesSeat() == seat ) ) )
-            return std::string();
-        return key;
-    };
+    auto principle = [&]( doko::Card card ) { return principleFor( game, seat, sides, card, e.m_next ); };
     // Only a clear lead over the next card is explained (the evaluation has few deals), and only when every card as
     // good as the best has the same reason (else the reason is not what makes the best card good).
     if ( values.front().m_value - values[ right ].m_value < TipClear )
@@ -386,6 +422,41 @@ ExplainT explainChoice( const doko::Game &game, int seat, const std::vector<doko
     if ( key.find( ".ace" ) != std::string::npos && !doko::isTrump( e.m_best, game.type() ) )
         e.m_percent = static_cast<int>( std::lround( 100.0 * doko::runChance( game, seat, e.m_best.m_suit ) ) );
     e.m_key = "tip." + key; // "why.s1.smear" becomes "tip.why.s1.smear"
+    return e;
+}
+
+ExplainT explainMistake( const doko::Game &game, int seat, const std::vector<doko::CardValueT> &values,
+                         doko::Card played )
+{
+    ExplainT e;
+    e.m_key = "tip.why.none";
+    if ( values.empty() )
+        return e;
+    e.m_best   = values.front().m_card;
+    e.m_next   = played;
+    e.m_second = played;
+    e.m_suit   = static_cast<int>( e.m_best.m_suit );
+    const auto chosen =
+        std::find_if( values.begin(), values.end(), [&]( const doko::CardValueT &v ) { return v.m_card == played; } );
+    if ( chosen == values.end() || played == e.m_best )
+        return e;
+    e.m_lead                   = values.front().m_score - chosen->m_score;
+    const detail::SidesT sides = detail::knownSides( game );
+    const std::string    key   = principleFor( game, seat, sides, e.m_best, played );
+    if ( key.empty() || !fitsPlayed( key, played ) )
+        return e;
+    // Every card as good as the best must have the same reason, else the reason is not what makes it good.
+    for ( size_t k = 1; k < values.size() && values[ k ].m_value >= values.front().m_value - TipEqual; ++k )
+    {
+        if ( values[ k ].m_card == played )
+            continue;
+        const std::string other = principleFor( game, seat, sides, values[ k ].m_card, played );
+        if ( !other.empty() && other != key )
+            return e;
+    }
+    if ( key.find( ".ace" ) != std::string::npos && !doko::isTrump( e.m_best, game.type() ) )
+        e.m_percent = static_cast<int>( std::lround( 100.0 * doko::runChance( game, seat, e.m_best.m_suit ) ) );
+    e.m_key = "tip." + key;
     return e;
 }
 

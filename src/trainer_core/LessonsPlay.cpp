@@ -108,42 +108,6 @@ doko::Game replayTo( const doko::Game &game, int trick, int cards )
     return copy;
 }
 
-/** @brief Sorts cards as the hand is sorted on the screen: trumps first, the highest first, then the plain suits.
- *  @param[in,out] cards the cards
- *  @param[in] game the game (its trumps)
- */
-void sortForShow( std::vector<Card> &cards, const doko::Game &game )
-{
-    auto rank = [&]( Card c )
-    {
-        const int group = doko::followGroup( c, game.type() );
-        return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - doko::strength( c, game.type() );
-    };
-    std::stable_sort( cards.begin(), cards.end(), [&]( Card a, Card b ) { return rank( a ) < rank( b ); } );
-}
-
-/** @brief The table as the player sees it: the running trick, the Augen and the announcements, the voids shown.
- *  @param[in] game the game at the moment
- *  @return the view, the hands hidden
- */
-TableViewT tableView( const doko::Game &game )
-{
-    TableViewT v;
-    v.m_shown  = true;
-    v.m_leader = game.current().m_leader;
-    for ( int i = 0; i < game.current().m_played; ++i )
-        v.m_trick.push_back( game.current().m_cards[ i ] );
-    v.m_voids       = shownVoids( game );
-    v.m_points[ 0 ] = game.pointsOf( doko::PartyE::RE );
-    v.m_points[ 1 ] = game.pointsOf( doko::PartyE::KONTRA );
-    v.m_calls[ 0 ]  = static_cast<int>( game.calls( doko::PartyE::RE ) );
-    v.m_calls[ 1 ]  = static_cast<int>( game.calls( doko::PartyE::KONTRA ) );
-    v.m_type        = static_cast<int>( game.type() );
-    v.m_solo        = game.contract() == doko::ContractE::SOLO ? game.declarer() : -1;
-    v.m_wedding     = game.contract() == doko::ContractE::WEDDING && !game.weddingSettled() ? game.declarer() : -1;
-    return v;
-}
-
 /** @brief Whether the seat to play knows every player's party (PartyView).
  *  @param[in] game the game
  *  @return true when all parties are known to seat 0
@@ -1655,6 +1619,34 @@ void makeSoloTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 }
 
 } // namespace
+
+void sortForShow( std::vector<doko::Card> &cards, const doko::Game &game )
+{
+    auto rank = [&]( Card c )
+    {
+        const int group = doko::followGroup( c, game.type() );
+        return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - doko::strength( c, game.type() );
+    };
+    std::stable_sort( cards.begin(), cards.end(), [&]( Card a, Card b ) { return rank( a ) < rank( b ); } );
+}
+
+TableViewT tableView( const doko::Game &game )
+{
+    TableViewT v;
+    v.m_shown  = true;
+    v.m_leader = game.current().m_leader;
+    for ( int i = 0; i < game.current().m_played; ++i )
+        v.m_trick.push_back( game.current().m_cards[ i ] );
+    v.m_voids       = shownVoids( game );
+    v.m_points[ 0 ] = game.pointsOf( doko::PartyE::RE );
+    v.m_points[ 1 ] = game.pointsOf( doko::PartyE::KONTRA );
+    v.m_calls[ 0 ]  = static_cast<int>( game.calls( doko::PartyE::RE ) );
+    v.m_calls[ 1 ]  = static_cast<int>( game.calls( doko::PartyE::KONTRA ) );
+    v.m_type        = static_cast<int>( game.type() );
+    v.m_solo        = game.contract() == doko::ContractE::SOLO ? game.declarer() : -1;
+    v.m_wedding     = game.contract() == doko::ContractE::WEDDING && !game.weddingSettled() ? game.declarer() : -1;
+    return v;
+}
 
 void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {

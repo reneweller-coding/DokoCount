@@ -39,6 +39,19 @@ struct ExplainT
  */
 ExplainT explainChoice( const doko::Game &game, int seat, const std::vector<doko::CardValueT> &values );
 
+/** @brief Explains why the best card of an evaluation is better than the card the player played instead (the game
+ *         review), with the same principles as explainChoice() and only from what the player could know then.
+ *  @param[in] game the game just before the card; the player is the one to play
+ *  @param[in] seat the player
+ *  @param[in] values the strong bot's evaluation of his cards (doko::evaluateCards), best first
+ *  @param[in] played the card he played, not the best one
+ *  @return the explanation: m_next and m_second are the card played, m_lead what it cost in game points; the key
+ *          is "tip.why.none" when no principle tells the two cards apart
+ *  @pre seat is game.toPlay()
+ */
+ExplainT explainMistake( const doko::Game &game, int seat, const std::vector<doko::CardValueT> &values,
+                         doko::Card played );
+
 } // namespace trainer
 
 namespace trainer::detail
