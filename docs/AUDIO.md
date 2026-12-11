@@ -137,7 +137,8 @@ Zeilen (ids englisch, nur für die Dateinamen):
 
 88 Dateien (8 Figuren × 11 Zeilen), zusammen 0,71 MB; 0,38 bis 1,58 s lang, −18,9 bis −17,5 LUFS, Spitze höchstens
 −0,4 dBFS (Vorbis überschwingt den Begrenzer leicht; nichts übersteuert). Die Spracherkennung hat für jede Zeile
-mindestens eine Aufnahme richtig verstanden (Ähnlichkeit ≥ 0,94, fast alle 1,0). Einzige Überlänge: wilma „cheer“
+mindestens eine Aufnahme verstanden (Ähnlichkeit fast überall 1,0; Ausnahmen: greta „Re“ als „Rei“ gehört, 0,8,
+und bruno „Na, so was!“, 0,94). Einzige Überlänge: wilma „cheer“
 mit 1,66 s roh (nach dem Schnitt etwa 1,6 s); ein Nachsprechen dafür war angesetzt, kam aber wegen der belegten
 GPU nicht mehr zum Zug.
 
