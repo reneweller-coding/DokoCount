@@ -186,6 +186,7 @@ void App::dealFreeGame()
     f.m_asking     = false;
     f.m_roundEnded = false;
     f.m_resultAt   = -1.0;
+    m_tableCue     = f.m_round.m_games % 2 == 0 ? "table" : "table_2";
     m_screen       = ScreenE::FREE;
     // The cards are dealt in view (not in the autoplay, except for the picture of the deal).
     f.m_dealAt = !m_options.m_autoplay || m_options.m_screen == "freedeal" ? m_now : -1.0;
@@ -454,13 +455,13 @@ void App::freeSay()
     SayT              &say   = f.m_say;
     const int          calls = static_cast<int>( g.callEvents().size() );
     // A bubble at a seat; a second one at the same seat waits until the first is gone.
-    auto bubble = [&]( int seat, const std::string &text )
+    auto bubble = [&]( int seat, const std::string &text, const std::string &line )
     {
         double at = m_now;
         for ( const BubbleT &b : say.m_bubbles )
             if ( b.m_seat == seat )
                 at = std::max( at, b.m_at + BubbleTime );
-        say.m_bubbles.push_back( { seat, text, at, false } );
+        say.m_bubbles.push_back( { seat, text, at, false, line } );
     };
     if ( say.m_calls < 0 || say.m_seed != r.m_seed )
     {
@@ -473,11 +474,12 @@ void App::freeSay()
         if ( g.trickIndex() == 0 && g.current().m_played == 0 && calls == 0 && !r.m_practice )
         {
             if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
-                bubble( r.m_setup.m_soloist, m_ui.text( "say.call", { m_ui.text( soloKey( r.m_setup.m_type ) ) } ) );
+                bubble( r.m_setup.m_soloist, m_ui.text( "say.call", { m_ui.text( soloKey( r.m_setup.m_type ) ) } ),
+                        "solo" );
             else if ( g.contract() == doko::ContractE::WEDDING )
-                bubble( g.declarer(), m_ui.text( "say.wedding" ) );
+                bubble( g.declarer(), m_ui.text( "say.wedding" ), "wedding" );
             if ( g.swinesLive() )
-                bubble( g.swinesSeat(), m_ui.text( "say.swines" ) );
+                bubble( g.swinesSeat(), m_ui.text( "say.swines" ), "pigs" );
         }
         return;
     }
@@ -488,13 +490,45 @@ void App::freeSay()
         std::string             word = doko::callName( e.m_level, e.m_party );
         if ( !word.empty() && word[ 0 ] >= 'a' && word[ 0 ] <= 'z' )
             word[ 0 ] = static_cast<char>( word[ 0 ] - 'a' + 'A' );
-        bubble( e.m_player, m_ui.text( "say.call", { word } ) );
+        static const char *lines[] = { "", "re", "no90", "no60", "no30", "black" };
+        std::string        line    = lines[ static_cast<int>( e.m_level ) ];
+        if ( e.m_level == doko::CallE::PARTY && e.m_party == doko::PartyE::KONTRA )
+            line = "kontra";
+        bubble( e.m_player, m_ui.text( "say.call", { word } ), line );
     }
     say.m_calls = calls;
     // The hidden Schweine show themselves with the first of them played.
     if ( g.swinesLive() && !say.m_swines )
-        bubble( g.swinesSeat(), m_ui.text( "say.swines" ) );
+        bubble( g.swinesSeat(), m_ui.text( "say.swines" ), "pigs" );
     say.m_swines = g.swinesLive();
+}
+
+void App::freeSounds()
+{
+    const doko::Round &r = m_free.m_round;
+    if ( r.m_practice )
+        return;
+    Audio             &audio = m_ui.audio();
+    const doko::ScoreT score = r.m_game->score();
+    double             delay = 0.3;
+    if ( r.roundOver() )
+        delay = audio.sting( "tournament" ) + 0.3;
+    else if ( score.m_playerScores[ 0 ] > 0 )
+        delay = audio.sting( "win" ) + 0.3;
+    // One game in three an opponent says something: cheer when his side has won, grumble when it has lost; never
+    // the same seat twice in a row.
+    if ( audio.roll( 3 ) != 0 )
+        return;
+    std::vector<int> seats;
+    for ( int s = 1; s < doko::PlayerCount; ++s )
+        if ( s != m_cheerSeat && score.m_playerScores[ s ] != 0 )
+            seats.push_back( s );
+    if ( seats.empty() )
+        return;
+    const int seat = seats[ static_cast<size_t>( audio.roll( static_cast<int>( seats.size() ) ) ) ];
+    m_cheerSeat    = seat;
+    audio.voiceLater( delay, doko::character( r.characterAt( seat ) ).m_id,
+                      score.m_playerScores[ seat ] > 0 ? "cheer" : "grumble" );
 }
 
 void App::freeTable()
@@ -857,6 +891,7 @@ void App::freeResult()
     if ( f.m_resultAt < 0.0 )
     {
         f.m_resultAt = m_now;
+        freeSounds();
         if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
             m_autoAt = m_now + 3.0; // the picture of the result: the autoplay waits a while
     }

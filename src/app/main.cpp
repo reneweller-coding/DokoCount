@@ -129,7 +129,7 @@ int main( int argc, char **argv )
 #endif
 
     app::Ui ui;
-    ui.load( !options.m_mute );
+    ui.load( !options.m_mute, options.m_autoplay );
     // The gamepad's steps end just before the last frame (the picture), else start at the 20th.
     const long padLength = 3 * static_cast<long>( options.m_pad.size() ) + 2;
     ui.setPadScript( options.m_pad, std::max( 20L, options.m_frames - padLength ) );

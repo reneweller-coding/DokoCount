@@ -847,3 +847,22 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Verschiebungen für Ansagen und Soli und Vorliebe fürs Trumpfziehen; die Stufe bestimmt die Stärke.
   - Anfängerstufe: statt einer Zufallskarte in einem von vier Fällen ein typischer Anfängerfehler (höchster Trumpf,
     wo ein kleiner reicht; Volle verschenkt; blanke Zehn ausgespielt); in der Arena −0,07 (±0,04) gegen vorher.
+- **Version 1.4.0 – Musik und Stimmen einbinden** (Renes Auftrag, 11.12.2026; Dateien und Herkunft: `docs/AUDIO.md`):
+  - `src/app/Audio.h/.cpp`: Musik als Streams (`LoadMusicStream`; ogg lädt raylib als Ganzes aus dem Speicher, daher
+    geht es auch aus den APK-Assets, `tools/android_apk.py` packt `assets/` ganz). Stücke: Startseite, Kladde und alles
+    andere → `menu`; Lektionen und Proben → `lesson`; freies Spiel → `table` und `table_2` im Wechsel je Spiel. Die
+    Aufnahme `_t1`/`_t2` wird bei jedem Wechsel zufällig gewählt. Überblendung 1 s (höchstens zwei Ströme zugleich),
+    Schleife. Win-Stinger beim Ergebnis eines gewonnenen freien Spiels, Turnier-Stinger statt dessen am Ende einer
+    Turnierliste; die Schleife wird währenddessen auf 20 % gesenkt (Stimmen: 55 %).
+  - Stimmen: je Figur und Zeile eine Datei, erst beim ersten Bedarf geladen und gehalten. Die Sprechblase eines Gegners
+    spielt seine Zeile (Re, Kontra, keine 90/60/30, schwarz, Hochzeit, Solo, Schweine); die eigene Blase und
+    ausgeschaltete Stimmen behalten den synthetischen Zweiklang. Nie zwei Stimmen zugleich: ist eine noch zu hören,
+    entfällt die neue. Nach etwa jedem dritten freien Spiel sagt ein Gegner (nie derselbe Platz zweimal hintereinander)
+    `cheer`, wenn seine Seite gewann, sonst `grumble`, nach dem Stinger.
+  - Lautstärken: Klänge (`volume`, wie bisher), Musik (`music`, 0 bis 3, Vorgabe 1 = leise), Stimmen (`voices`, 0/1,
+    Vorgabe 1). Die Klänge laufen jetzt über `SetSoundVolume` statt über die Hauptlautstärke. Verstärkung der Musik 0,18 /
+    0,32 / 0,5, der Stimmen 0,5; die Musik bleibt damit unter den Klängen. Geht das Fenster in den Hintergrund (Android),
+    wird die Musik angehalten. `--mute` öffnet kein Gerät; die Entscheidungen laufen trotzdem und stehen im
+    Autoplay (`--autoplay`) als Zeilen `audio: ...` auf stderr.
+  - Einstellungen: Zeilen Klänge, Musik, Stimmen; damit alles auf die Seite passt, sind die Zeilen dort 48 statt 56 hoch.
+  - Offen: Pegelverhältnis von Musik, Klängen und Stimmen nach Gehör; nach einer Spielprobe anpassen.

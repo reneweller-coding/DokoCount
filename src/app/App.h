@@ -159,6 +159,7 @@ struct BubbleT
     std::string m_text;          ///< the word ("Re!")
     double      m_at    = 0.0;   ///< when it pops up
     bool        m_heard = false; ///< its sound has been played
+    std::string m_line;          ///< the voice line of the seat's character ("re", "no90" ...; empty: none)
 };
 
 /** What has been said at the free game's table, as far as the bubbles have shown it. */
@@ -314,6 +315,11 @@ private:
     /** @brief Looks for what has been said since the last frame (an announcement, a wedding, a solo, Schweine) and
      *         puts a speech bubble at the seat for each (FreePlay.cpp). */
     void freeSay();
+    /** @brief The music cue the screen asks for ("menu", "lesson", the table's) and the audio's frame (App.cpp). */
+    void musicFrame();
+    /** @brief The music and voices after a free game: the stinger of a win or of a finished tournament and now and
+     *         then an opponent's cheer or grumble (FreePlay.cpp). */
+    void freeSounds();
     /** @brief Draws the speech bubbles at the seats and plays their sound; they fade by themselves and never hold up
      *         the game (Table.cpp). */
     void freeBubbles();
@@ -557,6 +563,8 @@ private:
     bool                m_logActualField = false; ///< the evening log: typing into the result
     std::shared_ptr<HandEntryT> m_handEntry; ///< Blatt eingeben: the hand tapped in and its judging (HandEntry.cpp)
     FreeT               m_free;            ///< the free game
+    std::string         m_tableCue = "table"; ///< the music of the free game's table ("table" or "table_2", changes per game)
+    int                 m_cheerSeat = -1;  ///< the opponent who last cheered or grumbled after a game (-1: none)
     std::optional<doko::Game> m_reviewGame; ///< the game being reviewed
     ScreenE                   m_statsBack = ScreenE::KLADDE; ///< where the statistics go back to
     std::optional<trainer::GameReviewT> m_review; ///< its review, once computed

@@ -83,6 +83,8 @@ App::App( Ui &ui, const OptionsT &options )
     };
     // The loudness; before 1.2.4 there was only "sound" on or off.
     m_ui.setVolume( choice( "volume", choice( "sound", 1 ) != 0 ? 2 : 0 ) );
+    m_ui.audio().setMusicLevel( choice( "music", 1 ) );
+    m_ui.audio().setVoices( choice( "voices", 1 ) != 0 );
     m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
     m_screen = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
@@ -147,6 +149,7 @@ bool App::frame()
 {
     static long frames = 0;
     m_now              = m_options.m_autoplay ? ++frames / 60.0 : GetTime();
+    musicFrame();
     m_ui.beginFrame( m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
                      ( m_screen == ScreenE::REVIEW && m_reviewPick >= 0 && m_review ) || m_screen == ScreenE::HANDENTRY );
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
@@ -197,6 +200,16 @@ bool App::frame()
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
+}
+
+void App::musicFrame()
+{
+    std::string cue = "menu";
+    if ( m_screen == ScreenE::SESSION )
+        cue = "lesson";
+    else if ( m_screen == ScreenE::FREE )
+        cue = m_tableCue;
+    m_ui.audio().frame( m_now, cue );
 }
 
 void App::drawTransition()

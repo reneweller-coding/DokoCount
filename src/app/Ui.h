@@ -12,6 +12,8 @@
  */
 #pragma once
 
+#include "app/Audio.h"
+
 #include "doko_core/Card.h"
 
 #include "raylib.h"
@@ -77,8 +79,9 @@ class Ui
 public:
     /** @brief Loads the font, the texts, the cards and the sounds.
      *  @param[in] sound open the sound device
+     *  @param[in] log write the music's and the voices' decisions to stderr (automatic runs)
      */
-    void load( bool sound );
+    void load( bool sound, bool log = false );
 
     /** @brief Frees everything loaded. */
     void unload();
@@ -284,7 +287,12 @@ public:
     /** @brief Plays two soft, short notes: somebody at the table says something (a speech bubble pops up). */
     void soundSay() const;
 
-    /** @brief Sets the loudness.
+    /** @brief The music and the voices.
+     *  @return the player
+     */
+    Audio &audio() { return m_music; }
+
+    /** @brief Sets the loudness of the effects (the clicks, chimes and swishes; music and voices have their own).
      *  @param[in] level 0 (off) to VolumeLevels - 1 (loud)
      */
     void setVolume( int level );
@@ -330,6 +338,7 @@ private:
     Texture2D                          m_back     = {};     ///< the back
     Texture2D                          m_ownBacks[ OwnBacks ] = {}; ///< the backs drawn by the program at the start
     bool                               m_audio    = false;  ///< the sound device is open
+    Audio                              m_music;             ///< the music and the voices
     int                                m_volume   = 2;      ///< the loudness, 0 for off
     Sound                              m_right    = {};     ///< two soft rising chimes
     Sound                              m_wrong    = {};     ///< two soft falling low tones
