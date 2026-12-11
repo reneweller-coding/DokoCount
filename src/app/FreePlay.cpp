@@ -16,6 +16,7 @@
 #include "doko_core/Strong.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -65,6 +66,15 @@ int augenOf( const doko::Game &game, const std::array<bool, doko::PlayerCount> &
         sum += seats[ t.m_winner ] ? t.points() : 0;
     return sum;
 }
+
+/** A row of the scoring on the result screen: the same items of a party together. */
+struct RowT
+{
+    std::string  m_what;   ///< the item's key
+    doko::PartyE m_party;  ///< whom it goes to
+    int          m_points; ///< its points
+    int          m_count;  ///< how often it came
+};
 
 } // namespace
 
@@ -162,7 +172,14 @@ void App::dealFreeGame()
     f.m_tip.reset();
     f.m_asking     = false;
     f.m_roundEnded = false;
+    f.m_resultAt   = -1.0;
     m_screen       = ScreenE::FREE;
+    // The cards are dealt in view (not in the autoplay, except for the picture of the deal).
+    f.m_dealAt = !m_options.m_autoplay || m_options.m_screen == "freedeal" ? m_now : -1.0;
+    if ( f.m_dealAt >= 0.0 )
+        m_ui.soundDeal();
+    if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
+        m_autoAt = m_now + 3.0; // the picture of the reservation: the autoplay waits a while after the deal
     saveRound();
 }
 
@@ -208,124 +225,18 @@ void App::freePlay()
         return;
     }
     m_ui.draw( m_ui.text( "free.title" ), 100.0f, 14.0f, 36.0f, colours::Light );
-    std::string line = r.m_tournament ? m_ui.text( "free.tournament_game", { std::to_string( r.m_games + 1 ),
-                                                                              std::to_string( doko::TournamentGames ) } )
-                                      : m_ui.text( "free.games", { std::to_string( r.m_games + 1 ) } );
+    // The game's number; on the result the game just written down.
+    const std::string number = std::to_string( r.m_games + ( f.m_step == 2 && r.m_written ? 0 : 1 ) );
+    std::string       line   = r.m_tournament ? m_ui.text( "free.tournament_game",
+                                                           { number, std::to_string( doko::TournamentGames ) } )
+                                              : m_ui.text( "free.games", { number } );
     line += " · " + m_ui.text( "free.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
     if ( r.m_practice )
         line = m_ui.text( "free.practice" );
     m_ui.draw( line, 100.0f, 56.0f, 24.0f, r.m_practice ? colours::Gold : colours::Soft );
     if ( f.m_step == 0 )
     {
-        // The reservation: the opponents, the mode, the hand, then gesund, a wedding or a solo.
-        const auto      &hand  = r.m_hands[ 0 ];
-        const doko::Card queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
-        const bool       wedding = std::count( hand.begin(), hand.end(), queen ) == 2;
-        const int        shown   = r.presented();
-        const bool       fresh   = r.m_games == 0;
-        if ( m_ui.button( { 40.0f, 110.0f, 310.0f, 64.0f },
-                          m_ui.text( "free.level", { m_ui.text( "level." + std::to_string( r.m_level ) ) } ), 26.0f,
-                          !r.m_tournament || fresh ) )
-        {
-            r.m_level                         = ( r.m_level + 1 ) % doko::LevelCount;
-            m_progress.m_choices[ "free.level" ] = std::to_string( r.m_level );
-            save();
-            saveRound();
-        }
-        if ( m_ui.button( { 370.0f, 110.0f, 310.0f, 64.0f }, m_ui.text( r.m_tournament ? "free.mode_tournament" : "free.mode_free" ),
-                          26.0f ) )
-        {
-            // A new list either way.
-            const int level      = r.m_level;
-            const bool tournament = !r.m_tournament;
-            r                    = doko::Round();
-            r.m_level            = level;
-            r.m_tournament       = tournament;
-            r.m_dealer           = 3;
-            r.castFrom( m_options.m_autoplay ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
-            dealFreeGame();
-            m_toast      = m_ui.text( "free.new_list" );
-            m_toastUntil = m_now + 1.5;
-            return;
-        }
-        m_ui.draw( m_ui.text( "ui.hand" ), CanvasW * 0.5f, 186.0f, 28.0f, colours::Light, AlignE::CENTRE );
-        // Sorted as in a normal game: the trumps first.
-        const doko::Game normal( r.m_rules, r.m_hands, 0 );
-        drawHand( hand, 226.0f, 110.0f, {}, {}, &normal );
-        // Who sits at the table, and how they play.
-        {
-            std::string cast;
-            for ( int p = 1; p < doko::PlayerCount; ++p )
-            {
-                const std::string id = doko::character( r.characterAt( p ) ).m_id;
-                cast += ( cast.empty() ? "" : " · " ) + m_ui.text( "char." + id ) + " (" + m_ui.text( "char." + id + ".about" ) + ")";
-            }
-            m_ui.drawWrapped( m_ui.text( "free.cast", { cast } ), CanvasW * 0.5f, 396.0f, CanvasW - 60.0f, 20.0f,
-                              colours::Soft, AlignE::CENTRE );
-        }
-        float y = 450.0f;
-        if ( r.m_tournament )
-        {
-            std::string open;
-            for ( int p = 0; p < doko::PlayerCount; ++p )
-                if ( r.owesSolo( p ) )
-                    open += ( open.empty() ? "" : ", " ) + seatName( p );
-            y += m_ui.drawWrapped( m_ui.text( "free.duty_open", { open.empty() ? m_ui.text( "kladde.none" ) : open } ),
-                                   40.0f, y, CanvasW - 80.0f, 22.0f, colours::Soft ) +
-                 10.0f;
-        }
-        if ( shown > 0 )
-        {
-            // TSR 4.1.9: a bot is forced to play its Pflichtsolo; no reservations.
-            y += m_ui.drawWrapped( m_ui.text( "free.shown", { seatName( shown ) } ), 40.0f, y,
-                                   CanvasW - 80.0f, 26.0f, colours::Gold ) +
-                 16.0f;
-            if ( m_ui.button( { 40.0f, y, CanvasW - 80.0f, 76.0f }, m_ui.text( "free.go" ), 30.0f, true, colours::Gold ) ||
-                 ( m_options.m_autoplay && m_now > m_autoAt ) )
-                beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
-            return;
-        }
-        if ( shown == 0 )
-            y += m_ui.drawWrapped( m_ui.text( "free.shown_you" ), 40.0f, y, CanvasW - 80.0f, 26.0f, colours::Gold ) + 10.0f;
-        else
-        {
-            if ( m_ui.button( { 40.0f, y, 310.0f, 76.0f }, m_ui.text( wedding ? "free.wedding_announce" : "free.healthy" ),
-                              30.0f, true, colours::Gold ) ||
-                 ( m_options.m_autoplay && m_now > m_autoAt ) )
-            {
-                m_autoAt = m_now + 0.05;
-                beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
-                return;
-            }
-            if ( wedding && m_ui.button( { 370.0f, y, 310.0f, 76.0f }, m_ui.text( "free.wedding_silent" ), 30.0f ) )
-            {
-                beginFreeGame( doko::ReserveE::SILENT, doko::GameTypeE::NORMAL );
-                return;
-            }
-            y += 96.0f;
-        }
-        m_ui.draw( m_ui.text( !r.m_tournament ? "free.solo" : r.owesSolo( 0 ) ? "free.solo_duty" : "free.solo_lust" ), 40.0f,
-                   y, 26.0f, colours::Soft );
-        y += 36.0f;
-        for ( int i = 0; i < 7; ++i )
-            if ( m_ui.button( { 40.0f + ( i % 2 ) * 330.0f, y + ( i / 2 ) * 80.0f, 310.0f, 68.0f },
-                              m_ui.text( SoloKeys[ i ] ), 28.0f ) ||
-                 ( shown == 0 && i == 0 && m_options.m_autoplay && m_now > m_autoAt ) )
-            {
-                beginFreeGame( doko::ReserveE::SOLO, Solos[ i ] );
-                return;
-            }
-        // The counting question's setting.
-        const std::string mode  = m_progress.m_choices[ "free.ask" ];
-        int               index = 0;
-        for ( int i = 0; i < 3; ++i )
-            index = mode == AskModes[ i ] ? i : index;
-        if ( m_ui.button( { 40.0f, 1180.0f, CanvasW - 80.0f, 70.0f },
-                          m_ui.text( std::string( "free.ask." ) + AskModes[ index ] ), 26.0f ) )
-        {
-            m_progress.m_choices[ "free.ask" ] = AskModes[ ( index + 1 ) % 3 ];
-            save();
-        }
+        freeReserve();
         return;
     }
     if ( f.m_step == 1 )
@@ -334,6 +245,149 @@ void App::freePlay()
         return;
     }
     freeResult();
+}
+
+void App::freeReserve()
+{
+    FreeT           &f       = m_free;
+    doko::Round     &r       = f.m_round;
+    const auto      &hand    = r.m_hands[ 0 ];
+    const doko::Card queen   = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
+    const bool       wedding = std::count( hand.begin(), hand.end(), queen ) == 2;
+    const int        shown   = r.presented();
+    const bool       fresh   = r.m_games == 0;
+    const bool       dealing = f.m_dealAt >= 0.0;
+    // While the cards are dealt, only the table and the deal: a tap ends it.
+    if ( !dealing && m_ui.button( { 40.0f, 110.0f, 310.0f, 64.0f },
+                                  m_ui.text( "free.level", { m_ui.text( "level." + std::to_string( r.m_level ) ) } ),
+                                  26.0f, !r.m_tournament || fresh ) )
+    {
+        r.m_level                            = ( r.m_level + 1 ) % doko::LevelCount;
+        m_progress.m_choices[ "free.level" ] = std::to_string( r.m_level );
+        save();
+        saveRound();
+    }
+    if ( !dealing && m_ui.button( { 370.0f, 110.0f, 310.0f, 64.0f },
+                                  m_ui.text( r.m_tournament ? "free.mode_tournament" : "free.mode_free" ), 26.0f ) )
+    {
+        // A new list either way.
+        const int  level      = r.m_level;
+        const bool tournament = !r.m_tournament;
+        r                     = doko::Round();
+        r.m_level             = level;
+        r.m_tournament        = tournament;
+        r.m_dealer            = 3;
+        r.castFrom( m_options.m_autoplay ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
+        dealFreeGame();
+        m_toast      = m_ui.text( "free.new_list" );
+        m_toastUntil = m_now + 1.5;
+        return;
+    }
+
+    // Who sits at the table, how they play, who deals; in a list the points so far and the Pflichtsoli still open.
+    m_ui.panel( { 30.0f, 190.0f, CanvasW - 60.0f, 196.0f } );
+    for ( int p = 1; p < doko::PlayerCount; ++p )
+    {
+        const Vector2     c  = reserveSeat( p );
+        const std::string id = doko::character( r.characterAt( p ) ).m_id;
+        freeMedal( c, p, 30.0f, 0.0f );
+        if ( r.m_dealer == p )
+            m_ui.draw( m_ui.text( "free.deals" ), c.x + 40.0f, c.y - 30.0f, 18.0f, colours::Gold );
+        m_ui.draw( seatName( p ), c.x, c.y + 38.0f, 24.0f, colours::Light, AlignE::CENTRE );
+        m_ui.drawWrapped( m_ui.text( "char." + id + ".about" ), c.x, c.y + 68.0f, 196.0f, 18.0f, colours::Soft,
+                          AlignE::CENTRE );
+        std::string tag;
+        if ( r.m_games > 0 && !r.m_practice )
+            tag = m_ui.text( "free.list_points", { std::to_string( r.m_totals[ p ] ) } );
+        if ( r.m_tournament && r.owesSolo( p ) )
+            tag += ( tag.empty() ? "" : " · " ) + m_ui.text( "free.duty_tag" );
+        m_ui.draw( tag, c.x, c.y + 100.0f, 18.0f, colours::Gold, AlignE::CENTRE );
+    }
+
+    // The own hand, sorted as in a normal game: the trumps first. The deal lays it out first.
+    std::string label = m_ui.text( "ui.hand" );
+    if ( r.m_dealer == 0 )
+        label += " · " + m_ui.text( "free.you_deal" );
+    if ( r.m_games > 0 && !r.m_practice )
+        label += " · " + m_ui.text( "free.list_points", { std::to_string( r.m_totals[ 0 ] ) } );
+    if ( r.m_tournament && r.owesSolo( 0 ) )
+        label += " · " + m_ui.text( "free.duty_tag" );
+    m_ui.draw( label, CanvasW * 0.5f, 398.0f, 26.0f, colours::Light, AlignE::CENTRE );
+    const float handY = 436.0f, handW = 110.0f;
+    const Rectangle reserve = { 30.0f, 712.0f, CanvasW - 60.0f, 540.0f };
+    if ( freeDeal( handY, handW ) )
+    {
+        m_ui.panel( reserve, m_ui.text( "free.reserve" ) );
+        return;
+    }
+    const doko::Game normal( r.m_rules, r.m_hands, 0 );
+    drawHand( hand, handY, handW, {}, {}, &normal );
+
+    // The counting question's setting.
+    const std::string mode  = m_progress.m_choices[ "free.ask" ];
+    int               index = 0;
+    for ( int i = 0; i < 3; ++i )
+        index = mode == AskModes[ i ] ? i : index;
+    if ( m_ui.button( { 40.0f, 624.0f, CanvasW - 80.0f, 60.0f },
+                      m_ui.text( std::string( "free.ask." ) + AskModes[ index ] ), 24.0f ) )
+    {
+        m_progress.m_choices[ "free.ask" ] = AskModes[ ( index + 1 ) % 3 ];
+        save();
+    }
+
+    // The reservation, below the cut of the split view: gesund, a wedding, or a solo.
+    float y = m_ui.panel( reserve, m_ui.text( "free.reserve" ) ) + 6.0f;
+    if ( r.m_tournament && shown < 0 )
+    {
+        std::string open;
+        for ( int p = 0; p < doko::PlayerCount; ++p )
+            if ( r.owesSolo( p ) )
+                open += ( open.empty() ? "" : ", " ) + seatName( p );
+        const std::string duty = m_ui.text( "free.duty_open", { open.empty() ? m_ui.text( "kladde.none" ) : open } );
+        y += m_ui.drawWrapped( duty, 50.0f, y, CanvasW - 100.0f, 22.0f, colours::Soft ) + 10.0f;
+    }
+    if ( shown > 0 )
+    {
+        // TSR 4.1.9: a bot is forced to play its Pflichtsolo; no reservations.
+        y += m_ui.drawWrapped( m_ui.text( "free.shown", { seatName( shown ) } ), 50.0f, y, CanvasW - 100.0f, 26.0f,
+                               colours::Gold ) +
+             16.0f;
+        if ( m_ui.button( { 50.0f, y, CanvasW - 100.0f, 76.0f }, m_ui.text( "free.go" ), 30.0f, true, colours::Gold ) ||
+             ( m_options.m_autoplay && m_now > m_autoAt ) )
+            beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
+        return;
+    }
+    if ( shown == 0 )
+        y += m_ui.drawWrapped( m_ui.text( "free.shown_you" ), 50.0f, y, CanvasW - 100.0f, 26.0f, colours::Gold ) +
+             10.0f;
+    else
+    {
+        if ( m_ui.button( { 50.0f, y, 300.0f, 72.0f }, m_ui.text( wedding ? "free.wedding_announce" : "free.healthy" ),
+                          30.0f, true, colours::Gold ) ||
+             ( m_options.m_autoplay && m_now > m_autoAt ) )
+        {
+            m_autoAt = m_now + 0.05;
+            beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
+            return;
+        }
+        if ( wedding && m_ui.button( { 370.0f, y, 300.0f, 72.0f }, m_ui.text( "free.wedding_silent" ), 30.0f ) )
+        {
+            beginFreeGame( doko::ReserveE::SILENT, doko::GameTypeE::NORMAL );
+            return;
+        }
+        y += 88.0f;
+    }
+    const char *soloLine = !r.m_tournament ? "free.solo" : r.owesSolo( 0 ) ? "free.solo_duty" : "free.solo_lust";
+    m_ui.draw( m_ui.text( soloLine ), 50.0f, y, 24.0f, colours::Soft );
+    y += 34.0f;
+    for ( int i = 0; i < 7; ++i )
+        if ( m_ui.button( { 50.0f + ( i % 2 ) * 320.0f, y + ( i / 2 ) * 70.0f, 300.0f, 60.0f },
+                          m_ui.text( SoloKeys[ i ] ), 26.0f ) ||
+             ( shown == 0 && i == 0 && m_options.m_autoplay && m_now > m_autoAt ) )
+        {
+            beginFreeGame( doko::ReserveE::SOLO, Solos[ i ] );
+            return;
+        }
 }
 
 void App::freeBotMove()
@@ -600,6 +654,20 @@ void App::freeFinish()
     f.m_step = 2;
 }
 
+std::string App::freeKind() const
+{
+    const doko::Round &r = m_free.m_round;
+    const doko::Game  &g = *r.m_game;
+    if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
+        return m_ui.text( r.m_setup.m_duty ? "free.duty_of" : "ui.solo", { seatName( r.m_setup.m_soloist ) } ) + ": " +
+               m_ui.text( soloKey( r.m_setup.m_type ) );
+    if ( g.contract() == doko::ContractE::WEDDING )
+        return m_ui.text( "free.wedding" );
+    if ( g.contract() == doko::ContractE::SILENT_WEDDING )
+        return m_ui.text( "free.wedding_silent" );
+    return m_ui.text( "free.normal" );
+}
+
 std::string App::freeText() const
 {
     const doko::Round &r = m_free.m_round;
@@ -613,15 +681,7 @@ std::string App::freeText() const
     out << m_ui.text( "text.rules" ) << ": " << rulesLine( g.rules() ) << "\n";
     out << m_ui.text( "free.level", { m_ui.text( "level." + std::to_string( r.m_level ) ) } ) << "\n";
     out << m_ui.text( "text.dealer" ) << ": " << seat( r.m_dealer ) << "\n";
-    std::string kind = m_ui.text( "free.normal" );
-    if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
-        kind = m_ui.text( r.m_setup.m_duty ? "free.duty_of" : "ui.solo", { seat( r.m_setup.m_soloist ) } ) + ": " +
-               m_ui.text( soloKey( r.m_setup.m_type ) );
-    else if ( g.contract() == doko::ContractE::WEDDING )
-        kind = m_ui.text( "free.wedding" );
-    else if ( g.contract() == doko::ContractE::SILENT_WEDDING )
-        kind = m_ui.text( "free.wedding_silent" );
-    out << m_ui.text( "text.game" ) << ": " << kind << "\n\n" << m_ui.text( "text.hands" ) << ":\n";
+    out << m_ui.text( "text.game" ) << ": " << freeKind() << "\n\n" << m_ui.text( "text.hands" ) << ":\n";
     for ( int p = 0; p < doko::PlayerCount; ++p )
     {
         out << "  " << seat( p ) << " (" << m_ui.text( "party." + std::to_string( static_cast<int>( g.partyOf( p ) ) ) )
@@ -658,36 +718,161 @@ std::string App::freeText() const
 
 void App::freeResult()
 {
-    FreeT              &f     = m_free;
-    doko::Round        &r     = f.m_round;
-    const doko::Game   &g     = *r.m_game;
-    const doko::ScoreT  score = g.score();
-    float               y     = 110.0f;
-    const std::string   who   = score.m_winner ? m_ui.text( "party." + std::to_string( static_cast<int>( *score.m_winner ) ) )
-                                               : m_ui.text( "free.nobody" );
-    m_ui.draw( m_ui.text( "free.won", { who } ), CanvasW * 0.5f, y, 44.0f, colours::Gold, AlignE::CENTRE );
-    y += 62.0f;
-    m_ui.draw( m_ui.text( "free.points", { std::to_string( score.m_points[ 0 ] ), std::to_string( score.m_points[ 1 ] ) } ),
-               CanvasW * 0.5f, y, 30.0f, colours::Light, AlignE::CENTRE );
-    y += 50.0f;
-    for ( const doko::ScoreLineT &line : score.m_lines )
+    FreeT             &f     = m_free;
+    doko::Round       &r     = f.m_round;
+    const doko::Game  &g     = *r.m_game;
+    const doko::ScoreT score = g.score();
+    if ( f.m_resultAt < 0.0 )
     {
-        if ( y > 560.0f )
-            break;
-        m_ui.draw( m_ui.text( "line." + line.m_what ) + " (" +
-                       m_ui.text( "party." + std::to_string( static_cast<int>( line.m_party ) ) ) + ")",
-                   80.0f, y, 24.0f, colours::Soft );
-        m_ui.draw( "+" + std::to_string( line.m_points ), CanvasW - 80.0f, y, 24.0f, colours::Soft, AlignE::RIGHT );
-        y += 30.0f;
+        f.m_resultAt = m_now;
+        if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
+            m_autoAt = m_now + 3.0; // the picture of the result: the autoplay waits a while
     }
-    y += 12.0f;
-    m_ui.draw( m_ui.text( "free.you", { std::to_string( score.m_playerScores[ 0 ] ) } ), CanvasW * 0.5f, y, 32.0f,
-               score.m_playerScores[ 0 ] >= 0 ? colours::Good : colours::Bad, AlignE::CENTRE );
-    y += 56.0f;
+    // The Augen bar fills in a moment (at once in the autoplay).
+    const float rise = static_cast<float>( std::clamp( ( m_now - f.m_resultAt ) / 0.8, 0.0, 1.0 ) );
+    const float fill = m_options.m_autoplay ? 1.0f : 1.0f - std::pow( 1.0f - rise, 3.0f );
+    const Color reColour = { 214, 160, 72, 255 }, kontraColour = { 92, 146, 186, 255 };
+
+    // Who has won, and what kind of game it was.
+    const std::string who = score.m_winner
+                                ? m_ui.text( "party." + std::to_string( static_cast<int>( *score.m_winner ) ) )
+                                : m_ui.text( "free.nobody" );
+    m_ui.draw( m_ui.text( "free.won", { who } ), CanvasW * 0.5f, 106.0f, 44.0f, colours::Gold, AlignE::CENTRE );
+    m_ui.draw( freeKind(), CanvasW * 0.5f, 158.0f, 22.0f, colours::Soft, AlignE::CENTRE );
+
+    // The Augen: Re from the left, Kontra from the right, the marks at 30, 60, 90 for each side and at 120.
+    {
+        m_ui.panel( { 30.0f, 194.0f, CanvasW - 60.0f, 166.0f } );
+        const float x0 = 60.0f, x1 = CanvasW - 60.0f, top = 254.0f, height = 36.0f;
+        const float per = ( x1 - x0 ) / 240.0f;
+        const int   re = score.m_points[ 0 ], kontra = score.m_points[ 1 ];
+        const std::string reNow     = std::to_string( static_cast<int>( re * fill + 0.5f ) );
+        const std::string kontraNow = std::to_string( static_cast<int>( kontra * fill + 0.5f ) );
+        m_ui.draw( m_ui.text( "party.0" ) + " " + reNow, x0, 208.0f, 32.0f, reColour );
+        m_ui.draw( kontraNow + " " + m_ui.text( "party.1" ), x1, 208.0f, 32.0f, kontraColour, AlignE::RIGHT );
+        m_ui.draw( m_ui.text( "free.augen" ), CanvasW * 0.5f, 216.0f, 22.0f, colours::Soft, AlignE::CENTRE );
+        DrawRectangleRounded( { x0, top, x1 - x0, height }, 0.3f, 8, Fade( BLACK, 0.3f ) );
+        const float reW = re * per * fill, kontraW = kontra * per * fill;
+        if ( reW > 1.0f )
+            DrawRectangleRounded( { x0, top, reW, height }, 0.3f, 8, reColour );
+        if ( kontraW > 1.0f )
+            DrawRectangleRounded( { x1 - kontraW, top, kontraW, height }, 0.3f, 8, kontraColour );
+        const int   marks[]  = { 30, 60, 90, 120, 150, 180, 210 };
+        const char *labels[] = { "30", "60", "90", "120", "90", "60", "30" };
+        for ( int i = 0; i < 7; ++i )
+        {
+            const float x    = x0 + marks[ i ] * per;
+            const bool  half = marks[ i ] == 120;
+            DrawRectangleRec( { x - ( half ? 1.5f : 0.75f ), top - ( half ? 8.0f : 0.0f ), half ? 3.0f : 1.5f,
+                                height + ( half ? 16.0f : 6.0f ) },
+                              half ? colours::Gold : Fade( colours::Light, 0.55f ) );
+            m_ui.draw( half ? "120 | 121" : labels[ i ], x, top + height + 10.0f, 18.0f,
+                       half ? colours::Gold : colours::Soft, AlignE::CENTRE );
+        }
+        m_ui.draw( m_ui.text( "free.tricks_of",
+                              { std::to_string( score.m_tricks[ 0 ] ), std::to_string( score.m_tricks[ 1 ] ) } ),
+                   CanvasW * 0.5f, 324.0f, 20.0f, colours::Soft, AlignE::CENTRE );
+    }
+
+    // The scoring: each item as a row (the same items together), then the game's value and a solo's factor.
+    {
+        std::vector<RowT> rows;
+        for ( const doko::ScoreLineT &line : score.m_lines )
+        {
+            auto same = std::find_if( rows.begin(), rows.end(), [&]( const RowT &row )
+                                      { return row.m_what == line.m_what && row.m_party == line.m_party; } );
+            if ( same == rows.end() )
+                rows.push_back( { line.m_what, line.m_party, line.m_points, 1 } );
+            else
+            {
+                same->m_points += line.m_points;
+                ++same->m_count;
+            }
+        }
+        const float top    = m_ui.panel( { 30.0f, 372.0f, CanvasW - 60.0f, 318.0f }, m_ui.text( "free.scoring" ) );
+        const float bottom = 690.0f - 14.0f - ( score.m_solo ? 64.0f : 36.0f );
+        const float rowH   = rows.empty() ? 30.0f : std::clamp( ( bottom - top ) / rows.size(), 18.0f, 32.0f );
+        const float size   = std::min( 24.0f, rowH - 6.0f );
+        float       y      = top;
+        for ( const RowT &row : rows )
+        {
+            if ( y + rowH > bottom + 0.5f )
+                break;
+            const bool        isRe = row.m_party == doko::PartyE::RE;
+            const std::string what =
+                m_ui.text( "line." + row.m_what ) + ( row.m_count > 1 ? " ×" + std::to_string( row.m_count ) : "" );
+            m_ui.draw( what, 56.0f, y, size, colours::Light );
+            // The party as a small chip in its colour.
+            const std::string party = m_ui.text( "party." + std::to_string( static_cast<int>( row.m_party ) ) );
+            const float       chip  = m_ui.width( party, size * 0.8f ) + 16.0f;
+            DrawRectangleRounded( { 560.0f - chip, y + 1.0f, chip, size + 2.0f }, 1.0f, 10,
+                                  Fade( isRe ? reColour : kontraColour, 0.85f ) );
+            m_ui.draw( party, 560.0f - chip * 0.5f, y + size * 0.12f, size * 0.8f, colours::Ink, AlignE::CENTRE );
+            m_ui.draw( "+" + std::to_string( row.m_points ), CanvasW - 56.0f, y, size, colours::Gold, AlignE::RIGHT );
+            y += rowH;
+        }
+        if ( rows.empty() )
+            m_ui.draw( m_ui.text( "free.no_points" ), 56.0f, y, 24.0f, colours::Soft );
+        // The value: Re's items minus Kontra's.
+        const float sum = bottom + 4.0f;
+        DrawRectangleRec( { 56.0f, sum, CanvasW - 112.0f, 1.0f }, Fade( colours::Gold, 0.4f ) );
+        const int   value = std::abs( score.m_value );
+        std::string line  = std::to_string( value );
+        if ( score.m_value != 0 )
+            line = m_ui.text( "free.value_for", { line, m_ui.text( score.m_value > 0 ? "party.0" : "party.1" ) } );
+        m_ui.draw( m_ui.text( "free.value" ), 56.0f, sum + 6.0f, 26.0f, colours::Light );
+        m_ui.draw( line, CanvasW - 56.0f, sum + 6.0f, 26.0f, colours::Gold, AlignE::RIGHT );
+        if ( score.m_solo )
+            m_ui.draw( m_ui.text( "free.solo_factor" ), 56.0f, sum + 38.0f, 20.0f, colours::Soft );
+    }
+
+    // The players: their medallions, what the game brings each, and the list.
+    {
+        const bool  list    = !r.m_practice;
+        std::string heading = m_ui.text( "free.this_game" );
+        if ( list )
+            heading = m_ui.text( r.m_tournament ? "free.list_tournament"
+                                 : r.m_games == 1 ? "free.list_one"
+                                                  : "free.list",
+                                 { std::to_string( r.m_games ), std::to_string( doko::TournamentGames ) } );
+        m_ui.panel( { 30.0f, 712.0f, CanvasW - 60.0f, 286.0f }, heading );
+        const float colW = ( CanvasW - 60.0f ) / doko::PlayerCount;
+        for ( int p = 0; p < doko::PlayerCount; ++p )
+        {
+            const float   cx     = 30.0f + colW * ( p + 0.5f );
+            const Vector2 c      = { cx, 806.0f };
+            const int     points = score.m_playerScores[ p ];
+            freeMedal( c, p, 28.0f, points > 0 ? 0.7f : 0.0f );
+            m_ui.draw( seatName( p ), cx, c.y + 36.0f, 22.0f, colours::Light, AlignE::CENTRE );
+            const bool isRe = g.partyOf( p ) == doko::PartyE::RE;
+            m_ui.draw( m_ui.text( isRe ? "party.0" : "party.1" ), cx, c.y + 62.0f, 18.0f,
+                       isRe ? reColour : kontraColour, AlignE::CENTRE );
+            const std::string gain = ( points > 0 ? "+" : "" ) + std::to_string( points );
+            const Color tone = points > 0 ? colours::Good : points < 0 ? colours::Bad : colours::Soft;
+            m_ui.draw( gain, cx, c.y + 84.0f, 34.0f, tone, AlignE::CENTRE );
+            if ( list )
+                m_ui.draw( m_ui.text( "free.list_points", { std::to_string( r.m_totals[ p ] ) } ) +
+                               ( r.m_tournament && r.m_soloDone[ p ] ? " (P)" : "" ),
+                           cx, c.y + 126.0f, 20.0f, colours::Soft, AlignE::CENTRE );
+        }
+        if ( !list )
+            m_ui.drawWrapped( m_ui.text( "free.practice_note" ), CanvasW * 0.5f, 934.0f, CanvasW - 100.0f, 20.0f,
+                              colours::Gold, AlignE::CENTRE );
+        else if ( r.roundOver() )
+        {
+            int place = 1;
+            for ( int p = 1; p < doko::PlayerCount; ++p )
+                place += r.m_totals[ p ] > r.m_totals[ 0 ] ? 1 : 0;
+            const std::string over =
+                m_ui.text( "free.round_over", { std::to_string( place ), std::to_string( r.m_totals[ 0 ] ) } );
+            m_ui.drawWrapped( over, CanvasW * 0.5f, 962.0f, CanvasW - 100.0f, 24.0f, colours::Gold, AlignE::CENTRE );
+        }
+        else if ( r.m_tournament )
+            m_ui.draw( m_ui.text( "free.duty_mark" ), CanvasW * 0.5f, 964.0f, 18.0f, colours::Soft, AlignE::CENTRE );
+    }
+
     if ( r.m_practice )
     {
-        m_ui.drawWrapped( m_ui.text( "free.practice_note" ), CanvasW * 0.5f, y, CanvasW - 80.0f, 26.0f, colours::Gold,
-                          AlignE::CENTRE );
         // Back to the review it came from, or on with a new game of the round set aside.
         if ( m_ui.button( { 40.0f, 1010.0f, 310.0f, 90.0f }, m_ui.text( "review.back_to" ), 30.0f ) )
         {
@@ -711,30 +896,10 @@ void App::freeResult()
             m_screen = ScreenE::HOME;
         return;
     }
-    // The score sheet; in a tournament with the Pflichtsoli played.
-    m_ui.draw( m_ui.text( r.m_tournament ? "free.sheet_tournament" : "free.sheet",
-                          { std::to_string( r.m_games ), std::to_string( doko::TournamentGames ) } ),
-               60.0f, y, 26.0f, colours::Light );
-    y += 36.0f;
-    for ( int p = 0; p < doko::PlayerCount; ++p )
-        m_ui.draw( seatName( p ) + ": " + std::to_string( r.m_totals[ p ] ) +
-                       ( r.m_tournament && r.m_soloDone[ p ] ? " (P)" : "" ),
-                   60.0f + ( p % 2 ) * 320.0f, y + ( p / 2 ) * 34.0f, 28.0f, colours::Soft );
-    y += 80.0f;
-    if ( r.m_tournament )
-        y += m_ui.drawWrapped( m_ui.text( "free.duty_mark" ), 60.0f, y, CanvasW - 120.0f, 20.0f, colours::Soft ) + 10.0f;
-    if ( r.roundOver() )
-    {
-        int place = 1;
-        for ( int p = 1; p < doko::PlayerCount; ++p )
-            place += r.m_totals[ p ] > r.m_totals[ 0 ] ? 1 : 0;
-        m_ui.drawWrapped( m_ui.text( "free.round_over", { std::to_string( place ), std::to_string( r.m_totals[ 0 ] ) } ),
-                          CanvasW * 0.5f, y, CanvasW - 80.0f, 30.0f, colours::Gold, AlignE::CENTRE );
-    }
     const float w = 200.0f, gap = 20.0f;
     if ( m_ui.button( { 40.0f, 1010.0f, w, 90.0f }, m_ui.text( "review.open" ), 26.0f ) ||
          ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) == 0 && m_options.m_screen != "free" &&
-           m_now > m_autoAt ) )
+           m_options.m_screen != "freedeal" && m_now > m_autoAt ) )
     {
         m_autoAt = m_now + 0.05;
         openReview( g, ScreenE::FREE, &r );
@@ -824,6 +989,7 @@ void App::startPractice( const trainer::ReviewMoveT &move )
     f.m_asking = false;
     f.m_askAfter.clear();
     f.m_asked = f.m_askedRight = 0;
+    f.m_resultAt               = -1.0;
     m_autoAt                   = m_now + 0.05;
     saveRound();
     m_screen = ScreenE::FREE;

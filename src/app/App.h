@@ -18,6 +18,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace app
@@ -137,6 +138,11 @@ struct MotionT
     double                    m_collectTo   = 0.0; ///< until then (0: it does not glide)
     std::vector<doko::Card>   m_handCards;       ///< the player's hand as drawn last
     std::vector<Rectangle>    m_handBoxes;       ///< and where its cards lay
+    double                    m_swishAt = 0.0;   ///< the swish of the trick taken in sounds then (0: none to come)
+    double                    m_chimeAt = 0.0;   ///< the chime of a special point won sounds then (0: none to come)
+    /** The finished trick's special points the player may see: the slot (-1 for the whole trick) and the text key
+     *  of the label. */
+    std::vector<std::pair<int, std::string>> m_labels;
 };
 
 /** The free game (full rules: reservations, solos, all announcements, the score sheet, the tournament round). */
@@ -162,6 +168,8 @@ struct FreeT
     bool                        m_roundEnded = false; ///< the tournament round's end is shown
     std::optional<doko::Round>  m_original;        ///< the round set aside while a practice position is played
     MotionT                     m_motion;          ///< the cards gliding over the table
+    double                      m_dealAt   = -1.0; ///< when the deal shown began (-1: none shown, the hand lies open)
+    double                      m_resultAt = -1.0; ///< when the result was first shown (the Augen bar fills from then)
 };
 
 /** The app. */
@@ -268,6 +276,32 @@ private:
     void freeTrick( bool showingLast, int layer );
     /** @brief The free game's result and score sheet. */
     void freeResult();
+    /** @brief The reservation of the free game: who sits at the table, the hand, then gesund, a wedding or a solo. */
+    void freeReserve();
+    /** @brief The deal of the free game, shown: backs fly from the dealer to the seats, then the own hand turns
+     *         open and fans out (Table.cpp). A tap ends it.
+     *  @param[in] handY the top of the hand
+     *  @param[in] width the width of a card of the hand
+     *  @return true while the deal is shown (the hand is then drawn by it)
+     */
+    bool freeDeal( float handY, float width );
+    /** @brief A seat's medallion: the character's disc with its emblem, or for the player a disc saying "Du"
+     *         (Table.cpp).
+     *  @param[in] c the middle
+     *  @param[in] seat 0 to 3
+     *  @param[in] radius the radius
+     *  @param[in] glow how strong a golden glow around it is, 0 for none
+     */
+    void freeMedal( Vector2 c, int seat, float radius, float glow ) const;
+    /** @brief Where an opponent's medallion sits on the reservation screen (and where the deal's backs fly to).
+     *  @param[in] seat 1 to 3 (0 gives the middle of the hand)
+     *  @return the point
+     */
+    static Vector2 reserveSeat( int seat );
+    /** @brief The kind of the free game in words ("Normalspiel", "Solo von Greta: Herz-Solo").
+     *  @return the text
+     */
+    std::string freeKind() const;
     /** @brief The review of a played game (FreePlay.cpp). */
     void reviewScreen();
     /** @brief One costly card of the review at its moment: the table, the hand, the tricks before, and the way to

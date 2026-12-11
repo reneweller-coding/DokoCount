@@ -240,6 +240,15 @@ public:
     /** @brief Plays the sound of a card or trick being turned. */
     void soundCard() const;
 
+    /** @brief Plays the rustle of the cards being dealt (about 1 s, in the rhythm of the deal's packets). */
+    void soundDeal() const;
+
+    /** @brief Plays the soft swish of a trick being taken in. */
+    void soundCollect() const;
+
+    /** @brief Plays a small chime: the own party has won a Fuchs, a Karlchen or a Doppelkopf. */
+    void soundChime() const;
+
     /** @brief Sets the loudness.
      *  @param[in] level 0 (off) to VolumeLevels - 1 (loud)
      */
@@ -288,6 +297,9 @@ private:
     Sound                              m_right    = {};     ///< two soft rising chimes
     Sound                              m_wrong    = {};     ///< two soft falling low tones
     Sound                              m_card     = {};     ///< a short rustle
+    Sound                              m_deal     = {};     ///< twelve brushes: the deal
+    Sound                              m_collect  = {};     ///< a dark swish: a trick taken in
+    Sound                              m_chime    = {};     ///< three bright soft notes: a special point won
     float                              m_scale    = 1.0f;   ///< canvas to window
     bool                               m_split    = false;  ///< the landscape view split in two
     RenderTexture2D                    m_canvas   = {};     ///< the canvas

@@ -24,6 +24,33 @@ constexpr float TableBottom = 700.0f;  ///< its bottom
 constexpr float TrickW      = 120.0f;  ///< a card of a trick
 constexpr float HandY       = 720.0f;  ///< the hand while playing
 
+/** @brief The order a hand is shown in: as dealt, or in a game's order (trumps first, strongest left, then Kreuz,
+ *         Pik, Herz and Karo; the Füchse on top when the player holds the Schweine).
+ *  @param[in] cards the cards
+ *  @param[in] game the game, or nullptr for the order as dealt
+ *  @return the indices into cards from left to right
+ */
+std::vector<size_t> handOrder( const std::vector<doko::Card> &cards, const doko::Game *game )
+{
+    std::vector<size_t> order( cards.size() );
+    for ( size_t i = 0; i < order.size(); ++i )
+        order[ i ] = i;
+    if ( !game )
+        return order;
+    const doko::GameTypeE type   = game->type();
+    const doko::Card      fox    = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+    const bool            swines = game->swinesSeat() == 0 && doko::isTrump( fox, type );
+    auto                  rank   = [&]( doko::Card c )
+    {
+        const int group = doko::followGroup( c, type );
+        const int top   = swines && c == fox ? 1000 : doko::strength( c, type );
+        return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - top;
+    };
+    std::stable_sort( order.begin(), order.end(),
+                      [&]( size_t a, size_t b ) { return rank( cards[ a ] ) < rank( cards[ b ] ); } );
+    return order;
+}
+
 } // namespace
 
 std::string App::cardName( doko::Card card ) const
@@ -153,23 +180,7 @@ int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, c
     if ( cards.empty() )
         return -1;
     // The order on screen; the indices stay those of cards.
-    std::vector<size_t> order( cards.size() );
-    for ( size_t i = 0; i < order.size(); ++i )
-        order[ i ] = i;
-    if ( game )
-    {
-        const doko::GameTypeE type = game->type();
-        const doko::Card      fox  = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
-        const bool swines = game->swinesSeat() == 0 && doko::isTrump( fox, type );
-        auto rank = [&]( doko::Card c )
-        {
-            const int group = doko::followGroup( c, type );
-            const int top   = swines && c == fox ? 1000 : doko::strength( c, type );
-            return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - top;
-        };
-        std::stable_sort( order.begin(), order.end(),
-                          [&]( size_t a, size_t b ) { return rank( cards[ a ] ) < rank( cards[ b ] ); } );
-    }
+    const std::vector<size_t> order = handOrder( cards, game );
     const float span = CanvasW - 40.0f - width;
     const float step = cards.size() > 1 ? std::min( width + 6.0f, span / ( cards.size() - 1 ) ) : 0.0f;
     const float left = ( CanvasW - ( step * ( cards.size() - 1 ) + width ) ) * 0.5f;
@@ -642,6 +653,12 @@ constexpr double Settled     = -1.0e9; ///< the moment of a card that lies still
 constexpr float  MedalR      = 30.0f;  ///< the radius of an opponent's medallion
 constexpr float  BackW       = 25.0f;  ///< a card back in an opponent's fan
 constexpr Color  Ivory       = { 247, 242, 229, 255 }; ///< the emblems and the medallions' rims
+constexpr int    DealPackets = 12;     ///< the packets dealt: three rounds of four
+constexpr double DealGap     = 0.065;  ///< seconds between two packets
+constexpr double DealFlight  = 0.28;   ///< seconds a packet flies
+constexpr double FlipGap     = 0.03;   ///< seconds between two cards of the hand turning open
+constexpr double FlipTime    = 0.3;    ///< seconds a card of the hand takes to fan out and turn
+constexpr float  PacketW     = 46.0f;  ///< a flying packet's width
 
 /** @brief Where a seat's card of a trick lies in the free game (lower than in the lessons: the medallions sit above).
  *  @param[in] seat 0 to 3
@@ -828,25 +845,36 @@ void drawEmblem( int who, Vector2 c, float s )
     }
 }
 
-/** @brief An opponent's medallion: a disc in the character's colour with its emblem, and a glow when it is to play.
+/** @brief A medallion's ground: the glow, the shadow, the rim and the disc with a soft light on it.
  *  @param[in] c the middle
- *  @param[in] who the index into doko::character()
- *  @param[in] glow how strong the glow of the player to move is, 0 for none
+ *  @param[in] r the radius
+ *  @param[in] fill the disc's colour
+ *  @param[in] glow how strong a golden glow around it is, 0 for none
  */
-void drawMedal( Vector2 c, int who, float glow )
+void drawMedalGround( Vector2 c, float r, Color fill, float glow )
 {
     if ( glow > 0.0f )
         for ( int i = 0; i < 6; ++i )
         {
-            const float inner = MedalR + 2.0f + i * 2.0f;
+            const float inner = r + 2.0f + i * 2.0f;
             DrawRing( c, inner, inner + 2.0f, 0.0f, 360.0f, 48, Fade( colours::Gold, glow * ( 0.6f - i * 0.1f ) ) );
         }
-    DrawCircleV( { c.x + 2.0f, c.y + 4.0f }, MedalR + 2.0f, Fade( BLACK, 0.25f ) );
-    DrawCircleV( c, MedalR + 2.0f, glow > 0.0f ? colours::Gold : Ivory );
-    const Color fill = characterColour( who );
-    DrawCircleV( c, MedalR - 1.0f, fill );
-    DrawCircleV( { c.x - MedalR * 0.2f, c.y - MedalR * 0.25f }, MedalR * 0.62f, ColorBrightness( fill, 0.08f ) );
-    drawEmblem( who, c, MedalR * 0.58f );
+    DrawCircleV( { c.x + 2.0f, c.y + 4.0f }, r + 2.0f, Fade( BLACK, 0.25f ) );
+    DrawCircleV( c, r + 2.0f, glow > 0.0f ? colours::Gold : Ivory );
+    DrawCircleV( c, r - 1.0f, fill );
+    DrawCircleV( { c.x - r * 0.2f, c.y - r * 0.25f }, r * 0.62f, ColorBrightness( fill, 0.08f ) );
+}
+
+/** @brief An opponent's medallion: a disc in the character's colour with its emblem, and a glow when it is to play.
+ *  @param[in] c the middle
+ *  @param[in] who the index into doko::character()
+ *  @param[in] glow how strong the glow of the player to move is, 0 for none
+ *  @param[in] r the radius
+ */
+void drawMedal( Vector2 c, int who, float glow, float r = MedalR )
+{
+    drawMedalGround( c, r, characterColour( who ), glow );
+    drawEmblem( who, c, r * 0.58f );
 }
 
 /** @brief A small fan of card backs: how many cards a player still holds.
@@ -868,7 +896,154 @@ void drawBacks( const Ui &ui, Vector2 middle, int count )
     }
 }
 
+/** @brief The special points of the trick just finished that the player may see (TSR 7.2.3): a Doppelkopf always,
+ *         a Fuchs caught only when the parties of its owner and of the winner are known to the player (else it would
+ *         tell them), a Karlchen in the last trick. None in a solo or without special points.
+ *  @param[in] g the game, its last trick finished
+ *  @param[out] ours the player's own party, known as such, has won one of them
+ *  @return the slots in the trick (-1 for the whole trick) and the text keys of their labels
+ */
+std::vector<std::pair<int, std::string>> specialsOf( const doko::Game &g, bool &ours )
+{
+    std::vector<std::pair<int, std::string>> labels;
+    ours                       = false;
+    const doko::ContractE kind = g.contract();
+    if ( kind == doko::ContractE::SOLO || kind == doko::ContractE::SILENT_WEDDING || !g.rules().m_specialPoints ||
+         g.tricks().empty() )
+        return labels;
+    const doko::TrickT   &t = g.tricks().back();
+    const doko::PartyView view( g, 0 );
+    auto                  known = [&]( int seat ) { return seat == 0 || view.partyOf( seat ).has_value(); };
+    const doko::PartyE    side  = g.partyOf( t.m_winner );
+    if ( t.points() >= 40 )
+        labels.push_back( { -1, "free.mark.doppelkopf" } );
+    const doko::Card fox = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+    for ( int pos = 0; pos < doko::PlayerCount; ++pos )
+    {
+        const int owner = t.playerAt( pos );
+        if ( t.m_cards[ pos ] == fox && g.partyOf( owner ) != side && known( owner ) && known( t.m_winner ) )
+            labels.push_back( { pos, "free.mark.fox" } );
+    }
+    const doko::Card karlchen = { doko::SuitE::CLUBS, doko::RankE::JACK };
+    const int        position = ( t.m_winner - t.m_leader + doko::PlayerCount ) % doko::PlayerCount;
+    if ( g.isOver() && t.m_cards[ position ] == karlchen )
+        labels.push_back( { position, "free.mark.karlchen" } );
+    ours = !labels.empty() && side == g.partyOf( 0 ) && known( t.m_winner );
+    return labels;
+}
+
+/** @brief A small golden label over the table, popping in.
+ *  @param[in] ui the drawing
+ *  @param[in] text the label
+ *  @param[in] centre its middle
+ *  @param[in] grow how far it has popped in, 0 to 1
+ */
+void drawLabel( const Ui &ui, const std::string &text, Vector2 centre, float grow )
+{
+    if ( grow <= 0.0f )
+        return;
+    const float     pop  = grow < 0.7f ? grow / 0.7f * 1.12f : 1.12f - ( grow - 0.7f ) / 0.3f * 0.12f;
+    const float     size = 24.0f * pop;
+    const float     w    = ui.width( text, size ) + 24.0f * pop;
+    const float     h    = size + 12.0f * pop;
+    const Rectangle box  = { centre.x - w * 0.5f, centre.y - h * 0.5f, w, h };
+    DrawRectangleRounded( { box.x + 2.0f, box.y + 3.0f, box.width, box.height }, 1.0f, 12, Fade( BLACK, 0.3f ) );
+    DrawRectangleRounded( box, 1.0f, 12, colours::FeltDark );
+    DrawRectangleRoundedLinesEx( box, 1.0f, 12, 2.0f, colours::Gold );
+    ui.draw( text, centre.x, centre.y - size * 0.55f, size, colours::Gold, AlignE::CENTRE );
+}
+
 } // namespace
+
+Vector2 App::reserveSeat( int seat )
+{
+    static const Vector2 places[] = { { 360.0f, 520.0f }, { 140.0f, 236.0f }, { 360.0f, 236.0f }, { 580.0f, 236.0f } };
+    return places[ std::clamp( seat, 0, doko::PlayerCount - 1 ) ];
+}
+
+void App::freeMedal( Vector2 c, int seat, float radius, float glow ) const
+{
+    if ( seat > 0 )
+    {
+        drawMedal( c, m_free.m_round.characterAt( seat ), glow, radius );
+        return;
+    }
+    // The player has no character: a dark disc that says "Du".
+    drawMedalGround( c, radius, colours::FeltDark, glow );
+    const float size = radius * 0.85f;
+    m_ui.draw( seatName( 0 ), c.x, c.y - size * 0.52f, size, colours::Gold, AlignE::CENTRE );
+}
+
+bool App::freeDeal( float handY, float width )
+{
+    FreeT             &f    = m_free;
+    const doko::Round &r    = f.m_round;
+    const auto        &hand = r.m_hands[ 0 ];
+    const int          n    = static_cast<int>( hand.size() );
+    if ( f.m_dealAt < 0.0 )
+        return false;
+    const double t        = m_now - f.m_dealAt;
+    const double flipFrom = ( DealPackets - 1 ) * DealGap + DealFlight;
+    if ( n == 0 || t >= flipFrom + ( n - 1 ) * FlipGap + FlipTime || m_ui.released() )
+    {
+        f.m_dealAt = -1.0;
+        return false;
+    }
+    const float     h     = width * CardRatio;
+    const Vector2   mid   = { CanvasW * 0.5f, handY + h * 0.5f };
+    const Rectangle stack = cardAround( mid, width );
+    // The dealer deals from the seat; the player from just under the own cards.
+    const Vector2 from = r.m_dealer == 0 ? Vector2{ mid.x, handY + h + 30.0f } : reserveSeat( r.m_dealer );
+    int           home = 0; // packets that have reached the player
+    for ( int i = 0; i < DealPackets; ++i )
+    {
+        const int   seat = ( r.m_dealer + 1 + i ) % doko::PlayerCount;
+        const float p    = static_cast<float>( ( t - i * DealGap ) / DealFlight );
+        if ( p < 0.0f )
+            break;
+        if ( p >= 1.0f && seat == 0 )
+        {
+            ++home;
+            continue;
+        }
+        const Rectangle start = cardAround( from, PacketW );
+        const Rectangle seatBox = cardAround( reserveSeat( seat ), PacketW * 0.8f );
+        if ( seat == 0 )
+            m_ui.drawBack( between( start, stack, easeOut( p ) ) );
+        else if ( p < 1.0f )
+            m_ui.drawBack( between( start, seatBox, easeOut( p ) ) );
+        else if ( p < 1.4f )
+            m_ui.drawBack( cardAround( reserveSeat( seat ), seatBox.width * ( 1.4f - p ) / 0.4f ) ); // into the seat
+    }
+    if ( t < flipFrom )
+    {
+        // The player's packets on a small pile.
+        for ( int k = 0; k < home; ++k )
+            m_ui.drawBack( { stack.x - k * 2.0f, stack.y - k * 2.0f, stack.width, stack.height } );
+        return true;
+    }
+    // The hand fans out from the pile and turns open card by card, in the order it will lie in.
+    const doko::Game          normal( r.m_rules, r.m_hands, 0 );
+    const std::vector<size_t> order = handOrder( hand, &normal );
+    const float               span  = CanvasW - 40.0f - width;
+    const float               step  = n > 1 ? std::min( width + 6.0f, span / ( n - 1 ) ) : 0.0f;
+    const float               left  = ( CanvasW - ( step * ( n - 1 ) + width ) ) * 0.5f;
+    for ( int k = 0; k < n; ++k )
+    {
+        const float     q    = fraction( m_now, f.m_dealAt + flipFrom + k * FlipGap, FlipTime );
+        const Rectangle goal = { left + k * step, handY, width, h };
+        const Rectangle box  = between( stack, goal, easeOut( std::min( 1.0f, q * 1.5f ) ) );
+        const float     s    = std::abs( 1.0f - 2.0f * q ); // the card's width while it turns
+        if ( s < 0.02f )
+            continue;
+        const Rectangle thin = { box.x + box.width * ( 1.0f - s ) * 0.5f, box.y, box.width * s, box.height };
+        if ( q < 0.5f )
+            m_ui.drawBack( thin );
+        else
+            m_ui.drawCard( hand[ order[ k ] ], thin );
+    }
+    return true;
+}
 
 void App::freeMotion()
 {
@@ -876,6 +1051,17 @@ void App::freeMotion()
     MotionT          &mo    = f.m_motion;
     const doko::Game &g     = *f.m_round.m_game;
     const int         count = g.trickIndex() * doko::PlayerCount + g.current().m_played;
+    // The sounds waiting for their moment: the swish when the trick starts to glide, the chime once it lies whole.
+    if ( mo.m_swishAt > 0.0 && m_now >= mo.m_swishAt )
+    {
+        mo.m_swishAt = 0.0;
+        m_ui.soundCollect();
+    }
+    if ( mo.m_chimeAt > 0.0 && m_now >= mo.m_chimeAt )
+    {
+        mo.m_chimeAt = 0.0;
+        m_ui.soundChime();
+    }
     if ( count == mo.m_count )
         return;
     if ( mo.m_count < 0 || count != mo.m_count + 1 )
@@ -884,6 +1070,8 @@ void App::freeMotion()
         mo.m_count = count;
         mo.m_at.fill( Settled );
         mo.m_collectFrom = mo.m_collectTo = 0.0;
+        mo.m_swishAt = mo.m_chimeAt = 0.0;
+        mo.m_labels.clear();
         return;
     }
     mo.m_count                = count;
@@ -912,6 +1100,10 @@ void App::freeMotion()
         const double hold = f.m_lastUntil - m_now;
         mo.m_collectTo    = hold > GlideTime + CollectTime + 0.3 ? f.m_lastUntil : m_now + GlideTime + 0.1 + CollectTime;
         mo.m_collectFrom  = mo.m_collectTo - CollectTime;
+        mo.m_swishAt      = mo.m_collectFrom;
+        bool ours         = false;
+        mo.m_labels       = specialsOf( g, ours );
+        mo.m_chimeAt      = ours ? m_now + GlideTime : 0.0;
     }
 }
 
@@ -958,6 +1150,23 @@ void App::freeTrick( bool showingLast, int layer )
                     }
                 }
                 m_ui.drawCard( trick.m_cards[ i ], box );
+            }
+            // The special points it brings, once it lies whole: on the lower edge of their card (the index stays
+            // free), a Doppelkopf in the middle of the table.
+            if ( !collecting )
+            {
+                const double whole = mo.m_at[ 3 ] <= Settled ? Settled : mo.m_at[ 3 ] + GlideTime;
+                const float  grow  = whole <= Settled ? 1.0f : fraction( m_now, whole, 0.2 );
+                for ( const auto &[ slot, key ] : mo.m_labels )
+                {
+                    Vector2 at = { CanvasW * 0.5f, 426.0f };
+                    if ( slot >= 0 )
+                    {
+                        const Rectangle box = freeTrickBox( trick.playerAt( slot ) );
+                        at                  = { box.x + box.width * 0.5f, box.y + box.height - 10.0f };
+                    }
+                    drawLabel( m_ui, m_ui.text( key ), at, grow );
+                }
             }
         }
     }
