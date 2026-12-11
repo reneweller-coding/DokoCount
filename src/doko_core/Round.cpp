@@ -65,6 +65,7 @@ Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, in
     if ( own > 0 )
     {
         StrongOptionsT options;
+        options.m_miss = ReadMiss;
         if ( who >= 0 && character( who ).m_pullTrumps )
             options.m_trumpLead = 3.0; // about 0.08 game points: a trump lead wins near ties
         return strongCard( game, samples > 0 ? std::min( samples, own ) : own, seed, options );

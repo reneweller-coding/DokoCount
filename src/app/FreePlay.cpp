@@ -42,6 +42,16 @@ constexpr double BotBudgetMs = 400.0;
 /** Samples for the tip: enough that its reason holds (40 were too noisy), a fraction of a second on all cores. */
 constexpr int TipSamples = 120;
 
+/** @brief How the tip thinks: like the strong bots at the table, reading the others' play.
+ *  @return the settings
+ */
+doko::StrongOptionsT tipOptions()
+{
+    doko::StrongOptionsT options;
+    options.m_miss = doko::ReadMiss;
+    return options;
+}
+
 /** The settings of the counting question in the free game. */
 const char *const AskModes[] = { "off", "some", "often" };
 
@@ -512,7 +522,8 @@ void App::freeTable()
     const bool autoTip = m_options.m_autoplay && m_options.m_screen == "freetip" && mine && !f.m_tip;
     if ( m_ui.button( { 325.0f, 960.0f, 150.0f, 80.0f }, m_ui.text( "free.tip" ), 28.0f, mine && !f.m_tip ) || autoTip )
     {
-        const std::vector<doko::CardValueT> values = doko::evaluateCards( g, TipSamples, r.m_seed * 31 + g.trickIndex() );
+        const std::vector<doko::CardValueT> values = doko::evaluateCards( g, TipSamples, r.m_seed * 31 + g.trickIndex(),
+                                                                                  tipOptions() );
         if ( !values.empty() )
         {
             f.m_tip    = values.front().m_card;

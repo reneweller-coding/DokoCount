@@ -37,7 +37,12 @@ constexpr int EndgameScoreUnit = 1000; ///< solveEndgameScore(): one game point,
  */
 int solveEndgameScore( const Game &game, PartyE party );
 
-/** How the strong bot thinks; the defaults are what the levels use (tools/arena compares settings). */
+/** Reading the play for the bots at the table and the tip: measured in the arena (1000 deals among simple bots,
+ *  11.12.2026) +0.13 game points per game against not reading (95 %: 0.06). */
+constexpr double ReadMiss = 0.5;
+
+/** How the strong bot thinks (tools/arena compares settings); the levels add ReadMiss, the lessons' truth uses the
+ *  defaults. */
 struct StrongOptionsT
 {
     double m_miss        = 1.0;  ///< reading the play: weight of a world per card the model would not play (1: off)
