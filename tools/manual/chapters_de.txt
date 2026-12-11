@@ -1,0 +1,351 @@
+# Was ist DokoCount
+
+DokoCount bringt dir bei, beim Doppelkopf mitzuzählen. Erst lernst du die Augen, dann die Karten, dann wer mit wem spielt und was dein Blatt wert ist. Jede Stufe ist kurz, und es wird erst schwerer, wenn das Vorige sitzt. Dazu kommt ein freies Spiel gegen drei Computergegner mit eigenem Charakter, in dem du alles ausprobieren kannst, und ein paar Werkzeuge für den Abend am echten Tisch.
+
+Die App setzt auf Üben ohne Druck: Es gibt keine Uhr, keine Leben und keine Strafen für Fehler. Nach einer falschen Antwort siehst du die richtige und, wo es geht, den Grund. Wer gerade nicht weiterkommt, bekommt die Hilfe zurück, die zuletzt weggefallen war; wer sicher ist, bekommt es schwerer. Alle Mitspieler und Figuren in der App sind erfunden.
+
+Gespielt wird mit dem französischen Blatt im Berliner Bild, Indizes B, D, K, A (Bube, Dame, König, Ass). Die Oberfläche ist deutsch. DokoCount läuft auf Windows, Linux (auch auf dem Steam Deck) und Android; der Fortschritt lässt sich zwischen den Geräten übertragen. „DokoCount“ ist ein Arbeitstitel.
+
+Dieses Handbuch erklärt die Bedienung und die einzelnen Teile der App. Die Bilder hat die App selbst aufgenommen, im Hochformat wie auf dem Telefon.
+
+[shot home | Die Startseite: oben die Lehrgänge, darunter freies Spiel, Spiel des Tages, Zählprobe und die übrigen Seiten.]
+
+# Erste Schritte
+
+## Installieren und starten
+
+- **Windows:** das Zip entpacken und `DokoCount.exe` starten. Der Ordner `assets` muss neben der Datei liegen. Weil das Programm nicht signiert ist, warnt Windows beim ersten Start unter Umständen; „Weitere Informationen“, dann „Trotzdem ausführen“.
+- **Linux und Steam Deck:** das tar.gz entpacken und `DokoCount` starten. Auf dem Deck trägst du die Datei in Steam als Nicht-Steam-Spiel ein. Sie lässt sich ganz mit dem Pad bedienen (siehe „Steuerung“).
+- **Android:** `DokoCount-<Version>.apk` auf dem Telefon öffnen und die Installation aus dieser Quelle erlauben.
+
+Wo der Fortschritt liegt: unter Windows in `%APPDATA%\DokoCount\progress.json`, unter Android im privaten Speicher der App, unter Linux im Unterordner `DokoCount` des Ordners `assets` neben dem Programm. Wer ein Linux-Paket ersetzt, sollte vorher in den Einstellungen den Fortschritt exportieren (siehe „Einstellungen“).
+
+## Der erste Start
+
+Beim ersten Start erklären drei Seiten das Wichtigste: worum es geht, wie die Fragen beantwortet werden und wo du anfängst. Danach hast du zwei Möglichkeiten.
+
+- **Zur Einstufung:** Sie dauert etwa zwei Minuten und lässt dich Stufen überspringen, die du schon kannst. Du siehst Karten und gibst ihre Augen ein, dann Stiche. Stimmen die Kartenwerte, aber du brauchst noch lange pro Karte, beginnst du einfach bei den Kartenwerten. Die Einstufung kannst du jederzeit wiederholen.
+- **Mit Kartenwerten beginnen:** Ass 11, Zehn 10, König 4, Dame 3, Bube 2, Neun 0. Die Zahlen sitzen schneller, als man denkt.
+
+[shot intro | Willkommen: die erste von drei Erklärseiten.] [shot placement | Die Einstufung fragt nach den Augen einer Karte.]
+
+## Die Startseite
+
+Oben steht dein Ort am Tisch (Küchentisch, Stammtisch „Zum Fuchsbau“, Vereinsabend, Turnier) und dein Titel, vom Kiebitz über Mitzähler, Stammgast und Vereinsspieler bis zum Doko-Meister. Beides wächst mit den geschafften Lektionen. Rechts daneben stehen deine Serie und die Zahl deiner Abzeichen.
+
+Darunter wählst du mit den Reitern den Lehrgang: **Augen**, **Karten**, **Partner**, **Blatt**, **Spiel** und **Techniken**. Jede Lektion zeigt, wie weit du bist: „neu“, „Stufe 2 von 4“, „Prüfung läuft“ oder „geschafft“. Die Punkte rechts sind die Stufen; gefüllt sind die, die du hinter dir hast, ein Ring ist die jetzige, und die goldene Raute ist die Prüfstufe. Manche Lektionen sind gesperrt, bis die davor geschafft ist.
+
+Unter den Lektionen liegen die übrigen Seiten: **Freies Spiel**, **Spiel des Tages**, **Zählprobe**, **Wiederholen**, **Training**, **Meine Fehler**, **Kladde**, **Abendprotokoll** und **Einstellungen**. Sie werden weiter unten einzeln erklärt.
+
+# Antworten und Rückmeldung
+
+## Wie du antwortest
+
+- **Zahlen** tippst du auf dem Zahlenfeld ein; am Computer geht auch die Tastatur mit Enter zum Bestätigen und der Rücktaste.
+- **Auswahl:** Du tippst den Knopf an, bei Karten die Karte selbst.
+- **Raster** („Was haben die anderen noch?“): Du tippst alle passenden Karten oder Spieler an und bestätigst mit OK. Bei doppelten Karten ist egal, welche der beiden du markierst.
+- **Stiche umdrehen:** Wo du mitzählst, tippst du den Stich an, um ihn umzudrehen. Das ist dein fester Zählmoment. Beim Zusehen ab der Stufe „Kiebitz“ laufen die Stiche später von selbst, in drei Tempostufen.
+- **Selbst spielen:** Deine Hand liegt unten, erlaubte Karten sind hell, die anderen grau. Re oder Kontra sagst du mit dem Knopf, solange es die Regeln erlauben.
+
+[shot values | Kartenwerte: eine Karte, eine Zahl.] [shot pile | Mein Stapel: die Summe der eigenen Stiche.]
+
+## Nach der Antwort
+
+Nach einer falschen Antwort zeigt die App die richtige und, wo es geht, die vermutliche Ursache: ein vergessener Stich, ein Stich der anderen Seite, ein Ass als Zehn gezählt oder ein Fehler beim Zehnerübergang. Bei Summen über mehrere Stiche zeigt **Nachzählen** die Stiche noch einmal mit ihrem Wert und der laufenden Summe.
+
+## Schwerer und leichter
+
+Jede Lektion hat Stufen. Machst du neun von zehn Aufgaben richtig, wird die nächste Stufe etwas schwerer. Weniger als sieben von zehn oder zwei Fehler in Folge machen sie wieder leichter, und die zuletzt weggefallene Hilfe kommt zurück. Auf der Prüfstufe beginnt die Prüfung der Lektion; bestehst du sie, ist die Lektion geschafft und die nächste offen. Nur bei den Kartenwerten zählt in der Prüfung auch das Tempo mit; sonst gibt es nirgends eine Zeitgrenze.
+
+Jede Sitzung wird am Ende wie ein Spiel gewertet: bis zu 240 Augen, ab 121 gewonnen, ab 151 „keine 90“ und so weiter bis „schwarz“. Die erfundenen Mitspieler an deinem Tisch kommentieren das Ergebnis.
+
+# Die Lehrgänge
+
+Die Lehrgänge bauen aufeinander auf. Du musst nicht alles der Reihe nach machen, aber die Reihenfolge auf der Startseite ist die bewährte.
+
+## Augen (A0 bis A10)
+
+Hier lernst du das Zählen selbst. **Einstufung** (A0), **Kartenwerte** (A1), **Stichbilder** (A2: einen Stich auf einen Blick), **Mein Stapel** (A3: die Summe im Kopf behalten), **Wir und die** (A4: nur eine Seite zählen), **Kiebitz** (A5: ein ganzes Spiel mitzählen), **Wozu das Ganze** (A6: Schwellen, Absagen, Endspiel, Solo), **Selbst am Tisch** (A7), **Wer spielt mit wem** (A8: zählen, bevor die Parteien klar sind), **Beide Seiten** (A9: Re und Kontra, mit der Probe auf 240) und der **Turnierabend** (A10: 24 Spiele am Stück, darunter Soli).
+
+[shot trick | Stichbilder: die Augen eines Stichs.]
+
+## Karten (K1 bis K9)
+
+Hier lernst du, die Karten mitzuzählen. **Das Blatt kennen** (K1: Trumpfreihenfolge und wer den Stich macht; Pflicht vor „Wir und die“), **Die großen Sechs** (K2: Dullen, Kreuz- und Pik-Damen), **Fehl: was lief** (K3: Karten je Farbe), **Wer ist frei** (K4), **Füchse, Karlchen, Damen** (K5), **Trumpfzahl** (K6), **Stehkarten** (K7: ist meine Karte hoch?) und **Alles zusammen** (K8: selbst spielen, Karten und Augen).
+
+**Läuft die Farbe?** (K9, nach den Stehkarten): Du siehst dein Blatt, was von einer Fehlfarbe schon gefallen ist und wer schon gezeigt hat, dass ihm eine Farbe fehlt. Du schätzt, wie wahrscheinlich dein Ass (oder die höchste Karte der Farbe, die noch draußen ist) durchgeht, wenn du es jetzt ausspielst: unter 30 Prozent, 30 bis 60, 60 bis 85 oder über 85. Die App verteilt dazu die Karten, die du nicht siehst, 4000-mal zufällig und passend zu allem Bekannten und zählt nach. Das ist vereinfacht: Wer die Farbe nicht hat, sticht, und wer eine höhere Karte hat, legt sie. Ein Anhalt ohne Neunen: Kreuz und Pik haben je 6 Karten, Herz nur 4.
+
+[shot trumps | Das Blatt kennen: welche Karte macht den Stich?] [shot runs | Läuft die Farbe? Das Blatt und eine Schätzung.]
+
+## Partner (P1 bis P8)
+
+Hier lernst du, wer mit wem spielt. **Sichere Zeichen** (P1: Kreuz-Dame, Ansage, Fehl auf Trumpf), **Wer schmiert wem** (P2), **Trumpf und Anspiel** (P3), **Wetten** (P4: nach jedem Stich einschätzen; gewertet wird so, dass ehrliche Unsicherheit sich lohnt) und **Partner am Tisch** (P5: selbst spielen und den Partner finden).
+
+Die drei weiteren Lektionen drehen sich um Zeichen nach den im Turnierbetrieb üblichen Konventionen: **Damen und Dullen vorspielen** (P6), **Schmier-Regeln** (P7) und **Zeichen gemischt** (P8). Die Computergegner spielen diese Konventionen.
+
+[shot sign | Sichere Zeichen: was weißt du über den Mitspieler?]
+
+## Blatt (B1 bis B9)
+
+Hier lernst du, dein Blatt einzuschätzen: **Blatt lesen** (B1), **Wie viele Stiche** (B2), **Gewinne ich** (B3), **Ansagen** (B4: Re oder Kontra sagen?), **Absagen** (B5: „keine 90“?), **Neu einschätzen** (B6: nach dem ersten Stich) und **Lohnt ein Solo?** (B7).
+
+Der **Ansage-Trainer** (B8) fragt vor der ersten Karte: nichts, „Re“ (mit der Kreuz-Dame, sonst „Kontra“) oder dazu „keine 90“? Gefragt werden nur Blätter, bei denen die beste Antwort im Durchspielen deutlich vorn liegt. Die Auflösung nennt die Durchschnitte der drei Antworten und das Muster des Blatts: Trümpfe, Dullen, Kreuz-Damen, Fehl-Asse und ganz freie Fehlfarben. Soli und Hochzeiten kommen hier nicht vor.
+
+**Ansagen im Spiel** (B9, nach B8): Nach dem ersten, später bis zum dritten Stich tippst du die Stiche durch und siehst dein Blatt, die Augen und was schon angesagt ist. Sagst du jetzt noch etwas an: nichts, Re oder Kontra, „keine 90“ oder „keine 60“? Angeboten wird nur, was die Regeln jetzt noch erlauben. Die Auflösung nennt den Durchschnitt jeder Antwort.
+
+Die richtigen Antworten kommen aus dem Durchspielen gegen die Computergegner dieser App: Die verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
+
+[shot callcoach | Der Ansage-Trainer: Dein Blatt und drei Antworten.]
+
+## Spiel (S1 bis S7)
+
+Die Spielführung (Reiter „Spiel“) kommt nach den Stehkarten (K7). Jede Lektion erklärt zu Beginn den Grundsatz der Stufe, auf der du stehst. Richtig ist, was der starke Computergegner nach vielfachem Durchspielen als klar beste Karte findet; gefragt werden nur Stellen, die einer der Grundsätze erklärt.
+
+- **Schmieren oder sparen** (S1): Ein Stich läuft, du bist dran. Oben stehen die anderen mit Partei, Ansage, fehlenden Farben und ihrer Karte im Stich; darunter die Karten, die du legen darfst. Partner sicher vorn: eine Volle (Ass oder Zehn) hinein. Gegner vorn: eine Lusche, oder knapp übernehmen. Den Fuchs bringst du heim und gibst ihn den Gegnern nicht.
+- **Endspiel** (S2): die letzten zwei, dann drei Stiche mit offenen Karten, zuletzt verdeckt. Welche Karte bringt deiner Partei am meisten Spielpunkte? Es geht um die Grenzen 121 (Kontra: 120), 90, 60 und 30 und um die Sonderpunkte Doppelkopf, Fuchs gefangen und Karlchen.
+- **Solo oder nicht?** (S3): dein Blatt vor dem Spiel. Kein Solo, Damensolo, Bubensolo, Farbsolo oder Fleischloser? Auf der ersten Stufe stehen die Trumpfzahlen je Spielart unter dem Blatt.
+- **Was spiele ich aus?** (S4): Du kommst heraus, erst früh, dann später im Spiel: ein Fehl-Ass mit guter Laufchance, Trumpf ziehen, klein in eine Farbe des Partners.
+- **Gegen das Solo** (S5): Ein Computergegner spielt ein Solo, du mit den beiden anderen dagegen: erst zulegen, dann herauskommen.
+- **Abwerfen** (S6): Du kannst nicht bedienen. Liegt dein Partner vorn, schmierst du; geht der Stich an die Gegner, wirfst du eine Lusche ab, am liebsten die letzte Karte einer kurzen Farbe.
+- **Hochzeit** (S7): Du hast beide Kreuz-Damen: Hochzeit ansagen, stille Hochzeit oder Solo? Dann als Hochzeiter herauskommen, dann als Mitspieler im Klärungsstich zulegen.
+
+Die Prüfung läuft jeweils auf der letzten Stufe. Wer alle sieben Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“.
+
+[shot smear | Schmieren oder sparen: Karten des Stichs und eine Frage.] [shot endgame | Endspiel mit offenen Karten.] [shot solo | Solo oder nicht? Dein Blatt vor dem Spiel.]
+
+## Techniken (T1 bis T8)
+
+Das sind Merktechniken. Jede wird kurz erklärt; ihre Hilfe ist erst sichtbar und wird von Hand bedient, dann blass, dann nur noch im Kopf. **Zählwerk** (feste Fächer statt loser Zahlen), **Was fehlt mir?** (nur das Fehlende zählen, herunter statt hinauf), **Umstecken** (zwei Zähler in zwei Kanälen), **Waage** (Abweichung statt Summe), **Porzellanladen** (Bilder zerstören), **Nachlese** (der Stich als Geschichte), **Fester Auslöser** (zählen, wenn der Stich umgedreht wird) und **Kassensturz** (die Probe auf 240).
+
+# Freies Spiel
+
+Hier spielst du ganze Partien nach den vollen Regeln gegen drei Computergegner. Du tippst die Karte, die du legen willst; erlaubte Karten sind hell. Ein angefangenes Spiel wird nach jedem Zug gespeichert und geht beim nächsten Öffnen weiter.
+
+## Vor dem Spiel
+
+Die Seite vor jedem Spiel zeigt, wer am Tisch sitzt, und dein Blatt. Oben stellst du die **Gegnerstufe** ein (Anfänger, Einfach, Mittel, Stark, Profi) und wählst zwischen **Freier Runde** und **Turnier**. Unter dem Blatt steht **Vorbehalt**: gesund, eine Hochzeit (angesagt oder still) oder ein Solo. Ab der Stufe „Mittel“ spielen auch die Computergegner Soli, wenn es sich für sie lohnt. An- und Absagen gehen bis „schwarz“, die Punkteliste läuft über alle Spiele.
+
+Wie gut die Gegner spielen, bestimmt die Stufe. Wie sie spielen, bestimmt ihr Charakter: Am Tisch sitzen drei von acht erfundenen Figuren. Greta sagt gern an, Anton ist vorsichtig mit Ansagen, Ilse zieht gern Trumpf, Bruno spielt gern Solo, Frieda spielt nach Lehrbuch, Konrad ist vorsichtig und zieht Trumpf, Wilma wagt Ansagen und Soli, Henning spielt selten ein Solo. Mit jeder neuen Liste kommen andere an den Tisch.
+
+[shot freedeal | Vor dem Spiel: Gegnerstufe, Tisch, dein Blatt und der Vorbehalt.]
+
+## Am Tisch
+
+Wer Re, Kontra oder eine Absage sagt, eine Hochzeit oder ein Solo ansagt oder Schweine zeigt, bekommt für einen Moment eine kleine Sprechblase an seinem Platz. Die Gegner sagen es dazu mit ihrer eigenen Stimme (abschaltbar in den Einstellungen), und ab und zu freuen oder ärgern sie sich nach einem Spiel. Die Ansagen stehen außerdem in der Zeile unter dem Stich.
+
+Unter deinem Blatt liegen drei Knöpfe: der Ansageknopf (Re oder Kontra, danach die Absagen), **Tipp** und **Zurücknehmen**. Rechts davon der Schalter **Spickzettel**.
+
+[shot free | Ein Spiel läuft: die Gegner mit Partei und Ansage, in der Mitte der Stich.]
+
+## Turnier und Punkteliste
+
+Die **Freie Runde** läuft, so lange du willst; die Punkteliste zählt alle Spiele. Das **Turnier** hat 24 Spiele mit einem Pflichtsolo für jeden, nach den Turnierregeln: Beim Pflichtsolo spielt der Solist auf, danach gibt derselbe Geber noch einmal; ein Lustsolo gibt es erst nach dem eigenen Pflichtsolo; wer am Ende noch eins schuldet, wird vorgeführt. Platz und Punkte kommen in die Statistik. Wer zwischen Freier Runde und Turnier wechselt, beginnt eine neue Punkteliste.
+
+## Tipp mit Begründung
+
+**Tipp** zeigt die Karte, die der starke Computergegner an deiner Stelle spielen würde, und sagt in einer Zeile, warum: mit den Grundsätzen der Lektionen S1, S4, S5 und S6 (schmieren, sparen, knapp übernehmen, Fuchs nicht hergeben, Fehl-Ass mit Laufchance, Trumpf ziehen, frei machen, Lusche). Der Grund nutzt nur, was du wissen kannst: Kennst du die Parteien noch nicht, nennt er keinen, der davon abhängt. Passt keiner, steht dort „Bringt hier im Schnitt am meisten.“ Darunter steht, wie viele Spielpunkte die Karte im Schnitt mehr bringt als die zweitbeste.
+
+[shot freetip | Der Tipp: eine Karte, ein Grund und der Abstand zur zweitbesten.]
+
+## Spickzettel
+
+Der Spickzettel ist eine Zählhilfe zum Lernen und anfangs aus. Du schaltest ihn in den Einstellungen ein oder mit dem Schalter „Spickzettel“ rechts unter deinem Blatt. Der Zettel unter den Schaltflächen zeigt, was du selbst hättest mitzählen können, und sonst nichts: welche hohen Trümpfe noch draußen sind (Dullen, Damen, die Buben zusammen, Füchse; die Zahl im Kreis ist die Anzahl bei den anderen), wie viele Trümpfe draußen, gespielt und bei dir sind, und je Fehlfarbe, wie viele Karten die anderen noch halten. Ein kleines Medaillon hinter einer Farbe heißt: Diese Figur hat die Farbe nicht bedient und ist dort frei. Blass ist, was nicht mehr draußen ist. Der Zettel richtet sich nach dem Spiel (mit oder ohne Neunen, Solo, Schweine erst, wenn sie gelten). Spiele mit Spickzettel zählen ganz normal; die Spielstatistik nennt aber ihre Anzahl.
+
+[shot freeaids | Mit Spickzettel: unten die Zählhilfe.]
+
+## Zurücknehmen und Zählfrage
+
+**Zurücknehmen** nimmt deine letzte Karte (und was danach kam) zurück. Das kostet nichts; die Statistik zählt nur mit, wie oft du es brauchst.
+
+Die **Zählfrage** ist eine Übung mitten im Spiel. Auf Wunsch fragt das Spiel ab und zu oder oft nach einem Stich, wie viele Augen deine Partei hat (wenn du deinen Partner kennst) oder du in deinen Stichen. Du stellst sie auf der Seite vor dem Spiel ein: aus, ab und zu oder oft.
+
+## Ergebnis und Auswertung
+
+Nach dem Spiel siehst du, wer gewonnen hat, die Augen als Balken, wie sich der Spielwert zusammensetzt und die Punkteliste. Darunter stehen vier Knöpfe: **Partie auswerten**, **Als Text**, **Nächstes Spiel** und **Spielstatistik**.
+
+[shot freeresult | Das Ergebnis: Augen, Wertung und Punkteliste.]
+
+**Partie auswerten:** Der starke Computergegner rechnet jede deiner Karten aus deiner damaligen Sicht nach und zeigt die teuren, mit ihrem ungefähren Preis in Spielpunkten und einer Zeile, warum die bessere Karte besser war. Die Zeile nennt denselben Grundsatz wie der Tipp und die Lektionen der Spielführung („Schmieren: Der Stich gehört euch.“, „Knapp übernehmen: …“, „Trumpf ziehen: …“), gemessen an der Karte, die du gelegt hast, und nur aus dem, was du in dem Moment wissen konntest. Gerechnet wird gegen die Computergegner dieser App; es sind Durchschnitte über viele mögliche Verteilungen der verdeckten Karten, keine Gewissheit.
+
+**Stelle ansehen:** Tippe auf einen Zug der Liste. Du siehst den Tisch in diesem Moment: den Stich bis dahin, wer was gelegt hat, deine Hand von damals (die bessere Karte und die fast so guten angehoben, nicht erlaubte grau), den Preis und den Grund. Mit „Stich zurück“ und „Stich weiter“ blätterst du durch die Stiche davor.
+
+**Von hier neu spielen:** Bei Partien aus dem freien Spiel kannst du an dieser Stelle noch einmal einsteigen: dieselbe Verteilung, dieselben Züge bis zu dieser Entscheidung, dann spielst du weiter gegen Gegner derselben Stufe. Eine solche Übungsstellung zählt nicht: keine Punkteliste, keine Statistik, keine Wertung, kein Turnierspiel. Oben steht „Übungsstellung – zählt nicht“. Danach geht es zurück zur Auswertung oder mit einem neuen Spiel der alten Runde weiter; die laufende Runde wartet so lange beiseite, auch wenn du die App schließt.
+
+[shot freestelle | Eine Stelle der Auswertung: die gelegte Karte, die bessere und der Grund.]
+
+**Als Text:** legt das Spiel (Blätter, Ansagen, Stiche, Ergebnis) als Textdatei in die Dokumente und kopiert es, außer unter Android, zugleich in die Zwischenablage.
+
+## Meine Fehler
+
+Aus deinen eigenen gezählten freien Spielen merkt sich die App Stellen, an denen die Auswertung eine deutlich teure Karte gefunden hat (ab etwa einem Viertel Spielpunkt, mit 300 Verteilungen nachgeprüft; höchstens drei je Spiel, die neuesten 30 bleiben). Auf der Startseite zeigt **Meine Fehler**, wie viele heute dran sind.
+
+Du siehst dein Blatt von damals, dann den Tisch (den Stich bis dahin, die Parteien, soweit du sie kennen konntest, sonst „noch offen“) und bis zu vier Karten zur Wahl; darunter ist die Karte, die du im Spiel gelegt hast. Richtig ist die beste Karte oder eine, die fast so gut ist. Danach steht dort, was die beste Karte war, was deine damals gekostet hat und der Grundsatz dahinter. Eine Stelle, die du an zwei verschiedenen Tagen richtig gelöst hast, kommt nicht wieder; eine falsche Antwort kostet nichts, die Stelle kommt einfach noch einmal. Übungsstellungen und Spiele aus Lektionen kommen nicht hinein.
+
+[shot mineask | Meine Fehler: dieselbe Stelle noch einmal.] [shot minedone | Danach: die beste Karte und was deine gekostet hat.]
+
+## Wertung
+
+Im freien Spiel hast du eine **Wertung**, eine Zahl, die mit jedem Spiel gegen die Stärke der Gegner mitwächst oder sinkt; sie startet bei 1000 und steht oben neben der Spielnummer.
+
+# Spiel des Tages, Zählprobe, Wiederholen
+
+## Spiel des Tages
+
+Dasselbe Spiel für alle an einem Tag: Du siehst es als Zuschauer und gibst die Augen beider Parteien an. Ein exakt gezähltes Tagesspiel bringt das Abzeichen „Tagesspiel“. Das Ergebnis lässt sich als Text kopieren (nicht unter Android) und mit anderen vergleichen.
+
+## Zählprobe
+
+Drei Spiele zusehen, drei selbst spielen, jedes Mal die Augen der Gegenpartei. Die Probe misst, wo du stehst, und steht mit ihren Ergebnissen in der Kladde. Mach sie ab und zu; Vergleichen lohnt mehr als ein einzelner Wert.
+
+[shot probe | Die Zählprobe: die Augen der Gegenpartei.]
+
+## Wiederholen und Training
+
+**Wiederholen:** Karten, Stichmuster und Lektionen, die laut Karteikasten heute fällig sind; die Zahl auf dem Knopf sagt, wie viele es sind.
+
+**Training:** Wenn sich eine Fehlerart häuft (etwa Asse als Zehn), bietet die Startseite eine Runde genau dagegen an. Ohne gehäufte Fehler steht dort „Kein Training fällig“.
+
+**Serie:** Die Serie zählt Übungstage. Zwei freie Tage je Woche unterbrechen sie nicht, und wenn sie doch reißt, wird dir nichts weggenommen.
+
+# Kladde, Statistik, Abzeichen
+
+## Kladde
+
+Die Kladde ist dein Heft: die Trefferquote je Lektion, deine häufigste Fehlerart, die Zählproben, die Trefferquote am echten Tisch neben der in der App, die Einschätzung der Gewinnchance gegen das Ergebnis (aus der Lektion „Gewinne ich“), das Spiel des Tages und die Abzeichen.
+
+[shot kladde | Die Kladde: Trefferquote je Lektion, Überblick und Abzeichen.]
+
+## Spielstatistik
+
+Jedes freie Spiel wird gespeichert, getrennt nach der Regeleinstellung (Neunen, Dulle, Schweine, Sonderpunkte) und der Gegnerstufe: Spiele, gewonnen, Punkte und Augen je Spiel, Anteil Re, Soli, Ansagen, Zählfragen, Tipps, zurückgenommene Karten und Spiele mit Spickzettel. Dazu kommen die Wertung, die Turniere und die **Zählkurve**: der Anteil richtig gezählter Augen je Woche, in den Lektionen und im freien Spiel. Du findest die Statistik in der Kladde und nach jedem freien Spiel.
+
+**Bilanz gegen die Figuren:** Für jede Figur, mit der du gezählte freie Spiele gespielt hast: wie viele, wie viele davon ihr als Partner zusammen gewonnen habt, wie viele du gegen sie gewonnen und verloren hast, und deine Spielpunkte in diesen Spielen. Übungsstellungen zählen nicht mit.
+
+**Fehlerbild:** Jedes gezählte freie Spiel wird nachgerechnet wie in der Auswertung, sofort, wenn du die Auswertung öffnest, sonst beim nächsten Öffnen der Spielstatistik (dort steht dann kurz, wie viele Spiele noch nachgerechnet werden). Die Statistik zeigt die drei teuersten Gründe: wie oft und wie viele Spielpunkte zusammen, mit einem Rat dazu, etwa „Den Fuchs nur in einen Stich geben, den die eigene Partei sicher bekommt“. Teure Karten ohne einfachen Grund stehen gesammelt unter „Teure Karten ohne einfachen Grund“.
+
+[shot stats | Die Spielstatistik: Zählkurve, Fehlerbild, Bilanz gegen die Figuren und die Spiele je Regeln und Gegner.]
+
+## Abzeichen
+
+Es gibt zwölf Abzeichen: Fuchs gefangen (eine Fehlerart behoben), Doppelkopf (einen Stich ab 40 Augen richtig mitgezählt), Karlchen (die letzte Aufgabe einer Prüfung richtig), Schwarz (eine Sitzung ohne Fehler), Eine Woche dabei (sieben Übungstage in Folge), Augenzähler, Kartengedächtnis, Menschenkenner und Blattleser (die Lehrgänge Augen, Karten, Partner und Blatt geschafft), Probe bestanden (eine Zählprobe ohne Fehler), Tagesspiel (das Spiel des Tages exakt gezählt) und Spielführer (der Lehrgang Spielführung geschafft). Sie stehen auf der Startseite als Zahl und in der Kladde als Medaillen.
+
+# Am echten Tisch
+
+## Abendprotokoll
+
+Nach Spielen am echten Tisch trägst du deine Zählung und das ausgezählte Ergebnis ein, je Spiel ein Eintrag. Die Kladde zeigt dir dann, wie oft du am echten Tisch exakt richtig lagst, neben deiner Quote in der App. So siehst du, ob das Üben am Tisch ankommt.
+
+[shot log | Das Abendprotokoll: bisherige Einträge und die Felder für den nächsten.]
+
+## Blatt eingeben
+
+Unten im Abendprotokoll steht **Blatt eingeben**. Du tippst ein Blatt vom echten Tisch ein (jede Karte bis zu zweimal; ein dritter Tipp nimmt sie wieder heraus), sagst, wer herauskommt, und tippst „Auswerten“. Die App nennt Trümpfe, hohe Trümpfe, Fehl-Asse und fehlende Farben, die Spielpunkte im Schnitt für nichts, Re oder Kontra und „keine 90“ (mit beiden Kreuz-Damen: Hochzeit und stille Hochzeit) und das beste Solo, jeweils mit einem kurzen Urteil. Gerechnet wird gegen die Computergegner dieser App mit 300 Verteilungen der übrigen Karten; das dauert ein paar Sekunden, und der Bildschirm bleibt dabei bedienbar. Im Querformat stehen die Karten links und die Auswertung rechts.
+
+[shot handentry | Blatt eingeben: die Karten antippen, dann auswerten.]
+
+# Einstellungen
+
+Die Einstellungen sind in drei Gruppen geordnet; jeder Knopf schaltet bei einem Tipp zur nächsten Möglichkeit weiter.
+
+[shot settings | Die Einstellungen: Regeln, Ton und Anzeige, Fortschritt.]
+
+## Regeln
+
+Vorgabe sind diese **Hausregeln**: ohne Neunen (40 Karten, 10 Stiche), die zweite Herz-Zehn (Dulle) sticht die erste, und Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe) sind verdeckt ausspielbar: Sie gelten ab dem ersten gespielten Karo-Ass. Jede Regel lässt sich umstellen:
+
+- mit Neunen (48 Karten, 12 Stiche);
+- die erste Herz-Zehn gewinnt (Turnierregel);
+- Schweine vor dem ersten Stich ansagen (Turnierregel: aus) oder ganz aus;
+- Sonderpunkte an oder aus.
+
+Die **Turnierregeln** des Deutschen Doppelkopf-Verbands erreichst du, indem du mit Neunen spielst, die erste Herz-Zehn gewinnen lässt und Schweine ausschaltest. Ein Wechsel gilt ab der nächsten Aufgabe. Statistik und Wertung führen die Regeleinstellungen getrennt.
+
+## Ton und Anzeige
+
+- **Klänge** (Karten, Richtig und Falsch): aus, leise, mittel, laut.
+- **Musik:** aus, leise, mittel, laut; anfangs leise. Menü, Lektion und Tisch haben je ihre Musik, dazu kommt ein kurzes Stück nach einem gewonnenen Spiel und nach einer Turnierliste.
+- **Stimmen:** aus oder an. Die Gegner sprechen ihre Ansagen und freuen oder ärgern sich ab und zu nach einem Spiel.
+- **Schriftgröße:** 100 bis 140 Prozent.
+- **Große Indizes:** größere Buchstaben und Zahlen in den Kartenecken.
+- **Spickzettel im freien Spiel:** an oder aus.
+- **Tischdecke** und **Kartenrücken:** Grün ist die Vorgabe. Weitere Tischdecken (Blau, Weinrot) und der rote Kartenrücken werden mit geschafften Lektionen frei; der Rücken mit dem alten Blau und die beiden eigenen Muster (Grün mit Rauten, Nachtblau mit Sternen) sind von Anfang an da. Eine kleine Vorschau zeigt Karte und Rücken auf der gewählten Decke.
+
+## Fortschritt
+
+**Fortschritt exportieren** schreibt die Datei `DokoCount-Fortschritt.json` in die Dokumente (Windows, Linux) bzw. in den App-Ordner auf dem Speicher (`Android/data/app.dokocount.trainer/files`); **Fortschritt importieren** liest sie dort wieder ein. So kommt dein Stand vom Telefon auf den PC und zurück oder übersteht einen Wechsel des Geräts.
+
+# Steuerung
+
+Die App lässt sich auf allen Geräten mit Touch, Maus, Tastatur und Gamepad bedienen. Im Querformat liegt beim Spielen der Tisch links und die Eingabe rechts.
+
+## Touch, Maus und Tastatur
+
+Ein Tipp mit dem Finger oder ein Linksklick mit der Maus ist dasselbe. Karten, Knöpfe, Stiche und Rasterfelder werden angetippt. Zurück geht es mit dem Pfeil oben links, mit Escape am Computer und mit der Zurück-Taste unter Android. Auf dem Computer tippst du Zahlen auch mit den Zifferntasten, bestätigst mit Enter und korrigierst mit der Rücktaste.
+
+## Gamepad und Steam Deck
+
+Sobald du eine Taste des Pads drückst, zeigt ein goldener Rahmen, wo du stehst; tippst du auf den Bildschirm oder bewegst die Maus, verschwindet er wieder. Der erste Druck zeigt den Rahmen nur, er löst noch nichts aus.
+
+| Taste | Wirkung |
+|---|---|
+| Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung; lange Listen rollen mit |
+| A (unterer Knopf) | den Knopf mit dem Rahmen antippen |
+| B (rechter Knopf) | zurück (wie Escape) |
+| Start | zur Startseite |
+| L1 und R1 (Schultertasten) | durch die Karten der Hand, die du spielen darfst |
+
+[shot padhome | Mit dem Pad: Der goldene Rahmen zeigt, wo du stehst.] [shot padfree | In der Hand: Die gewählte Karte steht höher.]
+
+**Karten spielen:** In der Hand wanderst du mit links und rechts (oder L1 und R1) von Karte zu Karte; die gewählte Karte steht etwas höher und hat einen goldenen Rand, A spielt sie. Hoch und runter verlassen die Hand zu den Knöpfen (Ansagen, Tipp, Merkzeichen). Im Merkmodus wandert der Rahmen über alle Karten, A markiert sie.
+
+**Zahlen:** Das Zahlenfeld ist ein Knopfraster: Ziffer wählen, A, zum Schluss OK. Auf dem Steam Deck gehen Pad und Touchscreen gleichzeitig.
+
+# Regeln kurz
+
+DokoCount folgt den Turnier-Spielregeln des Deutschen Doppelkopf-Verbands (TSR, Stand 21.02.2026); die Abschnittsnummern stehen in Klammern.
+
+## Das Spiel
+
+Doppelkopf wird zu viert gespielt, jede Karte gibt es zweimal. Ohne Neunen sind es 40 Karten, jeder hat 10, und es gibt 10 Stiche; mit Neunen sind es 48 Karten und 12 Stiche. Es sind immer 240 Augen im Spiel:
+
+| Karte | Ass | Zehn | König | Dame | Bube | Neun |
+|---|---|---|---|---|---|---|
+| Augen | 11 | 10 | 4 | 3 | 2 | 0 |
+
+**Trümpfe** von hoch nach niedrig: die Herz-Zehnen (Dullen), die Damen (Kreuz, Pik, Herz, Karo), die Buben (Kreuz, Pik, Herz, Karo), dann Karo-Ass (Fuchs), Karo-Zehn, Karo-König (und die Karo-Neun, wenn mit Neunen gespielt wird). Die übrigen Farben (Kreuz, Pik, Herz) heißen Fehlfarben; in ihnen gilt die Reihenfolge Ass, Zehn, König (Neun).
+
+Die ausgespielte Farbe muss bedient werden (TSR 5.2.2); wer nicht kann, darf jede Karte legen (5.2.3). Von zwei gleichen Karten gewinnt die zuerst gelegte (5.3.3). Die zweite Dulle sticht die erste, solange die Hausregel gilt.
+
+## Parteien
+
+Wer eine Kreuz-Dame hat, spielt **Re**; die beiden ohne Kreuz-Dame spielen **Kontra**. Wer beide Kreuz-Damen hat, wählt vor dem Spiel (TSR 4.4.1): eine **Hochzeit** ansagen (4.4.3; wer den ersten Stich gegen ihn macht, spielt mit ihm), eine **stille Hochzeit** (4.4.5; er spielt allein wie im Karo-Solo und schreibt dreifach) oder ein **Solo**. Beim Solo (Damen-, Buben-, Farbsolo oder Fleischloser) spielt einer allein gegen die drei anderen; der Solist schreibt den Spielwert dreifach, ob er gewinnt oder verliert (7.2.4). Im Turnier muss jeder ein Pflichtsolo spielen (4.2.3); ein Lustsolo kommt zusätzlich (4.3.1).
+
+**Schweine:** Hat jemand beide Karo-Asse, sind sie nach der Hausregel die höchsten Trümpfe; sie gelten ab dem ersten gespielten Karo-Ass.
+
+## Gewinnen, An- und Absagen
+
+Re gewinnt mit 121 Augen, Kontra mit 120. Re und Kontra kannst du ansagen (TSR 6.2.2): ohne Neunen mit mindestens 9 von 10 Karten in der Hand statt 11 von 12. Danach sind Absagen möglich: „keine 90“, „keine 60“, „keine 30“ und „schwarz“ (6.3.2, 6.3.4); jede Absage enthält die Ansage. Eine Absage verlangt von der Gegenseite, unter der Grenze zu bleiben.
+
+Das Spiel bringt der Gewinnerpartei Spielpunkte (7.2.2), und die Punkteliste schreibt sie allen Mitgliedern der Partei gut und der anderen ab:
+
+- ein Punkt fürs Gewinnen und je einer für jede Grenze, unter der die Gegenseite geblieben ist („unter 90“, „unter 60“, „unter 30“, „schwarz“),
+- zwei Punkte für die Ansage von Re oder Kontra und weitere für jede Absage,
+- einen Punkt für Kontra, wenn Kontra gegen die Kreuz-Damen gewinnt,
+- Sonderpunkte (7.2.3): **Doppelkopf** (ein Stich mit 40 Augen oder mehr), **Fuchs gefangen** (ein Karo-Ass der Gegenseite im eigenen Stich) und **Karlchen** (der Kreuz-Bube macht den letzten Stich).
+
+Im Solo gibt es keine Sonderpunkte (7.2.4). Die genaue Wertung zeigt die App im Ergebnis.
+
+# Herkunft
+
+DokoCount ist ein unabhängiges Projekt; es steht in keiner Verbindung zum Deutschen Doppelkopf-Verband oder zu anderen Rechteinhabern. Die vollständige Liste mit Lizenzen liegt als `CREDITS.txt` bei; hier das Wichtigste.
+
+- **Kartenbilder:** Bube, Dame, König und die Rückseite stammen nach einem Blatt im Berliner Bild von Joh. Müller, Schaffhausen, 1863 bis 1873 (Bibliothèque nationale de France, Gallica), gemeinfrei und für die App bearbeitet. Ass, Zehn, Neun und die Farbzeichen sind selbst gezeichnet; das Icon ebenso.
+- **Musik:** lokal erzeugt mit ACE-Step 1.5.
+- **Stimmen:** Die Stimmen der acht Mitspieler sind lokal mit Qwen3-TTS gemacht. Es sind erfundene Stimmen, keiner realen Person nachgebildet.
+- **Schrift:** Barlow, SIL Open Font License 1.1.
+- **Bibliotheken:** raylib 5.5 (zlib/libpng-Lizenz), JSON for Modern C++ 3.11.3 (MIT) und für die Tests doctest 2.4.11 (MIT).
+- **Regeln:** Turnier-Spielregeln des Deutschen Doppelkopf-Verbands e. V., Stand 21.02.2026, nachprogrammiert.
+- **Zeichen und Konventionen:** Die Signale der Computergegner und der Lektionen P6 bis P8 folgen der Zusammenstellung „Im Turnierspielbetrieb des Deutschen Doppelkopfverbandes (DDV) übliche Konventionen“; kein Text daraus ist enthalten.
+- **Starker Computergegner:** eigene Umsetzung (Stichprobensuche, exakte Endspiele). Die Idee, gezogene Kartenverteilungen nach Schlüssen aus dem Spiel zu gewichten, stammt aus FreeDoko; von dort ist kein Code übernommen.
+
+Alle Mitspieler und Figuren der Rahmengeschichte sind erfunden.

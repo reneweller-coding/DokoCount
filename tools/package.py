@@ -1,4 +1,4 @@
-"""Packs the built program into dist/: a Windows zip (program, assets, manual, credits) and the APK.
+"""Packs the built program into dist/: a Windows zip (program, assets, manual as PDF, credits) and the APK.
 
     python tools/package.py
 
@@ -21,6 +21,9 @@ def main() -> None:
     version = version.group( 1 )
     dist = ROOT / "dist"
     dist.mkdir( exist_ok=True )
+    manual = ROOT / "docs" / "manual" / "DokoCount-Handbuch.pdf"  # py -3 tools/manual/make_manual.py; not in the APK
+    if not manual.is_file():
+        print( f"no manual at {manual}: python tools/manual/make_manual.py first" )
 
     exe = ROOT / "bin" / "msvc" / "DokoCount.exe"
     if not exe.is_file():
@@ -32,6 +35,8 @@ def main() -> None:
             if f.is_file():
                 z.write( f, "DokoCount/assets/" + f.relative_to( ROOT / "assets" ).as_posix() )
         z.write( ROOT / "docs" / "HANDBUCH.md", "DokoCount/Handbuch.md" )
+        if manual.is_file():
+            z.write( manual, "DokoCount/DokoCount-Handbuch.pdf" )
         z.write( ROOT / "docs" / "CREDITS.txt", "DokoCount/CREDITS.txt" )
     print( f"{target} ({target.stat().st_size // 1024} KB)" )
 
@@ -48,6 +53,8 @@ def main() -> None:
                 if f.is_file():
                     t.add( f, "DokoCount/assets/" + f.relative_to( ROOT / "assets" ).as_posix() )
             t.add( ROOT / "docs" / "HANDBUCH.md", "DokoCount/Handbuch.md" )
+            if manual.is_file():
+                t.add( manual, "DokoCount/DokoCount-Handbuch.pdf" )
             t.add( ROOT / "docs" / "CREDITS.txt", "DokoCount/CREDITS.txt" )
         print( f"{out} ({out.stat().st_size // 1024} KB)" )
     else:
