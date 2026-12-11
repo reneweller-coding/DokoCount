@@ -824,3 +824,26 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Vorbehalt, Tisch und Tipp, Auswertung (Liste und Stelle), Kladde, Einstellungen und Blatt eingeben angesehen;
     nichts abgeschnitten oder überlappend. Die Hochformat-Seiten erscheinen dort verkleinert (Faktor 0,625), die
     Schrift ist klein, aber lesbar; auf dem Deck prüfen.
+- **Version 1.3.0 – Spielstärke, gemessen in der Arena** (Renes Auftrag, 10./11.12.2026):
+  - `tools/arena.cpp`: Duplikat-Spiel; A und B nacheinander auf demselben Platz derselben Verteilung, die übrigen
+    Plätze mit einem festen Feld (hier Stufe 1). Ergebnis in Spielpunkten je Spiel mit 95-%-Spanne. Optionen des
+    starken Bots hinter Schrägstrichen (Lesen, alte feste Regeln, exakte Stiche, Stichproben, Ansage-Verschiebung,
+    Solo-Schwelle, Ansagen lesen). Läuft mit niedriger Priorität.
+  - Ergebnisse (je 1000 Verteilungen, Feld Stufe 1):
+    | Vergleich | Spielpunkte je Spiel | Folge |
+    |---|---|---|
+    | Spiel lesen (Faktor 0,5) gegen nicht lesen | +0,13 (±0,06) | an für die starken Stufen und den Tipp (`ReadMiss`) |
+    | Lesen ohne die alten festen Regeln | +0,14 (±0,06) | alte Regeln bleiben (unter lauter starken Bots −0,16 ±0,09) |
+    | neue Ass-Regel im Modell aus | −0,03 (±0,06) | bleibt an |
+    | starke Ansagen gegen einfache | +0,16 (±0,04) | bleiben |
+    | Ansageschwellen −0,15 / +0,15 / −0,30 gegen −0,15 | +0,03 / −0,02 / +0,01 (je ±0,02) | Schwellen um 0,15 gesenkt |
+    | Solo-Schwelle 0,2 bzw. 0,8 gegen 0,5 | je −0,01 (±0,02) | bleibt 0,5 |
+    | Ansagen der anderen lesen | +0,02 (±0,03) | aus (Option `m_callMiss`) |
+    | 60 statt 30 Stichproben | +0,12 (±0,07) | Stufe 3: 60, Stufe 4: 150; das Zeitbudget des Geräts deckelt |
+    | vier statt drei exakte Endstiche | abgebrochen | mehr als sechsmal so langsam; bleibt bei drei |
+  - Mehrkern: die Welten in festen Paketen auf bis zu acht Fäden, je Welt ein eigener Startwert (gleiches Ergebnis
+    unabhängig von der Zahl der Fäden). Auf dem Telefon nicht gemessen.
+  - Gegner mit Charakter: acht erfundene Figuren (Greta, Anton, Ilse, Bruno, Frieda, Konrad, Wilma, Henning) mit
+    Verschiebungen für Ansagen und Soli und Vorliebe fürs Trumpfziehen; die Stufe bestimmt die Stärke.
+  - Anfängerstufe: statt einer Zufallskarte in einem von vier Fällen ein typischer Anfängerfehler (höchster Trumpf,
+    wo ein kleiner reicht; Volle verschenkt; blanke Zehn ausgespielt); in der Arena −0,07 (±0,04) gegen vorher.
