@@ -872,3 +872,14 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     der auf einen Fehler deutet. Zeit je Karte am PC: Stufe 3 31 ms, Stufe 4 68 ms.
   - „Blatt eingeben“ rechnet auf einem losgelösten Faden (`std::packaged_task`): Umschalten der Neunen oder Beenden
     während der Rechnung hält den Bildschirm nicht mehr an.
+- **Titelbild und Startbildschirm** (Renes Auftrag, 11.12.2026):
+  - Bild lokal mit FLUX.2-dev gemalt (`tools/make_title.py`: Prompt, Seeds 1 bis 8 mit 1920 x 1088, gewählt Seed 7; Rohbild
+    `tools/title/title_raw.jpg`). Daraus der Zusammenbau: Logo „DokoCount“ in Barlow (OFL), GitHub-Vorschau
+    `art/github/social.png` (1280 x 640), itch-Titelbild `art/itch/cover.png` (630 x 500) und die Bilder der App in
+    `assets/title/` (JPG 1080 x 1050 und Logo, zusammen 300 KB). Die Steam-Bilder (Kapsel, breit, Hero, Logo, Icon)
+    kommen aus der gemeinsamen Pipeline `G:\Tools\Games\_SteamArt` (Eintrag `DokoCount`, Ausgabe dort in `DokoCount/`).
+  - Neuer Bildschirm `ScreenE::TITLE` vor Startseite und Willkommen (`App::title`): das Bild oben (die linke Hälfte im
+    geteilten Querformat), darunter Logo, „Doppelkopf zählen lernen“ und „Antippen zum Starten“. Tipp, Klick, Enter,
+    Leertaste oder A geht weiter (neue Spieler dann zum Willkommen); keine Wartezeit, keine eigene Musik. Im Autoplay
+    übersprungen; `--screen title` zeigt ihn. Abweichung vom Auftrag: ein Bild für beide Lagen statt zweier Zuschnitte,
+    weil die Leinwand im Querformat nur beim Spielen geteilt ist und der Titel diese Teilung gleich nutzt.

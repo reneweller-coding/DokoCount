@@ -87,7 +87,8 @@ App::App( Ui &ui, const OptionsT &options )
     m_ui.audio().setVoices( choice( "voices", 1 ) != 0 );
     m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
-    m_screen = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
+    m_afterTitle = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
+    m_screen     = options.m_autoplay ? ScreenE::HOME : ScreenE::TITLE;
     if ( m_options.m_autoplay )
     {
         trainer::LearnerProfileT strong;
@@ -111,6 +112,8 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::STATS;
     else if ( m_options.m_screen == "handentry" )
         m_screen = ScreenE::HANDENTRY;
+    else if ( m_options.m_screen == "title" )
+        m_screen = ScreenE::TITLE;
     else if ( m_options.m_screen == "intro" )
         m_screen = ScreenE::INTRO;
     else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice, freetip
@@ -150,11 +153,11 @@ bool App::frame()
     static long frames = 0;
     m_now              = m_options.m_autoplay ? ++frames / 60.0 : GetTime();
     musicFrame();
-    m_ui.beginFrame( m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
+    m_ui.beginFrame( m_screen == ScreenE::TITLE || m_screen == ScreenE::SESSION || m_screen == ScreenE::FREE ||
                      ( m_screen == ScreenE::REVIEW && m_reviewPick >= 0 && m_review ) || m_screen == ScreenE::HANDENTRY );
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
-        if ( m_screen == ScreenE::HOME )
+        if ( m_screen == ScreenE::HOME || m_screen == ScreenE::TITLE )
             m_quit = true;
         else
             m_screen = ScreenE::HOME;
@@ -173,6 +176,7 @@ bool App::frame()
     m_ui.drawBackground();
     switch ( m_screen )
     {
+    case ScreenE::TITLE: title(); break;
     case ScreenE::INTRO: intro(); break;
     case ScreenE::HOME: home(); break;
     case ScreenE::SETTINGS: settings(); break;
