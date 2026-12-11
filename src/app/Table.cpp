@@ -174,7 +174,7 @@ void App::drawTrick( const std::vector<doko::Card> &trick, int leader, int count
 }
 
 int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                   const std::vector<bool> &raised, const doko::Game *game, std::vector<Rectangle> *boxes )
+                   const std::vector<bool> &raised, const doko::Game *game, std::vector<Rectangle> *boxes, int pick )
 {
     if ( boxes )
         boxes->assign( cards.size(), Rectangle{} );
@@ -194,15 +194,25 @@ int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, c
         const bool   lift = i < raised.size() && raised[ i ];
         const bool   ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
         Rectangle    box  = { left + at * step, y - ( lift ? raise : 0.0f ), width, width * CardRatio };
-        m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
-        if ( boxes )
-            ( *boxes )[ i ] = box;
-        // The visible strip of an overlapped card is what a tap hits.
+        // The visible strip of an overlapped card is what a tap hits; the gamepad goes along the cards to play.
         Rectangle hitBox = box;
         if ( at + 1 < cards.size() )
             hitBox.width = step;
-        if ( m_ui.tapped( hitBox ) )
+        const TargetE kind = pick == 2 || ( pick == 1 && ok ) ? TargetE::CARD : TargetE::NONE;
+        if ( m_ui.tapped( hitBox, kind ) )
             hit = static_cast<int>( i );
+        const bool cursor = kind == TargetE::CARD && m_ui.focused();
+        // The cursor's card is raised a bit; its ring, too, stays below the cut of the split view.
+        if ( cursor && !lift )
+            box.y -= raise;
+        if ( cursor && m_ui.split() && y > SplitAt )
+            box.y = std::max( box.y, SplitAt + 8.0f );
+        m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
+        if ( cursor )
+            DrawRectangleRoundedLinesEx( { box.x - 3, box.y - 3, box.width + 6, box.height + 6 }, 0.12f, 6, 4.0f,
+                                         colours::Gold );
+        if ( boxes )
+            ( *boxes )[ i ] = box;
     }
     return hit;
 }
@@ -468,7 +478,10 @@ void App::playFrame()
     SessionT       &s       = m_session;
     doko::Game     &g       = *s.m_game;
     trainer::TaskT &t       = s.m_task;
-    const bool      autoNow = m_options.m_autoplay && m_now > m_autoAt;
+    // --screen holdask and holdplay hold the autoplay at a question and at the player's card (the gamepad's pictures).
+    const bool held = ( m_options.m_screen == "holdask" && s.m_phase == PhaseE::ASK ) ||
+                      ( m_options.m_screen == "holdplay" && s.m_phase == PhaseE::PLAY );
+    const bool      autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
     const doko::PartyView view( g, 0 );
 
     // The seats with what is known of their parties.
@@ -556,7 +569,7 @@ void App::playFrame()
     const std::vector<doko::Card> legal = mine ? g.legal() : std::vector<doko::Card>();
     std::vector<bool>     &raised = s.m_widget.m_raised;
     raised.resize( g.hand( 0 ).size(), false );
-    const int hit = drawHand( g.hand( 0 ), HandY, 100.0f, legal, raised, &g );
+    const int hit = drawHand( g.hand( 0 ), HandY, 100.0f, legal, raised, &g, nullptr, s.m_widget.m_markMode ? 2 : 1 );
     if ( mine )
         m_ui.draw( m_ui.text( "ui.your_turn" ), CanvasW * 0.5f, 900.0f, 30.0f, colours::Light, AlignE::CENTRE );
     drawWidget();

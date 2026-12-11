@@ -38,6 +38,7 @@ struct OptionsT
     std::string m_screen;           ///< start on this screen ("kladde", "log", "settings", "intro")
     int         m_width    = 540;   ///< the window's width on Windows
     int         m_height   = 960;   ///< the window's height on Windows
+    std::string m_pad;              ///< gamepad steps for pictures of the focus (Ui::setPadScript())
 };
 
 /** The screens. */
@@ -442,11 +443,13 @@ private:
      *  @param[in] game when given, the cards are shown in its order: trumps first, strongest left, then Kreuz, Pik,
      *             Herz and Karo
      *  @param[out] boxes when given, where each card of cards lies
+     *  @param[in] pick where the gamepad's focus goes along the hand (its cursor: the card raised a bit): 1 the
+     *             cards in legal, 2 all cards (to mark them), 0 none
      *  @return the index of the tapped card in cards, -1 for none
      */
     int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
                   const std::vector<bool> &raised = {}, const doko::Game *game = nullptr,
-                  std::vector<Rectangle> *boxes = nullptr );
+                  std::vector<Rectangle> *boxes = nullptr, int pick = 1 );
     /** @brief The cards of a step laid out in a row.
      *  @param[in] count how many
      *  @return their boxes

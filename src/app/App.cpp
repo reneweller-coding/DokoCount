@@ -9,6 +9,7 @@
 #include "trainer_core/Simulation.h"
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -155,6 +156,9 @@ bool App::frame()
         else
             m_screen = ScreenE::HOME;
     }
+    // Start on the gamepad: home from anywhere, but it never quits.
+    if ( m_ui.padHome() )
+        m_screen = ScreenE::HOME;
 
     if ( m_screen != m_shownScreen )
     {
@@ -380,8 +384,13 @@ void App::home()
                     DrawRing( { cx, cy }, 5.0f, 6.5f, 0.0f, 360.0f, 24, Fade( colours::Ink, 0.22f ) );
             }
         }
-        if ( open && !dragging && row.y >= top - 1 && row.y + row.height <= bottom + 1 && m_ui.tapped( row ) )
+        // A row out of view is for the gamepad only; when its focus goes there, the list scrolls to show it.
+        const bool inView = row.y >= top - 1 && row.y + row.height <= bottom + 1;
+        if ( open && !dragging && m_ui.tapped( row, inView ? TargetE::BUTTON : TargetE::HIDDEN ) )
             startSession( id );
+        if ( open && !dragging && !inView && m_ui.focused() )
+            m_scroll = std::clamp( m_scroll + ( row.y < top ? top - row.y + 8.0f : bottom - row.y - row.height - 8.0f ),
+                                   std::min( 0.0f, bottom - top - content ), 0.0f );
         y += rowH;
     }
     EndScissorMode();
@@ -421,7 +430,8 @@ void App::home()
     if ( m_ui.button( { x0 + 2 * ( w3 + gap ), 1122.0f, w3, 76.0f }, m_ui.text( "ui.settings" ), 24.0f ) )
         m_screen = ScreenE::SETTINGS;
 
-    if ( m_options.m_autoplay && m_now > m_autoAt )
+    // --screen holdhome keeps the autoplay on the course map (the gamepad's pictures).
+    if ( m_options.m_autoplay && m_now > m_autoAt && m_options.m_screen != "holdhome" )
     {
         if ( next.empty() )
             m_autoDone = true;
@@ -822,11 +832,12 @@ void App::session()
         m_ui.draw( m_ui.text( "status.testing" ), CanvasW - 24.0f, 30.0f, 30.0f, colours::Gold, AlignE::RIGHT );
 
     // „Meine Fehler“ for pictures: --screen minehand, mineask and minedone hold the autoplay at the hand, at the
-    // question and at the explanation.
+    // question and at the explanation; --screen holdask holds any session at its question (the gamepad's pictures).
     const std::string &hold = m_options.m_screen;
-    const bool held = s.m_kind == KindE::MISTAKES && ( ( hold == "minehand" && s.m_phase == PhaseE::SHOW ) ||
-                                                       ( hold == "mineask" && s.m_phase == PhaseE::ASK ) ||
-                                                       ( hold == "minedone" && s.m_phase == PhaseE::FEEDBACK ) );
+    const bool held = ( s.m_kind == KindE::MISTAKES && ( ( hold == "minehand" && s.m_phase == PhaseE::SHOW ) ||
+                                                         ( hold == "mineask" && s.m_phase == PhaseE::ASK ) ||
+                                                         ( hold == "minedone" && s.m_phase == PhaseE::FEEDBACK ) ) ) ||
+                      ( hold == "holdask" && s.m_phase == PhaseE::ASK );
     const bool autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
     if ( s.m_phase == PhaseE::INTRO )
     {

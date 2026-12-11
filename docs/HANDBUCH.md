@@ -9,8 +9,7 @@ Uhr, keine Leben und keine Strafen.
 ## Starten
 
 - **Linux und Steam Deck:** Das tar.gz entpacken und `DokoCount` starten (auf dem Deck als Nicht-Steam-Spiel
-  eintragen). Mit dem Pad: Steuerkreuz oder linker Stick wandern zwischen allem, was sich antippen lässt, A tippt,
-  B geht zurück.
+  eintragen). Es lässt sich ganz mit dem Pad bedienen (siehe „Steuerung mit Gamepad“).
 - **Windows:** Das Zip entpacken und `DokoCount.exe` starten. Der Ordner `assets` muss neben der Datei liegen.
   Der Fortschritt liegt in `%APPDATA%\DokoCount\progress.json`.
 - **Android:** `DokoCount-<Version>.apk` installieren (Installation aus unbekannten Quellen erlauben). Der
@@ -18,6 +17,26 @@ Uhr, keine Leben und keine Strafen.
 
 Beim ersten Start erklären drei Seiten das Wichtigste. Danach wählst du die **Einstufung** (zwei Minuten; sie lässt
 dich Stufen überspringen, die du schon kannst) oder beginnst mit den Kartenwerten.
+
+## Steuerung mit Gamepad
+
+Auf dem Steam Deck und mit jedem Gamepad unter Windows und Linux. Sobald du eine Taste des Pads drückst, zeigt ein
+goldener Rahmen, wo du stehst; tippst du auf den Bildschirm oder bewegst die Maus, verschwindet er wieder. Der erste
+Druck zeigt den Rahmen nur, er löst noch nichts aus.
+
+| Taste | Wirkung |
+|---|---|
+| Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung; lange Listen rollen mit |
+| A | den Knopf mit dem Rahmen antippen |
+| B | zurück (wie Escape) |
+| Start | zur Startseite |
+| L1 und R1 (Schultertasten) | durch die Karten der Hand, die du spielen darfst |
+
+**Karten spielen:** In der Hand wandern links und rechts (oder L1 und R1) von Karte zu Karte; die gewählte Karte
+steht etwas höher und hat einen goldenen Rand, A spielt sie. Hoch und runter verlassen die Hand zu den Knöpfen
+(Ansagen, Tipp, Merkzeichen). Im Merkmodus wandert der Rahmen über alle Karten, A markiert sie.
+
+**Zahlen:** Das Zahlenfeld ist ein Knopfraster: Ziffer wählen, A, zum Schluss OK.
 
 ## Antworten
 

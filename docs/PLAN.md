@@ -801,3 +801,26 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Beschriftungen werden kleiner geschrieben, „Kein Fehlertraining fällig“ heißt „Kein Training fällig“.
     `--lesson mine` startet die Sitzung für Fotos.
   - Nebenbei: `tableView` und `sortForShow` aus `LessonsPlay.cpp` sind jetzt in `Generators.h` erklärt.
+- **Gamepad-Steuerung für das Steam Deck** (Renes Auftrag, 11.12.2026):
+  - Fokus: Jede Fläche, die `Ui::tapped()` (und damit `Ui::button()`) bekommt, ist ein Ziel des Pads. Die reine
+    Logik liegt ohne raylib in `app/Focus.h/.cpp` (`nextFocus`, `nextCard`, `nearestFocus`) und ist in
+    `tests/test_focus.cpp` getestet: Ziele in Fahrtrichtung, die mit dem Start in einer Linie liegen, kommen zuerst,
+    dann das nächste; hoch und runter springen nicht weiter als 300 Einheiten zur Seite. In der geteilten Ansicht wird
+    in der Lage gerechnet, die der Spieler sieht (der untere Teil rechts neben dem oberen).
+  - Der Fokus merkt sich seinen Platz in der Liste der Ziele (eine gerollte Liste, wandernde Karten); ändert sich die
+    Zahl der Ziele, sucht er das nächstgelegene. Zu Beginn: die erste spielbare Karte, sonst oben links.
+  - Arten (`TargetE`): Knopf (goldener Ring, in der geteilten Ansicht auf seine Hälfte beschnitten), Karte der Hand
+    (die Hand zeichnet den Cursor selbst: etwas angehoben, goldener Rand), verdeckt (eine aus der Liste gerollte
+    Lektion: nur das Pad kommt hin, die Liste rollt sie dann ins Bild), keine (nicht spielbare Karten, nur Zeiger).
+  - Hand (`drawHand`, neuer Parameter `pick`): Ziele sind die erlaubten Karten, im Merkmodus alle, in der
+    Auswertung keine. Links und rechts bleiben in der Hand, hoch und runter verlassen sie; L1 und R1 gehen von
+    überall in die Hand und an ihr entlang.
+  - Tasten: Steuerkreuz und linker Stick (Wiederholung alle 0,22 s), A tippt, B zurück, Start zur Startseite. Der
+    erste Druck zeigt den Fokus nur; Maus, Rad und Touch blenden ihn aus. Eine Einstellung dafür war nicht nötig.
+  - Für Bilder: `--pad` mit Schritten (u, d, l, r, Schultertasten als < und >, a), die kurz vor dem letzten Bild
+    enden; `--screen holdask`, `holdplay` und `holdhome` halten die Autoplay an einer Frage, an der eigenen Karte und
+    auf der Startseite.
+  - 1280 × 800 (Steam Deck): Startseite, Lektion mit Zahlenfeld, Lektion mit eigenem Spiel, freies Spiel mit
+    Vorbehalt, Tisch und Tipp, Auswertung (Liste und Stelle), Kladde, Einstellungen und Blatt eingeben angesehen;
+    nichts abgeschnitten oder überlappend. Die Hochformat-Seiten erscheinen dort verkleinert (Faktor 0,625), die
+    Schrift ist klein, aber lesbar; auf dem Deck prüfen.
