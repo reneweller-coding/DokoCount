@@ -35,11 +35,25 @@ std::string defaultProfile()
 {
 #if defined( __ANDROID__ )
     return std::string( GetAndroidApp()->activity->internalDataPath ) + "/progress.json";
-#else
+#elif defined( _WIN32 )
     const char     *base = std::getenv( "APPDATA" );
     std::string     dir  = std::string( base ? base : "." ) + "/DokoCount";
     std::error_code ignored;
     std::filesystem::create_directories( dir, ignored );
+    return dir + "/progress.json";
+#else
+    // Linux and the Steam Deck: the user's data folder (XDG), never the install folder, which an update replaces.
+    // Before 1.3.0 the file landed in <install>/assets/DokoCount (APPDATA is unset there); it is moved over once.
+    const char     *xdg  = std::getenv( "XDG_DATA_HOME" );
+    const char     *home = std::getenv( "HOME" );
+    const std::string base = xdg && *xdg ? std::string( xdg ) : home ? std::string( home ) + "/.local/share" : ".";
+    const std::string dir  = base + "/DokoCount";
+    std::error_code   ignored;
+    std::filesystem::create_directories( dir, ignored );
+    const std::string old = "./DokoCount"; // relative to the assets folder, where main() has changed to
+    for ( const char *name : { "/progress.json", "/freegame.txt", "/freegame-original.txt" } )
+        if ( std::filesystem::exists( old + name, ignored ) && !std::filesystem::exists( dir + name, ignored ) )
+            std::filesystem::copy_file( old + name, dir + name, ignored );
     return dir + "/progress.json";
 #endif
 }

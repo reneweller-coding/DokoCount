@@ -18,7 +18,7 @@ Dieses Handbuch erklärt die Bedienung und die einzelnen Teile der App. Die Bild
 - **Linux und Steam Deck:** das tar.gz entpacken und `DokoCount` starten. Auf dem Deck trägst du die Datei in Steam als Nicht-Steam-Spiel ein. Sie lässt sich ganz mit dem Pad bedienen (siehe „Steuerung“).
 - **Android:** `DokoCount-<Version>.apk` auf dem Telefon öffnen und die Installation aus dieser Quelle erlauben.
 
-Wo der Fortschritt liegt: unter Windows in `%APPDATA%\DokoCount\progress.json`, unter Android im privaten Speicher der App, unter Linux im Unterordner `DokoCount` des Ordners `assets` neben dem Programm. Wer ein Linux-Paket ersetzt, sollte vorher in den Einstellungen den Fortschritt exportieren (siehe „Einstellungen“).
+Wo der Fortschritt liegt: unter Windows in `%APPDATA%\DokoCount\progress.json`, unter Android im privaten Speicher der App, unter Linux und auf dem Steam Deck in `~/.local/share/DokoCount/progress.json`. Ein neues Paket lässt ihn dort unberührt; ein Fortschritt aus älteren Versionen im Ordner `assets` wird beim ersten Start übernommen.
 
 ## Der erste Start
 

@@ -12,7 +12,8 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 - **Windows:** Zip entpacken, `DokoCount.exe` starten (der Ordner `assets` liegt daneben). Fortschritt:
   `%APPDATA%\DokoCount\progress.json`.
 - **Linux, Steam Deck:** tar.gz entpacken, `DokoCount` starten (auf dem Deck als Nicht-Steam-Spiel eintragen).
-  Fortschritt: `assets/DokoCount/progress.json` neben dem Programm (die App wechselt in `assets`, `APPDATA` fehlt).
+  Fortschritt: `~/.local/share/DokoCount/progress.json` (oder `$XDG_DATA_HOME/DokoCount`); ältere Stände aus
+  `assets/DokoCount` werden beim ersten Start übernommen.
 - **Android:** `DokoCount-<Version>.apk` installieren (Installation aus unbekannten Quellen erlauben).
 
 ## Steuerung
