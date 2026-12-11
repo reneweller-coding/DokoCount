@@ -11,7 +11,8 @@ Icon
 
 Titelbild
   Lokal erzeugt mit FLUX.2-dev (Black Forest Labs, FLUX [dev] Non-Commercial License; lokal in WSL, 4 Bit) aus einem
-  eigenen Text; keine realen Personen, keine Zeichnungen Dritter. Der Zusammenbau (Logo, Formate) ist eigener Code,
+  eigenen Text (nur Tisch, Lampe, Gläser und Kladde, ohne Karten); die Karten darauf sind die eigenen Kartenbilder
+  des Spiels (siehe oben), eingesetzt von tools/make_title.py. Keine realen Personen. Der Zusammenbau (Logo, Formate) ist eigener Code,
   tools/make_title.py; das Rohbild liegt in tools/title/. Die Schrift des Logos ist Barlow (siehe unten).
 
 Musik

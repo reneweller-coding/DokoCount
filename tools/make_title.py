@@ -122,19 +122,72 @@ PROMPT = (
 STEAM_ART = Path("G:/Tools/Games/_SteamArt")
 
 
+CARDS = ROOT / "assets" / "cards"
+# A Doppelkopf hand fanned out (the game's own Berlin-pattern cards): both Kreuz-Damen, Pik-Dame, Herz-Zehn, Karo-Ass,
+# and the Buben; after them a few face-down cards. Positions are on the raw picture (1920 x 1088).
+HAND = ["DJ", "CJ", "SJ", "DA", "HT", "SQ", "CQ", "CQ"]
+FAN_PIVOT = (960, 1150)   # the point the cards turn about (below the picture's edge)
+FAN_RADIUS = 540          # from the pivot to a card's middle
+FAN_FROM, FAN_TO = -33.0, 24.0   # degrees, left to right
+CARD_W = 215
+BACKS = [((830, 330), 12, 190), ((1170, 360), -17, 190), ((1150, 330), 8, 190)]
+
+
+def lit(card, centre, size):
+    """A card picture as the lamp (upper left, warm) would light it: warmer and brighter towards the lamp, a little
+    darker and more orange overall, so that it sits in the painted scene."""
+    w, h = size
+    c = card.resize((w, round(w * card.height / card.width)), Image.LANCZOS).convert("RGBA")
+    r, g, b, a = c.split()
+    dist = ((centre[0] - 100) ** 2 + (centre[1] - 50) ** 2) ** 0.5
+    k = max(0.8, min(1.3, 1.5 - dist / 1400.0))
+    tint = (1.0 * k, 0.9 * k, 0.74 * k)
+    chans = [ch.point(lambda v, t=t: min(255, int(v * t))) for ch, t in zip((r, g, b), tint)]
+    return Image.merge("RGBA", (*chans, a))
+
+
+def lay(canvas, card, centre, angle, width, squash=0.84):
+    """Lays a card on the picture: lit, a little squashed (the view is from an angle), turned, with a soft shadow."""
+    c = lit(card, centre, (width, 0))
+    c = c.resize((c.width, round(c.height * squash)), Image.LANCZOS).rotate(-angle, Image.BICUBIC, expand=True)
+    shadow = Image.new("RGBA", c.size, (0, 0, 0, 0))
+    shadow.putalpha(c.getchannel("A").point(lambda v: int(v * 0.65)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(7))
+    x, y = round(centre[0] - c.width / 2), round(centre[1] - c.height / 2)
+    canvas.alpha_composite(shadow, (x + 9, y + 12))
+    canvas.alpha_composite(c, (x, y))
+
+
+def with_cards(raw):
+    """The painting (without cards) with the game's own cards laid on it."""
+    import math
+    canvas = raw.convert("RGBA")
+    back = Image.open(CARDS / "back.png")
+    for centre, angle, w in BACKS:
+        lay(canvas, back, centre, angle, w)
+    n = len(HAND)
+    for i, name in enumerate(HAND):
+        a = FAN_FROM + (FAN_TO - FAN_FROM) * i / (n - 1)
+        cx = FAN_PIVOT[0] + FAN_RADIUS * math.sin(math.radians(a))
+        cy = FAN_PIVOT[1] - FAN_RADIUS * math.cos(math.radians(a))
+        lay(canvas, Image.open(CARDS / (name + ".png")), (cx, cy), a, CARD_W, 0.9)
+    return canvas.convert("RGB")
+
+
 def steam_raws(raw):
     """The two paintings the shared Steam pipeline (G:/Tools/Games/_SteamArt/make_steam_art.py) composes from: a
     portrait crop (shown at 600 x 900) and the wide band (1920 x 620). Then: python make_steam_art.py compose DokoCount"""
     if not STEAM_ART.exists():
         return
     (STEAM_ART / "raw").mkdir(exist_ok=True)
-    crop(raw, (140, 0, 140 + 725, 1088), (832, 1248)).save(STEAM_ART / "raw" / "DokoCount_capsule.jpg", quality=95)
+    crop(raw, (520, 0, 520 + 725, 1088), (832, 1248)).save(STEAM_ART / "raw" / "DokoCount_capsule.jpg", quality=95)
     crop(raw, (0, 330, 1920, 950), (1984, 640)).save(STEAM_ART / "raw" / "DokoCount_hero.jpg", quality=95)
 
 
 def main():
-    raw = Image.open(RAW).convert("RGB")
+    raw = with_cards(Image.open(RAW).convert("RGB"))
     assert raw.size == (1920, 1088), raw.size
+    raw.save(ROOT / "tools" / "title" / "title_composed.jpg", quality=92)
     lg = logo(1280)
     lg_sub = logo(1280, "Doppelkopf zählen lernen")
     for sub in ("github", "itch"):
@@ -146,7 +199,7 @@ def main():
     gh = crop(raw, (0, 64, 1920, 1024), (1280, 640)).convert("RGBA")
     darken_right(gh, 0.5, 0.35)
     gh = gh.convert("RGBA")
-    put_logo(gh, lg_sub, (1000, 330), 500)
+    put_logo(gh, lg_sub, (1090, 330), 330)
     gh.convert("RGB").save(ROOT / "art" / "github" / "social.png")
 
     # itch.io cover: the logo on a darkened bottom edge.
@@ -161,7 +214,7 @@ def main():
     it.convert("RGB").save(ROOT / "art" / "itch" / "cover.png")
 
     # In the app: the picture for the 720 x 700 area and the logo over the felt below it.
-    crop(raw, (0, 0, 1100, 1069), (1080, 1050)).save(ROOT / "assets" / "title" / "title_art.jpg", quality=84,
+    crop(raw, (300, 0, 1380, 1050), (1080, 1050)).save(ROOT / "assets" / "title" / "title_art.jpg", quality=84,
                                                      optimize=True)
     lg.resize((900, round(lg.height * 900 / lg.width)), Image.LANCZOS).save(ROOT / "assets" / "title" / "logo.png",
                                                                           optimize=True)

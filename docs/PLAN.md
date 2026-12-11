@@ -883,3 +883,6 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Leertaste oder A geht weiter (neue Spieler dann zum Willkommen); keine Wartezeit, keine eigene Musik. Im Autoplay
     übersprungen; `--screen title` zeigt ihn. Abweichung vom Auftrag: ein Bild für beide Lagen statt zweier Zuschnitte,
     weil die Leinwand im Querformat nur beim Spielen geteilt ist und der Titel diese Teilung gleich nutzt.
+  - Korrektur: das erste Bild zeigte englische Karten (J/Q). Neu gemalt ohne Karten (Seed 7, 1920 x 1088); der Kartenfächer
+    (Bube, Ass, Herz-Zehn, Damen) und die Rücken sind die eigenen Karten aus `assets/cards`, in `tools/make_title.py`
+    gedreht, beleuchtet und mit Schatten eingesetzt. Auf der Titelseite verläuft das Bild unten weich in den Filz.
