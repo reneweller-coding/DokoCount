@@ -79,7 +79,7 @@ Dullen, Kreuz-Damen, Fehl-Asse, ganz freie Fehlfarben); auf der ersten Stufe ste
 Soli und Hochzeiten kommen hier nicht vor. Die richtigen Antworten kommen aus dem Durchspielen gegen die Bots dieser App: Die
 verdeckten Karten werden vielfach neu verteilt und zu Ende gespielt. **Am echten Tisch kann es anders laufen.**
 
-**Spielführung** (S1 bis S3, Reiter „Spielführung“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
+**Spielführung** (S1 bis S5, Reiter „Spiel“, nach den Stehkarten K7): Jede Lektion erklärt zu Beginn den
 Grundsatz der Stufe, auf der du stehst.
 
 - **Schmieren oder sparen** (S1): Ein Stich aus einem Spiel der Bots läuft, du bist dran. Oben stehen die anderen mit
@@ -100,7 +100,17 @@ Grundsatz der Stufe, auf der du stehst.
   Richtig ist, was im Durchspielen gegen die Bots im Schnitt am meisten bringt (der Solist schreibt dreifach), mit
   mindestens 1 bzw. 0,6 Spielpunkten Vorsprung.
 
+- **Was spiele ich aus?** (S4, nach S1): Du kommst heraus, erst früh, dann später im Spiel. Ein Fehl-Ass, das gute
+  Chancen hat durchzugehen (die Auflösung nennt sie), Trumpf, um die Trümpfe der anderen zu ziehen (lieber einen
+  kleinen, und nicht den Fuchs), eine kleine Karte in die Farbe, die dein Partner nicht mehr hat, und keine Volle in
+  eine Farbe, die ein Gegner nicht mehr hat.
+- **Gegen das Solo** (S5, nach S3): Ein Bot spielt ein Solo, du mit den beiden anderen dagegen. Erst legst du zu
+  (schmieren, wenn der Solist schon gelegt hat; keine Volle, wenn er noch kommt; seinen Stich übernehmen oder eine
+  Lusche), dann kommst du heraus (Fehl statt Trumpf, ein Ass, solange er die Farbe noch hat, eine kleine Karte in
+  seine fehlende Farbe), dann gemischt.
+
 Die Prüfung läuft jeweils auf der letzten Stufe (8 von 10). Auch hier gilt: gegen die Bots dieser App gerechnet.
+Wer alle fünf Lektionen geschafft hat, bekommt das Abzeichen „Spielführer“. Der Reiter heißt kurz „Spiel“.
 
 **Techniken** (T1 bis T8): Zählwerk, Was fehlt mir, Umstecken, Waage, Porzellanladen, Nachlese, fester Auslöser,
 Kassensturz. Jede Technik wird kurz erklärt; ihre Hilfe ist erst sichtbar und wird von Hand bedient, dann blass,

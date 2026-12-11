@@ -614,6 +614,21 @@ const std::vector<LessonT> &lessons()
           { "S1" },
           'S',
           8 },
+        // S4: on lead early, later, either; S5: against a solo, adding to a trick, leading, either.
+        { "S4",
+          T::CARD_PLAY,
+          { { 0, 0, 0, 0, false, 4, 10 }, { 1, 0, 0, 0, false, 4, 10 }, { 2, 0, 0, 0, false, 4, 10 } },
+          { 2, 10, 8, 0.0 },
+          { "S1" },
+          'S',
+          8 },
+        { "S5",
+          T::CARD_PLAY,
+          { { 0, 0, 0, 0, false, 5, 10 }, { 1, 0, 0, 0, false, 5, 10 }, { 2, 0, 0, 0, false, 5, 10 } },
+          { 2, 10, 8, 0.0 },
+          { "S3" },
+          'S',
+          8 },
 
         // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
         { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },

@@ -35,7 +35,8 @@ void App::drawPlayView( const trainer::StepT &step )
     // The card that leads the running trick so far.
     int lead = -1;
     for ( size_t i = 0; i < v.m_trick.size(); ++i )
-        if ( lead < 0 || doko::beats( v.m_trick[ i ], v.m_trick[ lead ], doko::GameTypeE::NORMAL, t.m_rules ) )
+        if ( lead < 0 ||
+             doko::beats( v.m_trick[ i ], v.m_trick[ lead ], static_cast<doko::GameTypeE>( v.m_type ), t.m_rules ) )
             lead = static_cast<int>( i );
 
     // A second line per seat: its party's announcement and the groups it has shown to be out of.
@@ -63,7 +64,8 @@ void App::drawPlayView( const trainer::StepT &step )
         const float x       = ColumnX0 + ( seat - 1 ) * ( ColumnW + 6.0f );
         const bool  partner = t.m_parties[ seat ] == t.m_parties[ 0 ];
         m_ui.draw( m_ui.text( "seat." + std::to_string( seat ) ) + " · " +
-                       m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) ) +
+                       ( seat == v.m_solo ? m_ui.text( "s.soloist" )
+                                          : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) ) ) +
                        ( partner ? " " + m_ui.text( "s.partner" ) : "" ),
                    x, BandTop, 22.0f, partner ? colours::Gold : colours::Light );
         if ( !notes[ seat ].empty() )

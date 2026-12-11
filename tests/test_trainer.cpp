@@ -663,6 +663,44 @@ TEST_CASE( "S1's truth is steady between two counts" )
     CHECK( steady >= asked - 1 );
 }
 
+/** @brief Test: S4 asks on lead in normal games, S5 against a bot's solo; a principle explains the answer, the right
+ *         card is ahead of the wrong one, and an ace answer in S4 has a good chance to go through. */
+TEST_CASE( "the tasks of S4 and S5" )
+{
+    for ( const char *id : { "S4", "S5" } )
+    {
+        const LessonT *lesson = findLesson( id );
+        REQUIRE( lesson != nullptr );
+        int other = 0, asked = 0;
+        for ( int rung = 0; rung < static_cast<int>( lesson->m_rungs.size() ); ++rung )
+            for ( std::uint64_t seed = 1; seed <= 5; ++seed )
+            {
+                const TaskT task = makeTask( *lesson, rung, false, doko::RulesT(), seed );
+                INFO( id << " rung " << rung << " seed " << seed );
+                REQUIRE( task.m_steps.size() == 2 );
+                const StepT     &sit = task.m_steps[ 1 ];
+                const QuestionT &q   = task.m_questions.at( 0 );
+                CHECK( sit.m_cards.size() == q.m_choices.size() );
+                CHECK( rightChoices( q ).size() < q.m_choices.size() );
+                const bool solo = std::string( id ) == "S5";
+                CHECK( ( sit.m_view.m_solo > 0 ) == solo );
+                if ( !solo || rung == 1 )
+                    CHECK( sit.m_view.m_trick.empty() );
+                if ( solo && rung == 0 )
+                    CHECK_FALSE( sit.m_view.m_trick.empty() );
+                const double r = number( q.m_explainArgs[ 2 ] ) * 40.0 + number( q.m_explainArgs[ 1 ] );
+                const double w = number( q.m_explainArgs[ 5 ] ) * 40.0 + number( q.m_explainArgs[ 4 ] );
+                CHECK( r >= w );
+                if ( q.m_explain == "why.s4.ace" )
+                    CHECK( std::atoi( q.m_explainArgs[ 7 ].c_str() ) >= 50 );
+                ++asked;
+                other += q.m_explain.find( ".other" ) != std::string::npos ? 1 : 0;
+            }
+        // Only when no explained moment was found at all (rare) does the fallback ask an unexplained one.
+        CHECK( other * 5 <= asked );
+    }
+}
+
 /** @brief Test: S2's right card brings more game points than the wrong one, solved exactly; S3's answer is the best
  *         of its averages, and both „kein Solo“ and a solo come up. */
 TEST_CASE( "the tasks of S2 and S3" )
