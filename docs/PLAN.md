@@ -675,8 +675,6 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Grundsatz erklärt (Rechenzeit; vorher 80 und 160). In etwa einer von acht S6-Aufgaben bleibt es bei einer
     Stellung ohne Grundsatz („Am meisten bringt hier …“).
   - Tischansicht: lange Zeilen (Partei, Ansage, fehlende Farben) werden kleiner geschrieben statt überzulaufen.
-    Fleischloser als Antwort selten (gegen die Bots bringt meist das Farbsolo mehr). Der Reiter „Spielführung“ ist
-    mit sechs Reitern in kleinerer Schrift.
 - **Freies Spiel – Tisch und Ergebnis** (Renes Auftrag, 11.12.2026; nur fürs Auge, ohne Zeitdruck):
   - Geben: Rückseiten fliegen in zwölf Päckchen (drei Runden zu vier, ab dem linken Nachbarn des Gebers) vom Geber zu
     den Plätzen, dann fächert das eigene Blatt auf und dreht sich Karte für Karte um (zusammen etwa 1,6 s; ein Tippen
