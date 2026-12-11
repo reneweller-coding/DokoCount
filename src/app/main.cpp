@@ -4,7 +4,7 @@
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
  *  --lesson A1 (start straight in a lesson; also probe, daily), --screen
- *  kladde|log|stats|settings|intro|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone|
+ *  kladde|log|stats|settings|intro|title|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone|
  *  holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute for automatic runs),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
  *  buttons, a the A button; the steps end at the last frame).

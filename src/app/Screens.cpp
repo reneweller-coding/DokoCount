@@ -165,6 +165,44 @@ std::string App::exportFolder()
 #endif
 }
 
+void App::title()
+{
+    if ( m_titleArt.id == 0 )
+    {
+        m_titleArt  = LoadTexture( "title/title_art.jpg" );
+        m_titleLogo = LoadTexture( "title/logo.png" );
+        SetTextureFilter( m_titleArt, TEXTURE_FILTER_BILINEAR );
+        SetTextureFilter( m_titleLogo, TEXTURE_FILTER_BILINEAR );
+    }
+    // The picture fills the top 700 (the left half of the landscape view), the logo and the start button the rest.
+    const Rectangle art = { 0.0f, 0.0f, static_cast<float>( m_titleArt.width ),
+                            static_cast<float>( m_titleArt.height ) };
+    DrawTexturePro( m_titleArt, art, { 0.0f, 0.0f, CanvasW, SplitAt }, { 0, 0 }, 0.0f, WHITE );
+    if ( m_titleLogo.id != 0 )
+    {
+        const float w = 600.0f;
+        const float h = w * static_cast<float>( m_titleLogo.height ) / static_cast<float>( m_titleLogo.width );
+        const Rectangle src = { 0.0f, 0.0f, static_cast<float>( m_titleLogo.width ),
+                                static_cast<float>( m_titleLogo.height ) };
+        DrawTexturePro( m_titleLogo, src, { ( CanvasW - w ) * 0.5f, 800.0f, w, h }, { 0, 0 }, 0.0f, WHITE );
+    }
+    else
+        m_ui.draw( "DokoCount", CanvasW * 0.5f, 830.0f, 96.0f, colours::Gold, AlignE::CENTRE );
+    m_ui.draw( m_ui.text( "title.tagline" ), CanvasW * 0.5f, 950.0f, 34.0f, colours::Soft, AlignE::CENTRE );
+    const bool key = IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) || IsKeyPressed( KEY_SPACE ) ||
+                     ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) );
+    const bool hit = m_ui.button( { 110.0f, 1110.0f, CanvasW - 220.0f, 96.0f }, m_ui.text( "title.start" ), 40.0f, true,
+                                  colours::Gold );
+    if ( hit || key || ( m_ui.released() && !m_options.m_autoplay ) )
+    {
+        UnloadTexture( m_titleArt );
+        UnloadTexture( m_titleLogo );
+        m_titleArt  = {};
+        m_titleLogo = {};
+        m_screen    = m_afterTitle;
+    }
+}
+
 void App::intro()
 {
     const int page = std::clamp( m_introPage, 0, 2 );

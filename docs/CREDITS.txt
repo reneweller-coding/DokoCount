@@ -9,6 +9,11 @@ Kartenbilder
 Icon
   Selbst gezeichnet mit tools/make_icon.py.
 
+Titelbild
+  Lokal erzeugt mit FLUX.2-dev (Black Forest Labs, FLUX [dev] Non-Commercial License; lokal in WSL, 4 Bit) aus einem
+  eigenen Text; keine realen Personen, keine Zeichnungen Dritter. Der Zusammenbau (Logo, Formate) ist eigener Code,
+  tools/make_title.py; das Rohbild liegt in tools/title/. Die Schrift des Logos ist Barlow (siehe unten).
+
 Musik
   Lokal erzeugt mit ACE-Step 1.5 (tools/music/make_music.py); Einzelheiten in docs/AUDIO.md.
 

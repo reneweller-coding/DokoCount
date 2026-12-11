@@ -44,6 +44,7 @@ struct OptionsT
 /** The screens. */
 enum class ScreenE
 {
+    TITLE,    ///< the title picture at every start (Screens.cpp)
     INTRO,    ///< the first start
     HOME,     ///< the course map
     SETTINGS, ///< the settings
@@ -236,6 +237,8 @@ public:
 
 private:
     // Screens (App.cpp, Screens.cpp).
+    /** @brief The title picture with the logo; a tap goes on to the course map (or, at the first start, the intro). */
+    void title();
     /** @brief The first start: three pages, then the placement or the first lesson. */
     void intro();
     /** @brief The course map. */
@@ -554,6 +557,9 @@ private:
     ScreenE             m_screen = ScreenE::HOME; ///< the screen shown
     char                m_tab    = 'A';    ///< the course shown on the map
     int                 m_introPage = 0;   ///< the page of the first start
+    ScreenE             m_afterTitle = ScreenE::HOME; ///< where the title picture leads
+    Texture2D           m_titleArt = {};   ///< the title picture, loaded while the title screen is shown
+    Texture2D           m_titleLogo = {};  ///< the logo over it
     SessionT            m_session;         ///< the session running
     std::uint64_t       m_seed   = 1;      ///< the next task's seed
     double              m_now    = 0.0;    ///< the time of this frame

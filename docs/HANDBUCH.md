@@ -15,7 +15,7 @@ Uhr, keine Leben und keine Strafen.
 - **Android:** `DokoCount-<Version>.apk` installieren (Installation aus unbekannten Quellen erlauben). Der
   Fortschritt liegt im privaten Speicher der App.
 
-Beim ersten Start erklären drei Seiten das Wichtigste. Danach wählst du die **Einstufung** (zwei Minuten; sie lässt
+Bei jedem Start zeigt ein Titelbild den Namen; ein Tipp, Enter, Leertaste oder A geht weiter. Beim ersten Start erklären dann drei Seiten das Wichtigste. Danach wählst du die **Einstufung** (zwei Minuten; sie lässt
 dich Stufen überspringen, die du schon kannst) oder beginnst mit den Kartenwerten.
 
 ## Steuerung mit Gamepad
