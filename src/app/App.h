@@ -17,6 +17,7 @@
 
 #include <array>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -51,7 +52,8 @@ enum class ScreenE
     LOG,      ///< the evening log
     FREE,     ///< a free game with the full rules
     REVIEW,   ///< the review of a game the player played
-    STATS     ///< the free games, by the rules they were played with
+    STATS,    ///< the free games, by the rules they were played with
+    HANDENTRY ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
 };
 
 /** Where a task stands. */
@@ -180,6 +182,8 @@ struct FreeT
  */
 void drawCharacterMedal( Vector2 c, int who, float r );
 
+struct HandEntryT; // the state of the screen „Blatt eingeben“, in HandEntry.cpp
+
 /** The app. */
 class App
 {
@@ -224,6 +228,8 @@ private:
     void logScreen();
     /** @brief The free games counted by rule setting. */
     void statsScreen();
+    /** @brief Blatt eingeben: a hand from the real table tapped together, then judged (HandEntry.cpp). */
+    void handEntry();
     /** @brief The free game: reservation, play, result (FreePlay.cpp). */
     void freePlay();
     /** @brief Opens the free game: continues the saved one, else deals. */
@@ -492,6 +498,7 @@ private:
     std::string         m_logOwn;          ///< the evening log: the count being typed
     std::string         m_logActual;       ///< the evening log: the result being typed
     bool                m_logActualField = false; ///< the evening log: typing into the result
+    std::shared_ptr<HandEntryT> m_handEntry; ///< Blatt eingeben: the hand tapped in and its judging (HandEntry.cpp)
     FreeT               m_free;            ///< the free game
     std::optional<doko::Game> m_reviewGame; ///< the game being reviewed
     ScreenE                   m_statsBack = ScreenE::KLADDE; ///< where the statistics go back to

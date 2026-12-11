@@ -17,6 +17,7 @@
 #include "trainer_core/Generators.h"
 
 #include "trainer_core/Explain.h"
+#include "trainer_core/HandAdvice.h"
 
 #include "doko_core/Rollout.h"
 #include "doko_core/Strong.h"
@@ -58,7 +59,6 @@ constexpr int    SoloFull       = 120; ///< S3: deals per game kind for the answ
 constexpr double SoloLookSlack  = 0.3; ///< S3: the quick look may miss the margin by this much
 constexpr int    SoloTries      = 16;  ///< S3: hands looked at; then the clearest one is taken
 constexpr double SoloPlainShare = 0.4; ///< S3: share of hands drawn at random (most of them: no solo)
-
 
 /** @brief A number with one decimal and its sign, "+1,5", "-0,3" or "0,0".
  *  @param[in] value the number
@@ -140,6 +140,7 @@ TableViewT tableView( const doko::Game &game )
     v.m_calls[ 1 ]  = static_cast<int>( game.calls( doko::PartyE::KONTRA ) );
     v.m_type        = static_cast<int>( game.type() );
     v.m_solo        = game.contract() == doko::ContractE::SOLO ? game.declarer() : -1;
+    v.m_wedding     = game.contract() == doko::ContractE::WEDDING && !game.weddingSettled() ? game.declarer() : -1;
     return v;
 }
 
@@ -337,21 +338,22 @@ struct ChoiceT
 };
 
 using MomentFnT = std::function<bool( const doko::Game &, doko::Rng &, doko::Game & )>; ///< finds a moment in a game
-using CaseFnT   = std::function<std::string( const doko::Game &, const JudgedT & )>;    ///< the principle's text key
+using SourceFnT = std::function<doko::Game( doko::Rng & )>; ///< makes the games the moments are taken from
+using CaseFnT   = std::function<std::string( const doko::Game &, const JudgedT & )>; ///< the principle's text key
 
 /** @brief Looks for a clear moment for a card question: bot games, a moment in each, a quick look with few deals,
  *         then the full count. Only moments whose best card one of the lesson's principles explains are taken.
- *  @param[in] rules the settings
  *  @param[in] need the margin of the best card over the first wrong one (utility)
- *  @param[in] solo the games are solos (else normal games)
+ *  @param[in] source makes a game (a finished bot game, or one at its start)
  *  @param[in] moment finds the moment in a finished game
  *  @param[in] principle the principle of a judgement; the lesson's "other" key (ending in ".other") rejects it
  *  @param[in] thin a principle taken only every other time (it would be the most frequent), or empty
+ *  @param[in] games the games for a clear moment (half as many again before the clearest explained one is taken)
  *  @param[in,out] rng random numbers
  *  @return the moment found
  */
-ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const MomentFnT &moment,
-                    const CaseFnT &principle, const std::string &thin, doko::Rng &rng )
+ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &moment, const CaseFnT &principle,
+                    const std::string &thin, doko::Rng &rng, int games = SmearGames )
 {
     auto explains = [&]( const std::string &key )
     { return key.size() < 6 || key.substr( key.size() - 6 ) != ".other"; };
@@ -359,12 +361,12 @@ ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const Mom
     std::optional<doko::Game> fallback; // the clearest after the quick look, if none passes
     double                    fallbackMargin = -1e9;
     std::uint64_t             fallbackSeed   = 0;
-    auto                      game           = [&]() { return botGame( rules, rng, !solo, solo ? 1.0 : 0.0 ); };
+    auto                      game           = [&]() { return source( rng ); };
     for ( int tries = 0;
-          tries < SmearGames * 3 / 2 && best.m_judged.m_margin < need && !( tries >= SmearGames && best.m_game );
+          tries < games * 3 / 2 && best.m_judged.m_margin < need && !( tries >= games && best.m_game );
           ++tries )
     {
-        if ( tries >= SmearGames && fallback )
+        if ( tries >= games && fallback )
         {
             // Past the usual number of games: the clearest of the quick looks, if the full count still explains it.
             std::vector<doko::CardValueT> values;
@@ -406,7 +408,7 @@ ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const Mom
             best.m_values = values;
         }
     }
-    for ( int tries = 0; tries < SmearGames && !best.m_game && !fallback; ++tries )
+    for ( int tries = 0; tries < games && !best.m_game && !fallback; ++tries )
     {
         // Nothing clear enough: the first moment whose full count a principle explains, whatever its margin.
         const doko::Game full = game();
@@ -441,6 +443,24 @@ ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const Mom
             best.m_judged.m_right = 1; // all alike after all (very rare): the best count stands alone
     }
     return best;
+}
+
+/** @brief findChoice() over finished bot games.
+ *  @param[in] rules the settings
+ *  @param[in] need the margin of the best card over the first wrong one (utility)
+ *  @param[in] solo the games are solos (else normal games)
+ *  @param[in] moment finds the moment in a finished game
+ *  @param[in] principle the principle of a judgement; the lesson's "other" key rejects it
+ *  @param[in] thin a principle taken only every other time, or empty
+ *  @param[in,out] rng random numbers
+ *  @return the moment found
+ */
+ChoiceT findChoice( const doko::RulesT &rules, double need, bool solo, const MomentFnT &moment,
+                    const CaseFnT &principle, const std::string &thin, doko::Rng &rng )
+{
+    return findChoice(
+        need, [&rules, solo]( doko::Rng &r ) { return botGame( rules, r, !solo, solo ? 1.0 : 0.0 ); }, moment,
+        principle, thin, rng );
 }
 
 /** @brief The card question of a found moment, with its explanation: the principle, and the averages of the best
@@ -717,6 +737,291 @@ void makeDiscardTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     task.m_questions.push_back( choiceExplained(
         choice, 1, choices, mask, "q.s6", discardCase( game, choice.m_judged ),
         { "seat." + std::to_string( ahead ), "suit." + std::to_string( static_cast<int>( best.m_suit ) ) } ) );
+}
+
+// --- S7: Hochzeit -------------------------------------------------------------------------------------------------
+
+constexpr int    WeddingLook  = 40;  ///< S7 (a): deals per option for the quick look
+constexpr int    WeddingFull  = 160; ///< S7 (a): deals per option for the answer
+constexpr int    WeddingTries = 14;  ///< S7 (a): hands judged in full at most
+constexpr double WeddingEqual = 0.2; ///< S7 (a): options this close to the best count as right too
+constexpr int    WeddingGames = 12;  ///< S7 (b, c): deals looked at for a clear moment (a whole hand to judge is slow)
+
+const Card ClubQueen = { doko::SuitE::CLUBS, doko::RankE::QUEEN }; ///< a Kreuz-Dame
+
+/** @brief A deal in which one seat holds both Kreuz-Damen (TSR 4.4.1).
+ *  @param[in] rules the settings
+ *  @param[in] who the seat with both
+ *  @param[in] strong that seat also holds seven of ten trumps or more (a hand that may be worth a solo)
+ *  @param[in,out] rng random numbers
+ *  @return the four hands
+ */
+std::array<std::vector<Card>, doko::PlayerCount> weddingDeal( const doko::RulesT &rules, int who, bool strong,
+                                                              doko::Rng &rng )
+{
+    for ( ;; )
+    {
+        doko::Rng  deal( rng.next() );
+        const auto hands = doko::dealHands( rules, deal );
+        if ( std::count( hands[ who ].begin(), hands[ who ].end(), ClubQueen ) != 2 )
+            continue;
+        int trumps = 0;
+        for ( const Card &c : hands[ who ] )
+            trumps += doko::isTrump( c, doko::GameTypeE::NORMAL ) ? 1 : 0;
+        if ( !strong || trumps * 10 >= 7 * rules.handSize() )
+            return hands;
+    }
+}
+
+/** What the options of a wedding hand gave: Hochzeit, stille Hochzeit, the best solo. */
+struct WeddingJudgedT
+{
+    std::array<double, 3> m_ev     = {};                      ///< the average score per option
+    bool                  m_solo   = false;                   ///< a solo was played out
+    doko::GameTypeE       m_kind   = doko::GameTypeE::NORMAL; ///< the best solo
+    double                m_margin = 0.0;                     ///< the best option's lead over the second
+    int                   m_best   = 0;                       ///< the best option
+};
+
+/** @brief Plays a wedding hand out three ways (TSR 4.4.3 announced, 4.4.5 silent, a solo by 4.3.1), each option on
+ *         its own thread, the same deals for each.
+ *  @param[in] rules the settings
+ *  @param[in] hand the hand with both Kreuz-Damen
+ *  @param[in] leader who leads to the first trick
+ *  @param[in] deals the deals per option
+ *  @param[in] seed the random numbers
+ *  @return the judgement
+ */
+WeddingJudgedT judgeWedding( const doko::RulesT &rules, const std::vector<Card> &hand, int leader, int deals,
+                             std::uint64_t seed )
+{
+    static const doko::GameTypeE kinds[] = { doko::GameTypeE::SOLO_QUEENS, doko::GameTypeE::SOLO_JACKS,
+                                             doko::GameTypeE::SOLO_CLUBS,  doko::GameTypeE::SOLO_SPADES,
+                                             doko::GameTypeE::SOLO_HEARTS, doko::GameTypeE::SOLO_DIAMONDS,
+                                             doko::GameTypeE::SOLO_ACES };
+    std::array<double, 9>        ev      = {};
+    std::array<bool, 9>          on      = {};
+    std::vector<std::thread>     pool;
+    for ( int k = 0; k < 9; ++k )
+    {
+        on[ k ] = k < 2 || soloWorthTrying( hand, kinds[ k - 2 ] );
+        if ( on[ k ] )
+            pool.emplace_back(
+                [&, k]()
+                {
+                    ev[ k ] = k < 2 ? rolloutWedding( rules, hand, leader, k == 1, deals, seed )
+                                    : doko::rolloutSolo( rules, hand, 0, leader, kinds[ k - 2 ], deals, seed ).m_evPass;
+                } );
+    }
+    for ( std::thread &t : pool )
+        t.join();
+    WeddingJudgedT j;
+    j.m_ev = { ev[ 0 ], ev[ 1 ], std::numeric_limits<double>::lowest() };
+    for ( int k = 2; k < 9; ++k )
+        if ( on[ k ] && ( !j.m_solo || ev[ k ] > j.m_ev[ 2 ] ) )
+        {
+            j.m_solo    = true;
+            j.m_kind    = kinds[ k - 2 ];
+            j.m_ev[ 2 ] = ev[ k ];
+        }
+    std::array<double, 3> sorted = j.m_ev;
+    std::sort( sorted.begin(), sorted.end() );
+    j.m_margin = sorted[ 2 ] - sorted[ 1 ];
+    j.m_best   = static_cast<int>( std::max_element( j.m_ev.begin(), j.m_ev.end() ) - j.m_ev.begin() );
+    return j;
+}
+
+/** @brief The text key of a solo kind's name part ("queens" ...).
+ *  @param[in] kind the solo
+ *  @return the part
+ */
+std::string soloKindKey( doko::GameTypeE kind )
+{
+    switch ( kind )
+    {
+    case doko::GameTypeE::SOLO_QUEENS: return "queens";
+    case doko::GameTypeE::SOLO_JACKS: return "jacks";
+    case doko::GameTypeE::SOLO_CLUBS: return "clubs";
+    case doko::GameTypeE::SOLO_SPADES: return "spades";
+    case doko::GameTypeE::SOLO_HEARTS: return "hearts";
+    case doko::GameTypeE::SOLO_DIAMONDS: return "diamonds";
+    default: return "aces";
+    }
+}
+
+/** @brief S7 (a): both Kreuz-Damen in the hand; Hochzeit, stille Hochzeit or a solo?
+ *  @param[in,out] task the task
+ *  @param[in] need the margin in game points
+ *  @param[in,out] rng random numbers
+ */
+void makeWeddingChoice( TaskT &task, double need, doko::Rng &rng )
+{
+    // Half the hands strong enough that a solo or the silent wedding may pay; else the Hochzeit nearly always wins.
+    const bool                                       strong = rng.chance( 0.5 );
+    std::array<std::vector<Card>, doko::PlayerCount> best;
+    int                                              bestLeader = 0;
+    WeddingJudgedT                                   judged;
+    judged.m_margin = -1.0;
+    bool match      = false;
+    int  full       = 0;
+    for ( int tries = 0; tries < 60 && full < WeddingTries && !( match && judged.m_margin >= need ); ++tries )
+    {
+        const auto           hands  = weddingDeal( task.m_rules, 0, strong, rng );
+        const int            leader = rng.below( doko::PlayerCount );
+        const std::uint64_t  seed   = rng.next();
+        const WeddingJudgedT quick  = judgeWedding( task.m_rules, hands[ 0 ], leader, WeddingLook, rng.next() );
+        const bool           fits   = ( quick.m_best != 0 ) == strong;
+        if ( full > 0 && ( quick.m_margin < need - 0.3 || ( match && !fits ) ) )
+            continue;
+        ++full;
+        const WeddingJudgedT j    = judgeWedding( task.m_rules, hands[ 0 ], leader, WeddingFull, seed );
+        const bool           same = ( j.m_best != 0 ) == strong;
+        if ( full == 1 || ( same && !match ) || ( same == match && j.m_margin > judged.m_margin ) )
+        {
+            best       = hands;
+            bestLeader = leader;
+            judged     = j;
+            match      = same;
+        }
+    }
+    const doko::Game game( task.m_rules, best, bestLeader );
+    setParties( task, game );
+    task.m_hand = best[ 0 ];
+    StepT step  = handStep( best[ 0 ] );
+    step.m_text = bestLeader == 0 ? "s7.hand.a.self" : "s7.hand.a";
+    step.m_args = { "seat." + std::to_string( bestLeader ) };
+    task.m_steps.push_back( step );
+
+    QuestionT    q    = choiceQuestion( 0, { "s7.a.wedding", "s7.a.silent", "s7.a.solo" }, judged.m_best, "q.s7.a" );
+    const double top  = judged.m_ev[ judged.m_best ];
+    int          mask = 0;
+    for ( int i = 0; i < 3; ++i )
+        mask |= judged.m_ev[ i ] >= top - WeddingEqual ? 1 << i : 0;
+    if ( mask != ( 1 << judged.m_best ) )
+    {
+        q.m_grade  = GradeE::SET;
+        q.m_answer = mask;
+    }
+    q.m_explain     = judged.m_best == 2 ? "why.s7.a.2." + soloKindKey( judged.m_kind )
+                                         : "why.s7.a." + std::to_string( judged.m_best );
+    q.m_explainArgs = { signedText( judged.m_ev[ 0 ] ), signedText( judged.m_ev[ 1 ] ),
+                        judged.m_solo ? signedText( judged.m_ev[ 2 ] ) : std::string( "–" ) };
+    task.m_questions.push_back( q );
+}
+
+/** @brief The principle behind the Hochzeiter's best lead (S7 c), as a text key.
+ *  @param[in] game the moment, seat 0 the Hochzeiter to lead
+ *  @param[in] j the judgement of the cards
+ *  @return the key, "why.s7.c.other" when no principle explains it
+ */
+std::string weddingLeadCase( const doko::Game &game, const JudgedT &j )
+{
+    const Card best = j.m_cards.front();
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best;
+    if ( doko::isTrump( best, game.type() ) )
+        return "why.s7.c.other";
+    if ( best.m_rank == doko::RankE::ACE )
+        return doko::isTrump( next, game.type() ) ? "why.s7.c.ace" : "why.s7.c.other";
+    return doko::isTrump( next, game.type() ) ? "why.s7.c.plain" : "why.s7.c.other";
+}
+
+/** @brief The principle behind the best card of a possible partner in the Klärungsstich (S7 b), as a text key.
+ *  @param[in] game the moment, the wedding still open
+ *  @param[in] j the judgement of the cards
+ *  @return the key, "why.s7.b.other" when no principle explains it
+ */
+std::string weddingTakeCase( const doko::Game &game, const JudgedT &j )
+{
+    if ( game.current().m_played == 0 )
+        return "why.s7.b.other";
+    const Card best = j.m_cards.front();
+    Card       top;
+    trickLeader( game, top );
+    if ( doko::beats( best, top, game.type(), game.rules() ) )
+        return "why.s7.b.take";
+    for ( const Card &c : distinctLegal( game ) )
+        if ( doko::beats( c, top, game.type(), game.rules() ) )
+            return "why.s7.b.leave";
+    return "why.s7.b.other";
+}
+
+/** @brief S7 (b) and (c): a card in an announced wedding before the Klärungsstich (TSR 4.4.3), as the Hochzeiter on
+ *         lead or as a possible partner adding to a trick.
+ *  @param[in,out] task the task
+ *  @param[in] need the margin (utility)
+ *  @param[in] partner (b) a possible partner; else (c) the Hochzeiter
+ *  @param[in,out] rng random numbers
+ */
+void makeWeddingCard( TaskT &task, double need, bool partner, doko::Rng &rng )
+{
+    const doko::RulesT rules  = task.m_rules;
+    const SourceFnT    source = [&rules, partner]( doko::Rng &r )
+    {
+        const int who    = partner ? 1 + r.below( 3 ) : 0;
+        const int leader = partner ? r.below( doko::PlayerCount ) : 0;
+        return doko::Game( rules, weddingDeal( rules, who, false, r ), leader );
+    };
+    const MomentFnT moment = [partner]( const doko::Game &start, doko::Rng &r, doko::Game &at )
+    {
+        if ( start.contract() != doko::ContractE::WEDDING )
+            return false;
+        at = start;
+        if ( !partner )
+            return distinctLegal( at ).size() >= 3;
+        // The bots play until seat 0 adds a card to a trick while the wedding is still open.
+        while ( !at.isOver() && !at.weddingSettled() && at.trickIndex() < 3 )
+        {
+            if ( at.toPlay() == 0 && at.current().m_played > 0 && distinctLegal( at ).size() >= 2 )
+                return true;
+            at.play( doko::botCard( at, doko::BotStyleT(), r ) );
+        }
+        return false;
+    };
+    const ChoiceT choice =
+        findChoice( need, source, moment, partner ? CaseFnT( weddingTakeCase ) : CaseFnT( weddingLeadCase ), "", rng,
+                    WeddingGames );
+    const doko::Game &game = *choice.m_game;
+    setParties( task, game );
+    task.m_partiesShown = true;
+    task.m_hand         = game.hand( 0 );
+    task.m_steps.push_back( handBefore( game, partner ? "s7.hand.b" : "s7.hand.c" ) );
+
+    std::vector<Card> choices;
+    const int         mask = offer( choice.m_judged, game, SmearChoices, rng, choices );
+    StepT             sit;
+    if ( partner )
+    {
+        Card      top;
+        const int ahead = trickLeader( game, top );
+        sit             = situationStep(
+            "s7.sit.b",
+            { "seat." + std::to_string( ahead ), cardArg( top ), "seat." + std::to_string( game.declarer() ) },
+            choices );
+    }
+    else
+        sit = situationStep( "s7.sit.c", {}, choices );
+    sit.m_view = tableView( game );
+    task.m_steps.push_back( sit );
+    const std::string key =
+        partner ? weddingTakeCase( game, choice.m_judged ) : weddingLeadCase( game, choice.m_judged );
+    task.m_questions.push_back( choiceExplained( choice, 1, choices, mask, partner ? "q.s7.b" : "q.s7.c", key,
+                                                 { "seat." + std::to_string( game.declarer() ) } ) );
+}
+
+/** @brief S7, Hochzeit: (a) both Kreuz-Damen: Hochzeit, stille Hochzeit or a solo; (c) as the Hochzeiter, the lead;
+ *         (b) as a possible partner, the card in the Klärungsstich.
+ *  @param[in,out] task the task
+ *  @param[in] rung m_length the part (0 a, 1 c, 2 b, 3 any), m_tolerance the margin (utility; for a: tenths of a
+ *             game point)
+ *  @param[in,out] rng random numbers
+ */
+void makeWeddingTask( TaskT &task, const RungT &rung, doko::Rng &rng )
+{
+    const int part = rung.m_length < 3 ? rung.m_length : rng.below( 3 );
+    if ( part == 0 )
+        makeWeddingChoice( task, rung.m_tolerance / 10.0, rng );
+    else
+        makeWeddingCard( task, rung.m_tolerance, part == 2, rng );
 }
 
 // --- S5: Gegen das Solo --------------------------------------------------------------------------------------------
@@ -1366,6 +1671,7 @@ void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     case 4: makeLeadTask( task, rung, rng ); return;
     case 5: makeSoloDefenceTask( task, rung, rng ); return;
     case 6: makeDiscardTask( task, rung, rng ); return;
+    case 7: makeWeddingTask( task, rung, rng ); return;
     default: makeSoloTask( task, rung, rng ); return;
     }
 }

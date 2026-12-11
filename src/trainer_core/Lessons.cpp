@@ -645,6 +645,14 @@ const std::vector<LessonT> &lessons()
           { "S4" },
           'S',
           8 },
+        // S7 Hochzeit: m_length the part (0 Hochzeit or Solo, 1 as Hochzeiter on lead, 2 as possible partner, 3 any).
+        { "S7",
+          T::CARD_PLAY,
+          { { 0, 0, 0, 0, false, 7, 10 }, { 1, 0, 0, 0, false, 7, 10 }, { 2, 0, 0, 0, false, 7, 10 }, { 3, 0, 0, 0, false, 7, 10 } },
+          { 3, 10, 8, 0.0 },
+          { "S4" },
+          'S',
+          8 },
 
         // The memory techniques: the base lesson's tasks with a widget that is first worked by hand, then fades.
         { "T7", T::RUNNING_SUM, { { 4, 1, 2 }, { 6, 0, 0 } }, { 1, 6, 5, 0.0 }, { "A2" }, 'T', 6, false, "ausloeser", "A3" },
