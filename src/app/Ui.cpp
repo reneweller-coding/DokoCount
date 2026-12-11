@@ -14,6 +14,30 @@ namespace app
 namespace
 {
 
+/** @brief Makes a sound of a mix; its last 30 ms fade out, so nothing is cut off.
+ *  @param[in] mix the samples, about -1 to 1
+ *  @param[in] volume 0 to 1
+ *  @return the sound
+ */
+Sound toSound( const std::vector<float> &mix, float volume )
+{
+    const int          rate   = 44100;
+    const int          frames = static_cast<int>( mix.size() );
+    std::vector<short> data( frames );
+    for ( int i = 0; i < frames; ++i )
+    {
+        const float end = std::min( 1.0f, ( frames - i ) / ( rate * 0.03f ) );
+        data[ i ]       = static_cast<short>( std::clamp( 22000.0f * volume * end * mix[ i ], -32000.0f, 32000.0f ) );
+    }
+    Wave wave       = {};
+    wave.frameCount = static_cast<unsigned>( data.size() );
+    wave.sampleRate = rate;
+    wave.sampleSize = 16;
+    wave.channels   = 1;
+    wave.data       = data.data();
+    return LoadSoundFromWave( wave );
+}
+
 /** @brief A soft sound: chimes that overlap and die away like a struck bell (a plain sine with a faint octave, a
  *         slow start against clicks, an exponential decay); or, for a pitch of 0, a short muffled rustle.
  *  @param[in] notes pairs of pitch and start in seconds
@@ -50,20 +74,39 @@ Sound synth( const std::vector<std::pair<float, float>> &notes, float seconds, f
             mix[ i ] += attack * v;
         }
     }
-    std::vector<short> data( frames );
-    for ( int i = 0; i < frames; ++i )
+    return toSound( mix, volume );
+}
+
+/** @brief Soft brushes of card on cloth: bursts of noise through two low passes, each swelling in and dying away.
+ *  @param[in] bursts pairs of start in seconds and loudness (0 to 1)
+ *  @param[in] seconds the whole length
+ *  @param[in] volume 0 to 1
+ *  @param[in] swell how long a burst takes to swell in, in seconds (long for a swish, short for a rustle)
+ *  @param[in] decay how fast a burst dies away, per second
+ *  @param[in] tone how bright, the low passes' factor (0.05 dark to 0.4 bright)
+ *  @return the sound
+ */
+Sound brushes( const std::vector<std::pair<float, float>> &bursts, float seconds, float volume, float swell,
+               float decay, float tone )
+{
+    const int          rate   = 44100;
+    const int          frames = static_cast<int>( rate * seconds );
+    std::vector<float> mix( frames, 0.0f );
+    unsigned           noise = 2468u;
+    for ( const auto &[ start, loud ] : bursts )
     {
-        // The last 30 ms fade out, so nothing is cut off.
-        const float end = std::min( 1.0f, ( frames - i ) / ( rate * 0.03f ) );
-        data[ i ]       = static_cast<short>( std::clamp( 22000.0f * volume * end * mix[ i ], -32000.0f, 32000.0f ) );
+        float low = 0.0f, lower = 0.0f;
+        for ( int i = static_cast<int>( rate * start ); i < frames; ++i )
+        {
+            const float t    = static_cast<float>( i ) / rate - start;
+            const float rise = std::min( 1.0f, t / std::max( swell, 0.002f ) );
+            noise            = noise * 1664525u + 1013904223u;
+            low += ( ( static_cast<float>( noise >> 9 ) / 8388608.0f - 1.0f ) - low ) * tone;
+            lower += ( low - lower ) * tone;
+            mix[ i ] += loud * rise * rise * lower * ( 0.45f / tone ) * std::exp( -t * decay );
+        }
     }
-    Wave wave       = {};
-    wave.frameCount = static_cast<unsigned>( data.size() );
-    wave.sampleRate = rate;
-    wave.sampleSize = 16;
-    wave.channels   = 1;
-    wave.data       = data.data();
-    return LoadSoundFromWave( wave );
+    return toSound( mix, volume );
 }
 
 /** @brief A pseudo-random value for a lattice point.
@@ -210,6 +253,14 @@ void Ui::load( bool sound )
         m_right = synth( { { 784.0f, 0.0f }, { 1046.5f, 0.09f } }, 0.6f, 0.22f, 9.0f );
         m_wrong = synth( { { 329.6f, 0.0f }, { 261.6f, 0.11f } }, 0.5f, 0.16f, 11.0f );
         m_card  = synth( { { 0.0f, 0.0f } }, 0.1f, 0.35f, 0.0f );
+        // Deal: twelve short brushes in the rhythm of the packets flying (0.065 s apart), a little uneven.
+        std::vector<std::pair<float, float>> packets;
+        for ( int i = 0; i < 12; ++i )
+            packets.push_back( { i * 0.065f + ( i % 3 ) * 0.006f, 0.65f + 0.35f * ( ( i * 5 ) % 4 ) / 3.0f } );
+        m_deal    = brushes( packets, 1.05f, 0.26f, 0.004f, 55.0f, 0.22f );
+        // Collect: one dark swish that swells and fades. Chime: E6, G6, C7, quiet and bright.
+        m_collect = brushes( { { 0.0f, 1.0f } }, 0.34f, 0.26f, 0.08f, 16.0f, 0.1f );
+        m_chime   = synth( { { 1318.5f, 0.0f }, { 1568.0f, 0.07f }, { 2093.0f, 0.14f } }, 0.9f, 0.1f, 6.5f );
         setVolume( m_volume );
     }
 }
@@ -221,6 +272,9 @@ void Ui::unload()
         UnloadSound( m_right );
         UnloadSound( m_wrong );
         UnloadSound( m_card );
+        UnloadSound( m_deal );
+        UnloadSound( m_collect );
+        UnloadSound( m_chime );
         CloseAudioDevice();
         m_audio = false;
     }
@@ -652,6 +706,24 @@ void Ui::soundCard() const
 {
     if ( m_audio && m_volume > 0 )
         PlaySound( m_card );
+}
+
+void Ui::soundDeal() const
+{
+    if ( m_audio && m_volume > 0 )
+        PlaySound( m_deal );
+}
+
+void Ui::soundCollect() const
+{
+    if ( m_audio && m_volume > 0 )
+        PlaySound( m_collect );
+}
+
+void Ui::soundChime() const
+{
+    if ( m_audio && m_volume > 0 )
+        PlaySound( m_chime );
 }
 
 } // namespace app

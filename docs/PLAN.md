@@ -675,3 +675,22 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Grundsatz erklärt (Rechenzeit; vorher 80 und 160). In etwa einer von acht S6-Aufgaben bleibt es bei einer
     Stellung ohne Grundsatz („Am meisten bringt hier …“).
   - Tischansicht: lange Zeilen (Partei, Ansage, fehlende Farben) werden kleiner geschrieben statt überzulaufen.
+    Fleischloser als Antwort selten (gegen die Bots bringt meist das Farbsolo mehr). Der Reiter „Spielführung“ ist
+    mit sechs Reitern in kleinerer Schrift.
+- **Freies Spiel – Tisch und Ergebnis** (Renes Auftrag, 11.12.2026; nur fürs Auge, ohne Zeitdruck):
+  - Geben: Rückseiten fliegen in zwölf Päckchen (drei Runden zu vier, ab dem linken Nachbarn des Gebers) vom Geber zu
+    den Plätzen, dann fächert das eigene Blatt auf und dreht sich Karte für Karte um (zusammen etwa 1,6 s; ein Tippen
+    beendet es; im Autoplay sofort, außer mit `--screen freedeal`, dem Bildschirm für Fotos von Geben, Vorbehalt und
+    Ergebnis: dort wartet der Autoplay nach Geben und Ergebnis je 3 s).
+  - Vorbehalt: oben die drei Gegner als Medaillons mit Spielweise, Geber, Listenstand und offenem Pflichtsolo, darunter
+    das Blatt und die Zählfrage; unter der Teilung (y 700) die Tafel „Vorbehalt“ mit Gesund, Hochzeit und den Soli.
+  - Ergebnis: Augenbalken Re gegen Kontra mit 120/121 und den Linien 90, 60, 30 je Seite (füllt sich in 0,8 s), die
+    Stiche; die Wertung als Zeilen (gleiche Posten zusammengefasst, Partei als Marke, Spielwert, beim Solo der Hinweis
+    „dreifach“); unter der Teilung die Spielpunkte je Spieler mit Medaillon, Partei und Listenstand (die Punkteliste,
+    im Turnier mit (P)). Alle Schaltflächen wie vorher.
+  - Sonderpunkte im Stich (TSR 7.2.3): Liegt der Stich ganz, erscheint „Doppelkopf!“ in der Tischmitte, „Fuchs!“ und
+    „Karlchen!“ (letzter Stich) am unteren Rand der Karte. Ein gefangener Fuchs wird nur gezeigt, wenn der Spieler die
+    Parteien beider Seiten schon kennt, damit das Zeichen nichts verrät. Gewinnt die eigene, als solche bekannte
+    Partei einen davon, klingt ein leiser Dreiklang.
+  - Töne (synthetisch, mit Lautstärke und `--mute`): Rascheln beim Geben im Takt der Päckchen, ein dunkles Wischen,
+    wenn ein Stich zum Gewinner gleitet, der Dreiklang.
