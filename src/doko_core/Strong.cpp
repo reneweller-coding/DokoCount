@@ -276,10 +276,11 @@ void strongCalls( Game &game, std::uint64_t seed, double bias )
     const RolloutT r = rollout( game, seat, 60, seed );
     if ( r.m_games < 20 )
         return;
-    // A margin against the noise of 60 deals.
-    if ( r.m_no90Legal && r.m_evNo90 > r.m_evCall + 0.3 + bias && r.m_evNo90 > r.m_evPass + 0.5 + bias )
+    // A margin against the noise of 60 deals. Measured in the arena (11.12.2026, 1000 deals among simple bots):
+    // margins 0.15 lower gained 0.03 game points per game (95 %: 0.02), 0.3 lower no more than that.
+    if ( r.m_no90Legal && r.m_evNo90 > r.m_evCall + 0.15 + bias && r.m_evNo90 > r.m_evPass + 0.35 + bias )
         game.call( seat, CallE::NO90 );
-    else if ( r.m_evCall > r.m_evPass + 0.25 + bias )
+    else if ( r.m_evCall > r.m_evPass + 0.1 + bias )
         game.call( seat, CallE::PARTY );
 }
 
