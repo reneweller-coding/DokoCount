@@ -67,7 +67,8 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
         {
             // The rollouts and the strong bot's counts take a while: fewer seeds there.
             const bool          slow  = lesson.m_type == TaskTypeE::HAND_JUDGE || lesson.m_type == TaskTypeE::CARD_PLAY;
-            const std::uint64_t seeds = slow ? 4u : 30u;
+            // S7 is the slowest by far and has its own test: one seed here.
+            const std::uint64_t seeds = lesson.m_id == "S7" ? 1u : slow ? 4u : 30u;
             for ( int rung = 0; rung < static_cast<int>( lesson.m_rungs.size() ); ++rung )
                 for ( std::uint64_t seed = 1; seed <= seeds; ++seed )
                 {
