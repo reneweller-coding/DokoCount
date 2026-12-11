@@ -14,7 +14,7 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 - **Linux, Steam Deck:** tar.gz entpacken, `DokoCount` starten (auf dem Deck als Nicht-Steam-Spiel eintragen).
   Fortschritt: `~/.local/share/DokoCount/progress.json` (oder `$XDG_DATA_HOME/DokoCount`); ältere Stände aus
   `assets/DokoCount` werden beim ersten Start übernommen.
-- **Android:** `DokoCount-<Version>.apk` installieren (Installation aus unbekannten Quellen erlauben).
+- **Android:** `DokoCount-<Version>-android.apk` installieren (Installation aus unbekannten Quellen erlauben).
 
 ## Steuerung
 

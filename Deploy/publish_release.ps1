@@ -28,11 +28,11 @@ $Repo = "reneweller-coding/DokoCount"
 # The assets: where the build leaves each file (relative to the repository; {v} is the version), the name it is
 # published under, and what the release text says about it.
 $Assets = @(
-    @{ From = "dist\DokoCount-{v}-windows.zip"; As = "DokoCount-{v}-windows-x64.zip";
+    @{ From = "dist\DokoCount-{v}-windows-x64.zip"; As = "DokoCount-{v}-windows-x64.zip";
        Says = "Windows 10 und 11 (x64): entpacken und DokoCount.exe starten, nichts zu installieren" },
-    @{ From = "dist\DokoCount-{v}-linux.tar.gz"; As = "DokoCount-{v}-linux-x86_64.tar.gz";
+    @{ From = "dist\DokoCount-{v}-linux-x86_64.tar.gz"; As = "DokoCount-{v}-linux-x86_64.tar.gz";
        Says = "Linux (x86-64) und Steam Deck: entpacken und in Steam als Nicht-Steam-Spiel hinzufügen" },
-    @{ From = "dist\DokoCount-{v}.apk"; As = "DokoCount-{v}-android.apk";
+    @{ From = "dist\DokoCount-{v}-android.apk"; As = "DokoCount-{v}-android.apk";
        Says = "Android 7 oder neuer: auf dem Telefon öffnen und die Installation aus dieser Quelle erlauben" },
     @{ From = "docs\manual\DokoCount-Handbuch.pdf"; As = "DokoCount-{v}-Handbuch.pdf";
        Says = "jede Lektion und jeder Bildschirm, mit Bildern aus der App (auch in den Archiven für Windows und Linux)" }

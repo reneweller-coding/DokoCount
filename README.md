@@ -33,10 +33,10 @@ Das ausführliche Handbuch liegt als PDF bei: [docs/manual/DokoCount-Handbuch.pd
 
 Fertige Pakete gibt es unter **Releases** auf GitHub:
 
-- **Windows:** `DokoCount-<Version>-windows.zip` entpacken und `DokoCount.exe` starten (der Ordner `assets` bleibt
+- **Windows:** `DokoCount-<Version>-windows-x64.zip` entpacken und `DokoCount.exe` starten (der Ordner `assets` bleibt
   daneben).
-- **Linux / Steam Deck:** `DokoCount-<Version>-linux.tar.gz` entpacken und `DokoCount` starten.
-- **Android:** `DokoCount-<Version>.apk` herunterladen und auf dem Telefon öffnen. Das ist eine direkte Installation
+- **Linux / Steam Deck:** `DokoCount-<Version>-linux-x86_64.tar.gz` entpacken und `DokoCount` starten.
+- **Android:** `DokoCount-<Version>-android.apk` herunterladen und auf dem Telefon öffnen. Das ist eine direkte Installation
   (Sideloading): Android fragt nach, ob Installationen aus dieser Quelle erlaubt sein sollen.
 
 ### Steam Deck

@@ -28,7 +28,7 @@ def main() -> None:
     exe = ROOT / "bin" / "msvc" / "DokoCount.exe"
     if not exe.is_file():
         sys.exit( f"not built: {exe}" )
-    target = dist / f"DokoCount-{version}-windows.zip"
+    target = dist / f"DokoCount-{version}-windows-x64.zip"
     with zipfile.ZipFile( target, "w", zipfile.ZIP_DEFLATED ) as z:
         z.write( exe, "DokoCount/DokoCount.exe" )
         for f in sorted( ( ROOT / "assets" ).rglob( "*" ) ):
@@ -43,7 +43,7 @@ def main() -> None:
     linux = ROOT / "bin" / "linux" / "DokoCount"
     if linux.is_file():
         import tarfile
-        out = dist / f"DokoCount-{version}-linux.tar.gz"
+        out = dist / f"DokoCount-{version}-linux-x86_64.tar.gz"
         with tarfile.open( out, "w:gz" ) as t:
             info = t.gettarinfo( str( linux ), "DokoCount/DokoCount" )
             info.mode = 0o755
@@ -62,7 +62,7 @@ def main() -> None:
 
     apk = ROOT / "bin" / "android" / "DokoCount.apk"
     if apk.is_file():
-        out = dist / f"DokoCount-{version}.apk"
+        out = dist / f"DokoCount-{version}-android.apk"
         shutil.copyfile( apk, out )
         print( f"{out} ({out.stat().st_size // 1024} KB)" )
     else:
