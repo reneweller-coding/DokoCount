@@ -6,6 +6,7 @@
 
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
+#include "trainer_core/Explain.h"
 #include "trainer_core/Play.h"
 
 #include "doko_core/Bot.h"
@@ -17,6 +18,7 @@
 #include <algorithm>
 
 #include <numeric>
+#include <optional>
 
 using namespace trainer;
 
@@ -376,21 +378,6 @@ TEST_CASE( "grids count copies of a card alike; bets are right on the right side
     CHECK_FALSE( isRight( bet, 2 ) );
     CHECK( betScore( 4, true ) > betScore( 3, true ) );
     CHECK( betScore( 2, true ) > betScore( 0, true ) );
-}
-
-/** @brief Test: the tip's reason for a lead. */
-TEST_CASE( "the tip's reason for a lead" )
-{
-    doko::Rng        rng( 3 );
-    const doko::Game game( doko::RulesT(), doko::dealHands( doko::RulesT(), rng ), 0 );
-    for ( const doko::Card &c : game.hand( 0 ) )
-    {
-        const std::string key = tipFor( game, c );
-        if ( doko::isTrump( c, game.type() ) )
-            CHECK( key == "tip.trump_lead" );
-        else
-            CHECK( ( key == "tip.ace" ) == ( c.m_rank == doko::RankE::ACE ) );
-    }
 }
 
 namespace
@@ -867,4 +854,115 @@ TEST_CASE( "a finished game as it stood at a moment" )
     CHECK( later.current().m_cards[ 0 ] == game.tricks()[ 3 ].m_cards[ 0 ] );
     const doko::Game end = gameAt( game, 1000 );
     CHECK( end.isOver() );
+}
+
+/** @brief Test: the Bilanz gegen die Figuren: counted per character, saved and loaded, old files without it. */
+TEST_CASE( "the Bilanz gegen die Figuren counts and keeps the games per character" )
+{
+    ProgressT  progress;
+    doko::Rng  rng( 11 );
+    doko::Game game( progress.m_rules, doko::dealHands( progress.m_rules, rng ), 0 );
+    countCharacters( progress, game, { -1, 0, 1, 2 } ); // not over: nothing counted
+    CHECK( progress.m_characters.empty() );
+    while ( !game.isOver() )
+        REQUIRE( game.play( game.legal().front() ) );
+    countCharacters( progress, game, { -1, 0, 1, 2 } );
+    countCharacters( progress, game, { -1, 3, 1, 2 } );
+    const doko::ScoreT score = game.score();
+    const doko::PartyE own   = game.partyOf( 0 );
+    const bool         won   = score.m_winner && *score.m_winner == own;
+    const bool         lost  = score.m_winner && *score.m_winner != own;
+    CHECK( progress.m_characters.size() == 4 );
+    CHECK( progress.m_characters[ "anton" ].m_games == 2 ); // index 1 in seat 2 both times
+    CHECK( progress.m_characters[ doko::character( 0 ).m_id ].m_games == 1 );
+    int together = 0;
+    for ( int p = 1; p < doko::PlayerCount; ++p )
+    {
+        const CharacterStatsT &c    = progress.m_characters[ doko::character( p - 1 ).m_id ];
+        const bool             mate = game.partyOf( p ) == own;
+        CHECK( c.m_together == ( mate ? c.m_games : 0 ) );
+        CHECK( c.m_wonTogether == ( mate && won ? c.m_together : 0 ) );
+        CHECK( c.m_against == c.m_games - c.m_together );
+        CHECK( c.m_wonAgainst == ( !mate && won ? c.m_against : 0 ) );
+        CHECK( c.m_lostAgainst == ( !mate && lost ? c.m_against : 0 ) );
+        CHECK( c.m_score == c.m_games * score.m_playerScores[ 0 ] );
+        together += mate ? 1 : 0;
+    }
+    CHECK( together <= 2 );
+    ProgressT back;
+    REQUIRE( loadProgress( saveProgress( progress ), back ) );
+    REQUIRE( back.m_characters.size() == progress.m_characters.size() );
+    for ( const auto &[ id, c ] : progress.m_characters )
+    {
+        const CharacterStatsT &b = back.m_characters[ id ];
+        CHECK( b.m_games == c.m_games );
+        CHECK( b.m_together == c.m_together );
+        CHECK( b.m_wonTogether == c.m_wonTogether );
+        CHECK( b.m_against == c.m_against );
+        CHECK( b.m_wonAgainst == c.m_wonAgainst );
+        CHECK( b.m_lostAgainst == c.m_lostAgainst );
+        CHECK( b.m_score == c.m_score );
+    }
+    // A profile from before the Bilanz loads, with none.
+    ProgressT old;
+    REQUIRE( loadProgress( R"({ "rating": 1050, "gameStats": { "n0 d1 s2 p1 L3": [ 3, 1, 2, 300 ] } })", old ) );
+    CHECK( old.m_characters.empty() );
+    CHECK( old.m_gameStats[ "n0 d1 s2 p1 L3" ].m_games == 3 );
+}
+
+/** @brief Test: the tip's explanation: one card, cards alike, a small lead, a principle, unknown parties. */
+TEST_CASE( "the tip explains the best card with a lesson's principle" )
+{
+    const doko::RulesT rules;
+    for ( std::uint64_t seed = 1; seed < 40; ++seed )
+    {
+        doko::Rng        rng( seed );
+        const doko::Game game( rules, doko::dealHands( rules, rng ), 0 );
+        // A trump that is not the Fuchs and a plain card that is no ace (a led ace has its own principle).
+        std::optional<doko::Card> trump, plain;
+        const doko::Card          fox = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+        for ( const doko::Card &c : game.hand( 0 ) )
+        {
+            if ( doko::isTrump( c, game.type() ) && c != fox )
+                trump = c;
+            if ( !doko::isTrump( c, game.type() ) && c.m_rank != doko::RankE::ACE )
+                plain = c;
+        }
+        if ( !trump || !plain || game.contract() != doko::ContractE::NORMAL )
+            continue;
+        auto value = []( doko::Card c, double utility, double score )
+        {
+            doko::CardValueT v;
+            v.m_card  = c;
+            v.m_value = utility;
+            v.m_score = score;
+            return v;
+        };
+        CHECK( explainChoice( game, 0, { value( *trump, 100.0, 1.0 ) } ).m_key == "tip.why.only" );
+        CHECK( explainChoice( game, 0, { value( *trump, 100.0, 1.0 ), value( *plain, 98.0, 1.0 ) } ).m_key ==
+               "tip.why.equal" );
+        CHECK( explainChoice( game, 0, { value( *trump, 100.0, 1.0 ), value( *plain, 95.0, 0.9 ) } ).m_key ==
+               "tip.why.none" );
+        const ExplainT e = explainChoice( game, 0, { value( *trump, 100.0, 1.0 ), value( *plain, 70.0, 0.4 ) } );
+        CHECK( e.m_key == "tip.why.s4.trump" );
+        CHECK( e.m_best == *trump );
+        CHECK( e.m_next == *plain );
+        CHECK( e.m_second == *plain );
+        CHECK( e.m_lead == doctest::Approx( 0.6 ) );
+
+        // Seat 1 leads and nobody shows a Kreuz-Dame: whose the trick is, seat 0 cannot know; no principle.
+        doko::Game later( rules, doko::dealHands( rules, rng ), 1 );
+        bool       shown = false;
+        while ( later.toPlay() != 0 )
+        {
+            const doko::Card c = later.legal().front();
+            shown              = shown || ( c.m_suit == doko::SuitE::CLUBS && c.m_rank == doko::RankE::QUEEN );
+            REQUIRE( later.play( c ) );
+        }
+        const std::vector<doko::Card> legal = later.legal();
+        if ( shown || later.contract() != doko::ContractE::NORMAL || legal.size() < 2 || legal[ 0 ] == legal[ 1 ] )
+            continue;
+        CHECK( explainChoice( later, 0, { value( legal[ 0 ], 100.0, 1.0 ), value( legal[ 1 ], 60.0, 0.0 ) } ).m_key ==
+               "tip.why.none" );
+    }
 }

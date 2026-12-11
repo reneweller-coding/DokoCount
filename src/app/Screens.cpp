@@ -631,6 +631,59 @@ void App::statsScreen()
         y += Ui::panelExtra( true ) + h + gap;
     }
 
+    // The Bilanz gegen die Figuren: the counted free games with each character at the table, the most played first.
+    {
+        std::vector<std::pair<int, trainer::CharacterStatsT>> rows;
+        for ( int i = 0; i < doko::CharacterCount; ++i )
+        {
+            const auto it = m_progress.m_characters.find( doko::character( i ).m_id );
+            if ( it != m_progress.m_characters.end() && it->second.m_games > 0 )
+                rows.emplace_back( i, it->second );
+        }
+        std::stable_sort( rows.begin(), rows.end(),
+                          []( const auto &a, const auto &b ) { return a.second.m_games > b.second.m_games; } );
+        const float rowH = 40.0f, headH = 28.0f, noteH = 30.0f;
+        // As many rows as leave the games below room for one entry; the rest are counted in the header.
+        const float room  = 1140.0f - 14.0f - 240.0f - y - Ui::panelExtra( true ) - headH - noteH;
+        const int   shown = std::min( static_cast<int>( rows.size() ), std::max( 1, static_cast<int>( room / rowH ) ) );
+        const float h     = rows.empty() ? 26.0f : headH + shown * rowH + noteH - 8.0f;
+        const float ty    = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + h }, m_ui.text( "stats.chars" ) );
+        if ( rows.empty() )
+            m_ui.draw( m_ui.text( "stats.chars_none" ), tx, ty, 21.0f, colours::Soft );
+        else
+        {
+            const float colGames = left + 316.0f, colWith = left + 418.0f, colAgainst = left + 526.0f;
+            const float colScore = left + wide - 22.0f;
+            if ( shown < static_cast<int>( rows.size() ) )
+                m_ui.draw( m_ui.text( "stats.chars_more", { std::to_string( rows.size() - shown ) } ), tx, ty, 18.0f,
+                           colours::Soft );
+            m_ui.draw( m_ui.text( "stats.chars_games" ), colGames, ty, 18.0f, colours::Soft, AlignE::CENTRE );
+            m_ui.draw( m_ui.text( "stats.chars_with" ), colWith, ty, 18.0f, colours::Soft, AlignE::CENTRE );
+            m_ui.draw( m_ui.text( "stats.chars_against" ), colAgainst, ty, 18.0f, colours::Soft, AlignE::CENTRE );
+            m_ui.draw( m_ui.text( "stats.chars_points" ), colScore, ty, 18.0f, colours::Soft, AlignE::RIGHT );
+            for ( int i = 0; i < shown; ++i )
+            {
+                const auto &[ who, c ] = rows[ i ];
+                const float yy         = ty + headH + i * rowH;
+                DrawRectangleRec( { tx, yy - 4.0f, wide - 40.0f, 1.0f }, Fade( colours::Soft, 0.18f ) );
+                drawCharacterMedal( { tx + 16.0f, yy + 15.0f }, who, 15.0f );
+                m_ui.draw( m_ui.text( std::string( "char." ) + doko::character( who ).m_id ), tx + 44.0f, yy + 1.0f,
+                           24.0f, colours::Light );
+                m_ui.draw( std::to_string( c.m_games ), colGames, yy + 1.0f, 24.0f, colours::Light, AlignE::CENTRE );
+                m_ui.draw( m_ui.text( "stats.chars_of",
+                                      { std::to_string( c.m_wonTogether ), std::to_string( c.m_together ) } ),
+                           colWith, yy + 3.0f, 21.0f, colours::Light, AlignE::CENTRE );
+                m_ui.draw( std::to_string( c.m_wonAgainst ) + " : " + std::to_string( c.m_lostAgainst ), colAgainst,
+                           yy + 3.0f, 21.0f, colours::Light, AlignE::CENTRE );
+                const Color tone = c.m_score > 0 ? colours::Good : c.m_score < 0 ? colours::Bad : colours::Soft;
+                m_ui.draw( ( c.m_score > 0 ? "+" : "" ) + std::to_string( c.m_score ), colScore, yy + 1.0f, 24.0f,
+                           tone, AlignE::RIGHT );
+            }
+            m_ui.draw( m_ui.text( "stats.chars_note" ), tx, ty + headH + shown * rowH + 2.0f, 17.0f, colours::Soft );
+        }
+        y += Ui::panelExtra( true ) + h + gap;
+    }
+
     // The games, by the rules and the opponents, as many as fit above the button.
     {
         std::vector<std::pair<std::string, trainer::GameStatsT>> rows( m_progress.m_gameStats.begin(),

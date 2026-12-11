@@ -108,7 +108,7 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::STATS;
     else if ( m_options.m_screen == "intro" )
         m_screen = ScreenE::INTRO;
-    else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice
+    else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice, freetip
         startFreeGame();
     if ( m_options.m_lesson == "probe" )
         startProbe();

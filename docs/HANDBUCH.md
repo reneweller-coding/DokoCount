@@ -140,7 +140,11 @@ dann nur noch im Kopf.
   - **Turnier:** 24 Spiele mit einem Pflichtsolo für jeden nach den Turnierregeln: Beim Pflichtsolo spielt der
     Solist auf, danach gibt derselbe Geber noch einmal; ein Lustsolo gibt es erst nach dem eigenen Pflichtsolo; wer
     am Ende noch eins schuldet, wird vorgeführt. Platz und Punkte kommen in die Statistik.
-  - **Tipp:** zeigt die Karte, die der starke Bot an deiner Stelle spielen würde, mit einem kurzen Grund.
+  - **Tipp:** zeigt die Karte, die der starke Bot an deiner Stelle spielen würde, und sagt in einer Zeile, warum:
+    mit den Grundsätzen der Lektionen S1, S4, S5 und S6 (schmieren, sparen, knapp übernehmen, Fuchs nicht hergeben,
+    Fehl-Ass mit Laufchance, Trumpf ziehen, frei machen, Lusche …). Der Grund nutzt nur, was du wissen kannst: Kennst
+    du die Parteien noch nicht, nennt er keinen, der davon abhängt. Passt keiner, steht dort „Bringt hier im Schnitt
+    am meisten.“ Darunter, wie viele Spielpunkte die Karte im Schnitt mehr bringt als die zweitbeste.
   - **Zurücknehmen:** nimmt deine letzte Karte (und was danach kam) zurück.
   - **Zählfrage:** auf Wunsch fragt das Spiel ab und zu oder oft nach einem Stich, wie viele Augen deine Partei
     hat (wenn du deinen Partner kennst) oder du in deinen Stichen. Einstellbar unten auf der Seite vor dem Spiel.
@@ -152,6 +156,9 @@ dann nur noch im Kopf.
   Ansagen, Zählfragen, Tipps und zurückgenommene Karten. Dazu die Wertung, die Turniere und die **Zählkurve**: der
   Anteil richtig gezählter Augen je Woche, in den Lektionen und im freien Spiel. Zu finden in der Kladde und nach
   jedem freien Spiel.
+- **Bilanz gegen die Figuren:** für jede Figur, mit der du gezählte freie Spiele gespielt hast: wie viele, wie viele
+  davon ihr als Partner zusammen gewonnen habt, wie viele du gegen sie gewonnen und verloren hast, und deine
+  Spielpunkte in diesen Spielen. Übungsstellungen zählen nicht mit.
 - **Fehlerbild:** Jedes gezählte freie Spiel wird nachgerechnet wie in der Auswertung – sofort, wenn du die
   Auswertung öffnest, sonst beim nächsten Öffnen der Spielstatistik (dort steht dann kurz, wie viele Spiele noch
   nachgerechnet werden; höchstens die letzten zwölf warten). Die Statistik zeigt die drei teuersten Gründe: wie oft

@@ -16,6 +16,8 @@
  */
 #include "trainer_core/Generators.h"
 
+#include "trainer_core/Explain.h"
+
 #include "doko_core/Rollout.h"
 #include "doko_core/Strong.h"
 
@@ -57,8 +59,6 @@ constexpr double SoloLookSlack  = 0.3; ///< S3: the quick look may miss the marg
 constexpr int    SoloTries      = 16;  ///< S3: hands looked at; then the clearest one is taken
 constexpr double SoloPlainShare = 0.4; ///< S3: share of hands drawn at random (most of them: no solo)
 
-const Card Fox      = { doko::SuitE::DIAMONDS, doko::RankE::ACE }; ///< Karo-Ass
-const Card ClubJack = { doko::SuitE::CLUBS, doko::RankE::JACK };   ///< Karlchen
 
 /** @brief A number with one decimal and its sign, "+1,5", "-0,3" or "0,0".
  *  @param[in] value the number
@@ -108,19 +108,6 @@ doko::Game replayTo( const doko::Game &game, int trick, int cards )
     return copy;
 }
 
-/** @brief The different cards the player to play may play.
- *  @param[in] game the game
- *  @return each allowed card once
- */
-std::vector<Card> distinctLegal( const doko::Game &game )
-{
-    std::vector<Card> out;
-    for ( const Card &c : game.legal() )
-        if ( std::find( out.begin(), out.end(), c ) == out.end() )
-            out.push_back( c );
-    return out;
-}
-
 /** @brief Sorts cards as the hand is sorted on the screen: trumps first, the highest first, then the plain suits.
  *  @param[in,out] cards the cards
  *  @param[in] game the game (its trumps)
@@ -133,28 +120,6 @@ void sortForShow( std::vector<Card> &cards, const doko::Game &game )
         return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - doko::strength( c, game.type() );
     };
     std::stable_sort( cards.begin(), cards.end(), [&]( Card a, Card b ) { return rank( a ) < rank( b ); } );
-}
-
-/** @brief The groups each player has shown to be out of: he did not follow a lead of them (TSR 5.2.2).
- *  @param[in] game the game so far
- *  @return per seat a bit mask of the groups 0 to 4
- */
-std::array<int, 4> shownVoids( const doko::Game &game )
-{
-    std::array<int, 4> v    = {};
-    auto               look = [&]( const doko::TrickT &t )
-    {
-        if ( t.m_played == 0 )
-            return;
-        const int led = doko::followGroup( t.m_cards[ 0 ], game.type() );
-        for ( int i = 1; i < t.m_played; ++i )
-            if ( doko::followGroup( t.m_cards[ i ], game.type() ) != led )
-                v[ t.playerAt( i ) ] |= 1 << led;
-    };
-    for ( const doko::TrickT &t : game.tricks() )
-        look( t );
-    look( game.current() );
-    return v;
 }
 
 /** @brief The table as the player sees it: the running trick, the Augen and the announcements, the voids shown.
@@ -176,22 +141,6 @@ TableViewT tableView( const doko::Game &game )
     v.m_type        = static_cast<int>( game.type() );
     v.m_solo        = game.contract() == doko::ContractE::SOLO ? game.declarer() : -1;
     return v;
-}
-
-/** @brief Who leads the running trick so far.
- *  @param[in] game the game, at least one card in the running trick
- *  @param[out] best the card that leads it
- *  @return the seat
- */
-int trickLeader( const doko::Game &game, Card &best )
-{
-    const doko::TrickT &t   = game.current();
-    int                 pos = 0;
-    for ( int i = 1; i < t.m_played; ++i )
-        if ( doko::beats( t.m_cards[ i ], t.m_cards[ pos ], game.type(), game.rules() ) )
-            pos = i;
-    best = t.m_cards[ pos ];
-    return t.playerAt( pos );
 }
 
 /** @brief Whether the seat to play knows every player's party (PartyView).
@@ -375,73 +324,8 @@ JudgedT judgeSmear( const doko::Game &game, int samples, std::uint64_t seed, std
  */
 std::string smearCase( const doko::Game &game, const JudgedT &j )
 {
-    const Card best = j.m_cards.front();
-    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best; // best wrong
-    Card       top;
-    const int  ahead              = trickLeader( game, top );
-    const bool ours               = game.partyOf( ahead ) == game.partyOf( 0 );
-    const bool last               = game.current().m_played == doko::PlayerCount - 1;
-    const bool takes              = doko::beats( best, top, game.type(), game.rules() );
-    const std::vector<Card> legal = distinctLegal( game );
-    int                     least = 99, most = 0;
-    for ( const Card &c : legal )
-    {
-        least = std::min( least, doko::points( c ) );
-        most  = std::max( most, doko::points( c ) );
-    }
-    // A Doppelkopf (TSR 7.2.3: a trick of 40 Augen or more) that only this card makes, the trick ours at the end.
-    if ( last && ( takes || ours ) && game.current().points() + doko::points( best ) >= 40 &&
-         game.current().points() + least < 40 )
-        return "why.s1.doppelkopf";
-    if ( takes )
-    {
-        // The lowest card that takes it, or a higher one than needed?
-        bool lowest = true;
-        bool jack   = false; // the lower one is the Kreuz-Bube (kept for Karlchen)
-        for ( const Card &c : legal )
-            if ( c != best && doko::beats( c, top, game.type(), game.rules() ) &&
-                 doko::beats( best, c, game.type(), game.rules() ) )
-            {
-                lowest = false;
-                jack   = jack || c == ClubJack;
-            }
-        if ( best == Fox )
-            return "why.s1.fox_home";
-        if ( ours )
-            return !last ? "why.s1.secure" : doko::points( best ) >= 10 ? "why.s1.smear" : "why.s1.other";
-        if ( lowest )
-            return "why.s1.just";
-        if ( last )
-            return jack ? "why.s1.karlchen" : "why.s1.other";
-        return "why.s1.high";
-    }
-    if ( ours )
-    {
-        if ( best == Fox )
-            return "why.s1.fox_home";
-        // Schmieren or sparen, where both a full card and a small one could be played.
-        if ( doko::points( best ) >= 10 && least < 10 )
-            return last ? "why.s1.smear" : "why.s1.smear_early";
-        if ( doko::points( best ) < 10 && most >= 10 )
-        {
-            // Sparen with the trick safe: only when the full card kept is a higher trump (it makes a trick later).
-            const bool higher = doko::points( next ) >= 10 && doko::isTrump( next, game.type() ) &&
-                                doko::strength( next, game.type() ) > doko::strength( best, game.type() );
-            return !last ? "why.s1.save" : higher ? "why.s1.spare" : "why.s1.other";
-        }
-        return "why.s1.other";
-    }
-    // The trick goes to the others: a Lusche, keep the Fuchs, or keep a high trump and let a small full card go.
-    if ( best == Fox )
-        return "why.s1.other"; // the Fuchs given away because it is lost anyway: true, but not this lesson
-    if ( next == Fox )
-        return "why.s1.fox_keep";
-    if ( doko::points( best ) <= least )
-        return doko::points( best ) < 10 && most >= 10 ? "why.s1.lusche" : "why.s1.other";
-    if ( doko::isTrump( next, game.type() ) && doko::points( next ) < doko::points( best ) &&
-         doko::strength( next, game.type() ) > doko::strength( best, game.type() ) )
-        return "why.s1.keep_trump";
-    return "why.s1.other";
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : j.m_cards.front();
+    return smearPrinciple( game, trueSides( game ), j.m_cards.front(), next );
 }
 
 /** A moment found for a card question (S1, S4, S5): the game, the judgement of the cards and the averages. */
@@ -663,19 +547,6 @@ void makeSmearTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 
 // --- S4: Was spiele ich aus? ---------------------------------------------------------------------------------------
 
-/** @brief How often a group was led in the finished tricks.
- *  @param[in] game the game
- *  @param[in] group a suit 0 to 3 or TrumpGroup
- *  @return the number of tricks led with it
- */
-int timesLed( const doko::Game &game, int group )
-{
-    int n = 0;
-    for ( const doko::TrickT &t : game.tricks() )
-        n += doko::followGroup( t.m_cards[ 0 ], game.type() ) == group ? 1 : 0;
-    return n;
-}
-
 /** @brief The seat 0 plays with in a normal game (from the true parties; the lesson asks only when they are known).
  *  @param[in] game the game
  *  @return the partner's seat
@@ -726,42 +597,8 @@ bool leadMoment( const doko::Game &game, int when, doko::Rng &rng, doko::Game &m
  */
 std::string leadCase( const doko::Game &game, const JudgedT &j )
 {
-    const Card               best  = j.m_cards.front();
-    const Card               next  = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best;
-    const int                group = doko::followGroup( best, game.type() );
-    const std::array<int, 4> voids = shownVoids( game );
-    const int                mate  = partnerOf( game );
-    auto                     opponentOut = [&]( int g )
-    {
-        for ( int p = 1; p < doko::PlayerCount; ++p )
-            if ( p != mate && ( ( voids[ p ] >> g ) & 1 ) )
-                return true;
-        return false;
-    };
-    // A full plain card was the tempting wrong lead, but an opponent is out of its suit: he trumps it.
-    const int nextGroup = doko::followGroup( next, game.type() );
-    if ( nextGroup != doko::TrumpGroup && doko::points( next ) >= 10 && opponentOut( nextGroup ) &&
-         doko::points( best ) < 10 )
-        return "why.s4.no_full";
-    if ( group == doko::TrumpGroup )
-    {
-        if ( best == Fox )
-            return "why.s4.other"; // the Fuchs led: not this lesson
-        if ( nextGroup != doko::TrumpGroup )
-            return "why.s4.trump";
-        if ( next == Fox )
-            return "why.s4.no_fox"; // a small trump, not the Fuchs: led, it is easily caught
-
-        // Trump against trump: a small one to draw, the higher one kept for later.
-        return doko::strength( next, game.type() ) > doko::strength( best, game.type() ) ? "why.s4.trump_low"
-                                                                                         : "why.s4.other";
-    }
-    // An ace only where it is likely to go through (doko::runChance: half the time or more).
-    if ( best.m_rank == doko::RankE::ACE && !opponentOut( group ) && doko::runChance( game, 0, best.m_suit ) >= 0.5 )
-        return timesLed( game, group ) == 0 ? "why.s4.ace" : "why.s4.ace_again";
-    if ( ( ( voids[ mate ] >> group ) & 1 ) && doko::points( best ) < 10 )
-        return "why.s4.partner_void";
-    return "why.s4.other";
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : j.m_cards.front();
+    return leadPrinciple( game, trueSides( game ), j.m_cards.front(), next );
 }
 
 /** @brief S4, Was spiele ich aus?: seat 0 leads in a normal bot game; which card.
@@ -845,33 +682,8 @@ bool discardMoment( const doko::Game &game, int where, doko::Rng &rng, doko::Gam
  */
 std::string discardCase( const doko::Game &game, const JudgedT &j )
 {
-    const Card best = j.m_cards.front();
-    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best;
-    if ( doko::isTrump( best, game.type() ) )
-        return "why.s6.other";
-    Card       top;
-    const int  ahead = trickLeader( game, top );
-    const bool ours  = game.partyOf( ahead ) == game.partyOf( 0 );
-    const bool last  = game.current().m_played == doko::PlayerCount - 1;
-    if ( ours && doko::points( best ) >= 10 && doko::points( next ) < 10 )
-        return last ? "why.s6.smear" : "why.s6.smear_early";
-    if ( doko::isTrump( next, game.type() ) && ours )
-        return "why.s6.no_trump"; // the trick is the partner's already: no need to trump it
-    if ( doko::points( best ) >= 10 )
-        return "why.s6.other";
-    // The last card of its suit in the hand: the player becomes free in it and may trump it later.
-    int left = 0;
-    for ( const Card &c : game.hand( 0 ) )
-        left += doko::followGroup( c, game.type() ) == doko::followGroup( best, game.type() ) ? 1 : 0;
-    if ( next.m_rank == doko::RankE::ACE && !doko::isTrump( next, game.type() ) )
-        return "why.s6.keep_ace";
-    if ( left == 1 && timesLed( game, doko::followGroup( best, game.type() ) ) < 2 )
-        return "why.s6.void";
-    if ( !ours && doko::points( next ) >= 10 && !doko::isTrump( next, game.type() ) )
-        return "why.s6.lusche";
-    if ( doko::isTrump( next, game.type() ) && !ours )
-        return "why.s6.no_trump_theirs";
-    return "why.s6.other";
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : j.m_cards.front();
+    return discardPrinciple( game, trueSides( game ), j.m_cards.front(), next );
 }
 
 /** @brief S6, Abwerfen: seat 0 cannot follow; which card to throw (or trump, where that is clearly wrong).
@@ -946,47 +758,8 @@ bool soloMoment( const doko::Game &game, int where, doko::Rng &rng, doko::Game &
  */
 std::string soloCase( const doko::Game &game, const JudgedT &j )
 {
-    const Card              best    = j.m_cards.front();
-    const Card              next    = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : best;
-    const int               soloist = game.declarer();
-    const std::vector<Card> legal   = distinctLegal( game );
-    int                     least = 99, most = 0;
-    for ( const Card &c : legal )
-    {
-        least = std::min( least, doko::points( c ) );
-        most  = std::max( most, doko::points( c ) );
-    }
-    if ( game.current().m_played == 0 )
-    {
-        // On lead: plain cards, not trumps; an ace while the soloist still has the suit; small cards where he has none.
-        if ( doko::isTrump( best, game.type() ) )
-            return "why.s5.other";
-        const int  group = doko::followGroup( best, game.type() );
-        const bool out   = ( ( shownVoids( game )[ soloist ] >> group ) & 1 ) != 0;
-        if ( best.m_rank == doko::RankE::ACE && !out )
-            return "why.s5.ace";
-        if ( out && doko::points( best ) < 10 )
-            return "why.s5.make_trump";
-        return doko::isTrump( next, game.type() ) ? "why.s5.lead_plain" : "why.s5.other";
-    }
-    Card       top;
-    const int  ahead  = trickLeader( game, top );
-    const bool takes  = doko::beats( best, top, game.type(), game.rules() );
-    const int  spos   = ( soloist - game.current().m_leader + doko::PlayerCount ) % doko::PlayerCount;
-    const bool played = spos < game.current().m_played; // the soloist's card is in the trick
-    if ( ahead != soloist )
-    {
-        if ( takes )
-            return "why.s5.other";
-        if ( played && doko::points( best ) >= 10 && least < 10 )
-            return "why.s5.smear";
-        if ( !played && doko::points( best ) < 10 && most >= 10 )
-            return "why.s5.save";
-        return "why.s5.other";
-    }
-    if ( takes )
-        return "why.s5.take";
-    return doko::points( best ) <= least && doko::points( best ) < 10 && most >= 10 ? "why.s5.lusche" : "why.s5.other";
+    const Card next = j.m_right < static_cast<int>( j.m_cards.size() ) ? j.m_cards[ j.m_right ] : j.m_cards.front();
+    return soloPrinciple( game, j.m_cards.front(), next );
 }
 
 /** @brief The text key of a solo kind for the hand step of S5.

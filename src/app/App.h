@@ -9,6 +9,7 @@
 
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
+#include "trainer_core/Explain.h"
 #include "trainer_core/Learner.h"
 
 #include "doko_core/Game.h"
@@ -163,7 +164,7 @@ struct FreeT
     int                         m_asked   = 0;     ///< counting questions in this game
     int                         m_askedRight = 0;  ///< of them right
     std::optional<doko::Card>   m_tip;             ///< the card the tip advises
-    std::string                 m_tipReason;       ///< and why (a text key)
+    trainer::ExplainT           m_tipWhy;          ///< and why (the principle and the lead over the next card)
     double                      m_msPerSample = 0.0; ///< the strong bot's measured time per sample on this device
     bool                        m_roundEnded = false; ///< the tournament round's end is shown
     std::optional<doko::Round>  m_original;        ///< the round set aside while a practice position is played
@@ -171,6 +172,13 @@ struct FreeT
     double                      m_dealAt   = -1.0; ///< when the deal shown began (-1: none shown, the hand lies open)
     double                      m_resultAt = -1.0; ///< when the result was first shown (the Augen bar fills from then)
 };
+
+/** @brief A character's medallion: a disc in its colour with its emblem, as at the free game's table (Table.cpp).
+ *  @param[in] c the middle
+ *  @param[in] who the index into doko::character()
+ *  @param[in] r the radius
+ */
+void drawCharacterMedal( Vector2 c, int who, float r );
 
 /** The app. */
 class App
@@ -433,6 +441,14 @@ private:
      *  @return the name
      */
     std::string cardName( doko::Card card ) const;
+    /** @brief Why the free game's tip advises its card, in one short line (FreePlay.cpp).
+     *  @return the text
+     */
+    std::string tipLine() const;
+    /** @brief How much the tip's card brings more than the second best, in game points (FreePlay.cpp).
+     *  @return the text
+     */
+    std::string tipLead() const;
     /** @brief The name of a seat in the free game: "Du", or the character sitting there.
      *  @param[in] seat 0 to 3
      *  @return the name
