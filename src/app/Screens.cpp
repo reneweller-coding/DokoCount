@@ -216,12 +216,12 @@ void App::settings()
 
     // Three panels: the rules, sound and look, the progress file. Rows are buttons that step through their values.
     const float left = 24.0f, wide = CanvasW - 48.0f, noteW = wide - 40.0f;
-    const float h = 56.0f, gap = 8.0f;
+    const float h = 48.0f, gap = 6.0f;
     float       y     = 0.0f;
     float       inset = 0.0f; // room kept free at the right of a row (the preview of the cards)
     auto        row   = [&]( const std::string &label )
     {
-        const bool hit = m_ui.button( { left + 16.0f, y, wide - 32.0f - inset, h }, label, 27.0f );
+        const bool hit = m_ui.button( { left + 16.0f, y, wide - 32.0f - inset, h }, label, 26.0f );
         y += h + gap;
         return hit;
     };
@@ -264,13 +264,27 @@ void App::settings()
         backs.push_back( 2 + i );
     const bool  locked    = felts < 3 || mastered < 10;
     const float lookNote  = locked ? m_ui.measureWrapped( m_ui.text( "felt.locked" ), noteW, 22.0f ) : -gap;
-    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 6 * ( h + gap ) + lookNote },
+    y = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 8 * ( h + gap ) + lookNote },
                     m_ui.text( "set.group.look" ) );
     if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
     {
         m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
         set( "volume", m_ui.volume() );
         m_ui.soundRight(); // to hear the new loudness
+        changed = true;
+    }
+    const int music = m_ui.audio().musicLevel();
+    if ( row( m_ui.text( "set.music." + std::to_string( music ) ) ) )
+    {
+        m_ui.audio().setMusicLevel( ( music + 1 ) % Audio::MusicLevels );
+        set( "music", m_ui.audio().musicLevel() );
+        changed = true;
+    }
+    const bool voices = m_ui.audio().voices();
+    if ( row( m_ui.text( voices ? "set.voices.1" : "set.voices.0" ) ) )
+    {
+        m_ui.audio().setVoices( !voices );
+        set( "voices", voices ? 0 : 1 );
         changed = true;
     }
     const int text = get( "text", 100 );
@@ -331,16 +345,16 @@ void App::settings()
     y += 8.0f + 12.0f;
 
     // Taking the progress to another device.
-    y                 = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 72.0f }, m_ui.text( "set.group.progress" ) );
+    y                 = m_ui.panel( { left, y, wide, Ui::panelExtra( true ) + 60.0f }, m_ui.text( "set.group.progress" ) );
     const float halfW = ( wide - 32.0f - 12.0f ) * 0.5f;
-    if ( m_ui.button( { left + 16.0f, y, halfW, 72.0f }, m_ui.text( "set.export" ), 26.0f ) )
+    if ( m_ui.button( { left + 16.0f, y, halfW, 60.0f }, m_ui.text( "set.export" ), 26.0f ) )
     {
         std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
         out << trainer::saveProgress( m_progress );
         m_toast      = m_ui.text( "set.exported", { exportPath() } );
         m_toastUntil = m_now + 4.0;
     }
-    if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 72.0f }, m_ui.text( "set.import" ), 26.0f ) )
+    if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 60.0f }, m_ui.text( "set.import" ), 26.0f ) )
     {
         std::ifstream      in( exportPath(), std::ios::binary );
         std::stringstream  content;
@@ -356,7 +370,7 @@ void App::settings()
             m_toast = m_ui.text( "set.import_failed", { exportPath() } );
         m_toastUntil = m_now + 4.0;
     }
-    if ( m_ui.button( { 40.0f, 1160.0f, CanvasW - 80.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
+    if ( m_ui.button( { 40.0f, 1176.0f, CanvasW - 80.0f, 80.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }
 

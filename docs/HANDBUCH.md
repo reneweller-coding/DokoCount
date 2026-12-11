@@ -172,7 +172,8 @@ dann nur noch im Kopf.
   - **Zählfrage:** auf Wunsch fragt das Spiel ab und zu oder oft nach einem Stich, wie viele Augen deine Partei
     hat (wenn du deinen Partner kennst) oder du in deinen Stichen. Einstellbar unten auf der Seite vor dem Spiel.
   - **Sprechblasen:** Wer Re, Kontra oder eine Absage sagt, eine Hochzeit oder ein Solo ansagt oder Schweine zeigt,
-    bekommt für einen Moment eine kleine Sprechblase an seinem Platz, mit einem leisen Ton. Das Spiel läuft dabei
+    bekommt für einen Moment eine kleine Sprechblase an seinem Platz; die Gegner sagen es dazu mit ihrer eigenen
+    Stimme (Stimmen in den Einstellungen), dein eigener Satz kommt mit einem leisen Ton. Das Spiel läuft dabei
     weiter; die Ansagen stehen wie bisher auch in der Zeile unter dem Stich.
   - **Spickzettel:** eine Zählhilfe zum Lernen, anfangs aus. Einschalten in den Einstellungen oder mit dem Schalter
     „Spickzettel“ rechts unter deinem Blatt. Der Zettel unter den Schaltflächen zeigt, was du selbst hättest
@@ -248,7 +249,7 @@ dann nur noch im Kopf.
 Vorgabe sind diese Hausregeln: ohne Neunen (40 Karten, 10 Stiche), die zweite Herz-Zehn sticht die erste, und
 Schweine (beide Karo-Asse in einer Hand sind die höchsten Trümpfe), verdeckt ausspielbar: Sie gelten ab dem ersten
 gespielten Karo-Ass. Jede Regel lässt sich umstellen: mit Neunen (48 Karten, 12 Stiche), erste Herz-Zehn gewinnt
-(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem Ton (aus, leise, mittel, laut), Schriftgröße (100 bis 140 %), große Indizes, der Spickzettel im
+(Turnierregel), Schweine vor dem ersten Stich ansagen oder ganz aus, Sonderpunkte an oder aus. Außerdem drei Lautstärken: Klänge (Karten, Richtig und Falsch; aus, leise, mittel, laut), Musik (aus, leise, mittel, laut; anfangs leise: Menü, Lektion und Tisch haben je ihre Musik, ein kurzes Stück nach gewonnenem Spiel und nach einer Turnierliste) und Stimmen (aus oder an: die Gegner sprechen ihre Ansagen und freuen oder ärgern sich ab und zu nach einem Spiel), Schriftgröße (100 bis 140 %), große Indizes, der Spickzettel im
 freien Spiel, Tischdecke und Kartenrücken (das alte Blau, zwei eigene Muster – Grün mit Rauten, Nachtblau mit
 Sternen –; weitere Tischdecken und der rote Rücken werden mit geschafften Lektionen frei). **Fortschritt exportieren/importieren** legt die Datei
 `DokoCount-Fortschritt.json` in die Dokumente (Windows) bzw. in den App-Ordner auf dem Speicher

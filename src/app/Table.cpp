@@ -1209,7 +1209,12 @@ void App::freeBubbles()
         if ( !b.m_heard )
         {
             b.m_heard = true;
-            m_ui.soundSay();
+            // A character's own voice for the opponents (the synthetic notes when the voices are off); the player's
+            // own bubble keeps the notes.
+            if ( b.m_seat > 0 && !b.m_line.empty() && m_ui.audio().voices() )
+                m_ui.audio().voice( doko::character( m_free.m_round.characterAt( b.m_seat ) ).m_id, b.m_line );
+            else
+                m_ui.soundSay();
             if ( m_options.m_autoplay && m_options.m_screen == "freeaids" )
             {
                 std::printf( "say: %.2f s, seat %d, %s\n", m_now, b.m_seat, b.m_text.c_str() );

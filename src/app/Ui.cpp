@@ -286,7 +286,7 @@ float roundness( Rectangle box, float radius )
 
 } // namespace
 
-void Ui::load( bool sound )
+void Ui::load( bool sound, bool log )
 {
     m_grain = makeGrain();
     std::vector<int> codepoints;
@@ -354,10 +354,12 @@ void Ui::load( bool sound )
         m_say     = synth( { { 440.0f, 0.0f }, { 587.3f, 0.06f } }, 0.32f, 0.12f, 16.0f );
         setVolume( m_volume );
     }
+    m_music.open( m_audio, log, !log );
 }
 
 void Ui::unload()
 {
+    m_music.close();
     if ( m_audio )
     {
         UnloadSound( m_right );
@@ -844,10 +846,11 @@ void Ui::drawBack( Rectangle box ) const
 void Ui::setVolume( int level )
 {
     m_volume = std::clamp( level, 0, VolumeLevels - 1 );
-    // Off, quiet, middle, loud.
-    const float master[ VolumeLevels ] = { 0.0f, 0.3f, 0.6f, 1.0f };
+    // Off, quiet, middle, loud: the effects only (music and voices have their own levels).
+    const float gain[ VolumeLevels ] = { 0.0f, 0.3f, 0.6f, 1.0f };
     if ( m_audio )
-        SetMasterVolume( master[ m_volume ] );
+        for ( const Sound &s : { m_right, m_wrong, m_card, m_deal, m_collect, m_chime, m_say } )
+            SetSoundVolume( s, gain[ m_volume ] );
 }
 
 void Ui::soundRight() const
