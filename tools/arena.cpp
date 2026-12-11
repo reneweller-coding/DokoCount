@@ -4,10 +4,12 @@
  *      arena <deals> <A> <B> [threads, default 16] [field]
  *
  *  A and B are players such as L1 (the simple bot) or L3 (the strong bot with 30 samples), optionally with
- *  settings of the strong bot after slashes (b: bias of the announcements, o: solo margin in the studied seat): L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the older
- *  fixed conclusions), L3/e4 (the last 4 tricks solved exactly), L3/n60 (60 samples), L3/c0 (no strong
+ *  settings of the strong bot after slashes: L3/m0.5 (reading the play, miss factor 0.5), L3/s0 (without the
+ *  older fixed conclusions), L3/e4 (the last 4 tricks solved exactly), L3/n60 (60 samples), L3/c0 (no strong
  *  announcements: the simple bot's), L1/r0 or L3/r0 (the simple bot without counting the suit runs), L1/t0.2 (it
- *  leads an ace from a run chance of 20 %).
+ *  leads an ace from a run chance of 20 %), L3/b-0.15 (announcement margins 0.15 lower), L3/o0.5 (in the studied
+ *  seat a solo worth 0.5 more than a normal game), L3/k0.3 (reading the announcements), L0/y0 (the beginner's
+ *  slips are any card).
  *
  *  Duplicate play: every deal is played once with four B, and four more times with A in one seat and B in the
  *  others. A's gain is his seat's score minus B's score in the same seat of the same deal; the good and bad hands
