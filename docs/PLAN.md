@@ -866,3 +866,9 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
     Autoplay (`--autoplay`) als Zeilen `audio: ...` auf stderr.
   - Einstellungen: Zeilen Klänge, Musik, Stimmen; damit alles auf die Seite passt, sind die Zeilen dort 48 statt 56 hoch.
   - Offen: Pegelverhältnis von Musik, Klängen und Stimmen nach Gehör; nach einer Spielprobe anpassen.
+  - Messlatte `tools/bot_bench` mit Stand 1.3.0 (25 je Art, dieselben Stellungen wie bei 1.2.0): Stufe 0 89 %,
+    1 97 %, 2 96 %, 3 98 %, 4 99 % (1.2.0: 87, 95, 97, 99, 100). Eine Stellung je Art ist 4 Punkte; die starken
+    Stufen weichen jetzt je einmal von der einfachen Regel ab, weil sie die Karten der anderen lesen – kein Rückgang,
+    der auf einen Fehler deutet. Zeit je Karte am PC: Stufe 3 31 ms, Stufe 4 68 ms.
+  - „Blatt eingeben“ rechnet auf einem losgelösten Faden (`std::packaged_task`): Umschalten der Neunen oder Beenden
+    während der Rechnung hält den Bildschirm nicht mehr an.

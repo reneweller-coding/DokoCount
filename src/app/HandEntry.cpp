@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <future>
+#include <thread>
 
 namespace app
 {
@@ -176,8 +177,12 @@ void App::handEntry()
         const int           leader = e.m_leader;
         const std::uint64_t seed   = e.m_seed++;
         e.m_result.reset();
-        e.m_job = std::async( std::launch::async, [rules, hand, leader, seed]()
-                              { return trainer::adviseHand( rules, hand, leader, Deals, seed ); } );
+        // A detached thread rather than std::async: the future of std::async blocks in its destructor, so switching
+        // the nines or quitting while it counts would stall the screen until the count ends.
+        auto judge = [rules, hand, leader, seed]() { return trainer::adviseHand( rules, hand, leader, Deals, seed ); };
+        std::packaged_task<trainer::HandAdviceT()> task( judge );
+        e.m_job = task.get_future();
+        std::thread( std::move( task ) ).detach();
     }
     if ( m_ui.button( { 370.0f, 826.0f, 310.0f, 80.0f }, m_ui.text( "hand.clear" ), 30.0f, total > 0 && !running ) )
     {
