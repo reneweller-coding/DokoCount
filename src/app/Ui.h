@@ -4,8 +4,9 @@
  *  Everything is drawn on a canvas of 720 x 1280 (a texture at twice that size) that is then shown in the window:
  *  in portrait as a whole, with bars at the sides; in landscape, while playing, split in two, the table (the top
  *  700) on the left and the answers and the hand (the rest) on the right. Touch and mouse are mapped back onto the
- *  canvas. A gamepad moves a focus between everything that can be tapped (D-pad or left stick), A taps it, B goes
- *  back (Steam Deck).
+ *  canvas. A gamepad moves a focus between everything that can be tapped (D-pad or left stick, Focus.h), A taps it,
+ *  B goes back, Start goes home, the shoulder buttons go along the hand (Steam Deck). The focus shows once the
+ *  gamepad is used and hides again on touch or mouse.
  *
  *  @author DokoCount
  */
@@ -61,6 +62,15 @@ enum class AlignE
     RIGHT   ///< the point is its right edge
 };
 
+/** What a box handed to Ui::tapped() is for the gamepad. */
+enum class TargetE
+{
+    BUTTON, ///< a button or anything else to tap: the focus goes there and is drawn round it
+    CARD,   ///< a card of the hand that may be played: the focus goes along the hand, the hand shows it itself
+    HIDDEN, ///< scrolled out of view: the focus may go there (the screen then scrolls), the pointer cannot tap it
+    NONE    ///< for the pointer only (cards that may not be played): the focus does not go there
+};
+
 /** The shared parts of the screens. */
 class Ui
 {
@@ -106,6 +116,22 @@ public:
      *  @return true then
      */
     bool padBack() const;
+
+    /** @brief Whether the gamepad's Start button asks for the home screen this frame.
+     *  @return true then
+     */
+    bool padHome() const;
+
+    /** @brief Moves the gamepad's focus as if the gamepad had been used, for pictures of the autoplay: one step every
+     *         third frame.
+     *  @param[in] moves u, d, l, r (the D-pad), the shoulder buttons as less and greater signs, a (the A button)
+     *  @param[in] from the frame of the first step
+     */
+    void setPadScript( const std::string &moves, long from )
+    {
+        m_padScript     = moves;
+        m_padScriptFrom = from;
+    }
 
     /** @brief The pointer on the canvas.
      *  @return its position
@@ -209,9 +235,15 @@ public:
     /** @brief Whether the pointer was released over a box, or the gamepad tapped it; the box becomes a place the
      *         gamepad's focus can go to.
      *  @param[in] box the box
+     *  @param[in] kind what the box is for the gamepad
      *  @return true on a tap inside it
      */
-    bool tapped( Rectangle box ) const;
+    bool tapped( Rectangle box, TargetE kind = TargetE::BUTTON ) const;
+
+    /** @brief Whether the box last handed to tapped() holds the gamepad's focus and the focus shows.
+     *  @return true then
+     */
+    bool focused() const;
 
     /** @brief Draws a card.
      *  @param[in] card the card
@@ -310,11 +342,15 @@ private:
     bool                               m_split    = false;  ///< the landscape view split in two
     RenderTexture2D                    m_canvas   = {};     ///< the canvas
     mutable std::vector<Rectangle>     m_targets;           ///< the boxes that could be tapped this frame
-    std::vector<Rectangle>             m_lastTargets;       ///< and in the last frame
-    Rectangle                          m_focus    = { -1, -1, 0, 0 }; ///< the gamepad's focus
+    mutable std::vector<TargetE>       m_kinds;             ///< and what each is
+    int                                m_focusAt  = -1;     ///< the gamepad's focus: its index among the boxes
+    Rectangle                          m_focus    = { -1, -1, 0, 0 }; ///< and its box when it was found
+    size_t                             m_focusOf  = 0;      ///< the number of boxes then
     bool                               m_padTap   = false;  ///< the gamepad tapped the focus this frame
     bool                               m_padUsed  = false;  ///< the gamepad has been used (show the focus)
     double                             m_stickAt  = 0.0;    ///< when the stick last moved the focus
+    std::string                        m_padScript;         ///< the autoplay's gamepad steps still to come
+    long                               m_padScriptFrom = 0; ///< and the frame they start at
     int                                m_felt     = 0;      ///< the table colour
     int                                m_backKind = 0;      ///< the card back
     float                              m_textScale = 1.0f;  ///< the size of running text

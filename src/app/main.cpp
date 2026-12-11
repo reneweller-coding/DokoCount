@@ -3,8 +3,11 @@
  *
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
- *  --lesson A1 (start straight in a lesson; also probe, daily), --screen kladde|log|stats|settings|intro|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone, --autoplay (a simulated learner plays the course; with --mute for
- *  automatic runs).
+ *  --lesson A1 (start straight in a lesson; also probe, daily), --screen
+ *  kladde|log|stats|settings|intro|free|freereview|freestelle|freepractice|freetip|minehand|mineask|minedone|
+ *  holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute for automatic runs),
+ *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
+ *  buttons, a the A button; the steps end at the last frame).
  *
  *  @author DokoCount
  */
@@ -12,6 +15,7 @@
 
 #include "rlgl.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -47,6 +51,8 @@ app::OptionsT parseOptions( int argc, char **argv )
             options.m_screen = argv[ ++i ];
         else if ( std::strcmp( a, "--size" ) == 0 && more )
             std::sscanf( argv[ ++i ], "%dx%d", &options.m_width, &options.m_height );
+        else if ( std::strcmp( a, "--pad" ) == 0 && more )
+            options.m_pad = argv[ ++i ];
     }
     return options;
 }
@@ -124,6 +130,9 @@ int main( int argc, char **argv )
 
     app::Ui ui;
     ui.load( !options.m_mute );
+    // The gamepad's steps end just before the last frame (the picture), else start at the 20th.
+    const long padLength = 3 * static_cast<long>( options.m_pad.size() ) + 2;
+    ui.setPadScript( options.m_pad, std::max( 20L, options.m_frames - padLength ) );
     app::App application( ui, options );
     int      frame = 0;
     bool     run   = true;

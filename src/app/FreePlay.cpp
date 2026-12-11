@@ -1311,7 +1311,7 @@ void App::reviewDetail()
         if ( atMove && it != marked.end() )
             marked.erase( it ); // one copy of a card is enough
     }
-    drawHand( at.hand( 0 ), 740.0f, 96.0f, atMove ? at.legal() : std::vector<doko::Card>(), raised, &at );
+    drawHand( at.hand( 0 ), 740.0f, 96.0f, atMove ? at.legal() : std::vector<doko::Card>(), raised, &at, nullptr, 0 );
     float y = 896.0f;
     if ( atMove )
     {
