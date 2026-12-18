@@ -12,6 +12,7 @@
 
 #include "app/Focus.h"
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -33,7 +34,21 @@ constexpr float MinVisibleTarget = MinTouchUnits - 2.0f * TouchSlop;     ///< th
 constexpr float DragSlop         = 14.0f;  ///< how far the pointer may move before a press becomes a drag (no tap)
 constexpr double LongPress       = 0.4;    ///< seconds a press must rest for a long press (the card enlarged)
 constexpr double StickRepeat     = 0.22;   ///< seconds between the focus' steps while the stick is held (start value)
+constexpr float  SwipeMin        = 80.0f;  ///< how far a drag must go sideways to turn a page (the first start's)
 /** @} */
+
+/** @brief Whether a drag turns a page (the first start's pages): far enough sideways and clearly more sideways than
+ *         up or down.
+ *  @param[in] dx the drag's way to the right, in canvas units
+ *  @param[in] dy its way down
+ *  @return 1 for the next page (a drag to the left), -1 for the page before (to the right), 0 for none
+ */
+inline int swipeOf( float dx, float dy )
+{
+    if ( std::fabs( dx ) < SwipeMin || std::fabs( dx ) < 1.5f * std::fabs( dy ) )
+        return 0;
+    return dx < 0.0f ? 1 : -1;
+}
 
 /** @brief Whether a target of this size is large enough for a finger (with the slop around it).
  *  @param[in] w its width in canvas units

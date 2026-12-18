@@ -202,19 +202,30 @@ void App::intro()
     if ( page == 0 )
         m_ui.drawWrapped( m_ui.text( "intro.basics" ), t.m_x, y, t.m_w, small, theme::Soft );
 
-    // Where in the three pages the player is; a dot goes to its page.
+    // Where in the three pages the player is, the dots on a faint line; a tap on a dot's box (a finger's width,
+    // Layout.h) goes to its page, for the pointer only (the gamepad has „Weiter“ and B).
+    DrawLineEx( middleOf( l.m_dot[ 0 ] ), middleOf( l.m_dot[ 2 ] ), 2.0f, Fade( theme::Soft, 0.16f ) );
     for ( int i = 0; i < 3; ++i )
     {
-        const Vector2   c   = { l.m_dots.m_x + ( wide ? 8.0f + i * 30.0f : l.m_dots.m_w * 0.5f + ( i - 1 ) * 34.0f ),
-                                l.m_dots.m_y + 8.0f };
-        const Rectangle hit = { c.x - 14.0f, c.y - 14.0f, 28.0f, 28.0f };
+        const Vector2 c = middleOf( l.m_dot[ i ] );
         if ( i == page )
             DrawRectangleRounded( { c.x - 12.0f, c.y - 6.0f, 24.0f, 12.0f }, 1.0f, 12, theme::Gold );
         else
             DrawCircleV( c, 6.0f, Fade( theme::Soft, 0.4f ) );
-        if ( i != page && CheckCollisionPointRec( m_ui.pointer(), hit ) && m_ui.released() && !m_ui.dragged() &&
-             m_ui.input() != InputE::PAD )
+        if ( i != page && m_ui.tapped( rectOf( l.m_dot[ i ] ), TargetE::NONE ) )
             m_introPage = i;
+    }
+    // A drag sideways over the picture, the text or the dots turns the page (Input.h: swipeOf()); the last page's
+    // choices stay a tap.
+    if ( m_ui.pointerReleased() && m_ui.dragged() )
+    {
+        const Vector2 from = m_ui.pressPoint(), to = m_ui.pointer();
+        const bool    over = CheckCollisionPointRec( from, rectOf( l.m_visual ) ) ||
+                          CheckCollisionPointRec( from, rectOf( l.m_text ) ) ||
+                          CheckCollisionPointRec( from, rectOf( l.m_dots ) );
+        const int turn = over ? swipeOf( to.x - from.x, to.y - from.y ) : 0;
+        if ( turn != 0 && page + turn >= 0 && page + turn <= 2 )
+            m_introPage = page + turn;
     }
 
     // The actions: „Weiter“, on the last page the placement (the main action) or the first lesson.

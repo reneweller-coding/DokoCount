@@ -182,7 +182,8 @@ Hinweise für die Umsetzung:
 
 - Alle Ziele mindestens 48 dp (über die Leinwandgrößen aus Abschnitt 4).
 - Listen wischen mit Schwung und sanftem Anschlag; ein Tipp hält das Rollen an.
-- Karte spielen: Tipp wie bisher, zusätzlich nach oben ziehen; lange drücken vergrößert die Karte.
+- Karte spielen: der erste Tipp hebt die Karte (sie liegt dann ganz frei), der zweite spielt sie (seit der Nacharbeit
+  nach P7; vorher ein Tipp); nach oben ziehen spielt sofort; lange drücken vergrößert die Karte.
 - Android: Zurück-Taste/-Geste = Zurück des Bildschirms; im laufenden Spiel mit Nachfrage. Aussparungen und runde
   Ecken beachten (sichere Ränder).
 - Keine Überfahr-Effekte, kein Fokusring.
@@ -729,9 +730,10 @@ Abweichungen vom Plan und vom Auftrag:
   Nachfrage (ein bewusster Druck).
 - **Y am Pad im Zahlenfeld** zeigt den Stich nicht noch einmal (gibt es während der Frage nicht, siehe P4), sondern
   ist „Nachzählen“ nach einer falschen Zählung.
-- **Touch-Ziele:** Die Punkte der Einführung (28 × 28, 30 auseinander; „Weiter“ daneben tut dasselbe), die Streifen
-  einer Hand mit 11–12 Karten (ab 40 breit; dafür Ziehen, Taste und langes Halten) und die Kacheln der Kladde hoch
-  (50 breit, eng) erreichen die 96 nicht ganz; nicht jedes Feld der Technik-Widgets ist vermessen.
+- **Touch-Ziele** (behoben in der Nacharbeit nach P7): Die Punkte der Einführung (28 × 28, 30 auseinander; „Weiter“
+  daneben tut dasselbe), die Streifen einer Hand mit 11–12 Karten (ab 40 breit; dafür Ziehen, Taste und langes
+  Halten) und die Kacheln der Kladde hoch (50 breit, eng) erreichen die 96 nicht ganz; nicht jedes Feld der
+  Technik-Widgets ist vermessen.
 - **Hinweiszeile im Dialog** ersetzt die des Bildschirms (eigene dunkle Zeile).
 
 Offen (ohne Gerät nicht prüfbar):
@@ -797,3 +799,71 @@ Bis zur Veröffentlichung (nach Renes Spielprobe und OK):
 - itch.io-Seite anlegen bzw. füllen (Titelbild `art/itch/cover.png`, Bilder aus `art/itch/shots/`, Pakete).
 - YouTube: Trailer und Gameplay mit Vorschaubildern und dem Text aus `work/video/youtube.json` hochladen.
 - Symbol der Steam-Verknüpfung auf dem Deck (offen aus 1.3.0).
+
+### Nacharbeit nach P7 (18.12.2026)
+
+Die offenen Punkte aus P1 bis P7, soweit sie ohne Gerät, ohne Ohren und ohne Veröffentlichung zu lösen sind.
+
+- **Zielgrößen** (Regel aus P6: 96 Einheiten Trefferfläche auf der Hochformat-Leinwand, sichtbar mindestens 48):
+  - Einführung: Jeder Punkt hat eine eigene Fläche von 96 × 96 (die Punkte sind keine Knöpfe und haben daher keinen
+    Spielraum), die Punkte stehen 96 auseinander auf einer zarten Linie (`IntroLayoutT::m_dot`). Dazu blättert ein
+    Wischen zur Seite über Bild, Text oder Punkten (`swipeOf()`: ab 80 Einheiten und deutlich mehr seitwärts als
+    hoch oder runter); die Wahl auf der letzten Seite bleibt ein Tipp.
+  - Hand: Mit dem Finger hebt der erste Tipp eine spielbare Karte (Goldrand, obenauf), und der Fächer öffnet sich um
+    sie (`openFan()`, `handStrips()`): Sie liegt ganz frei, mindestens 96 breit, die anderen behalten Streifen von
+    mindestens 48. Der zweite Tipp auf sie spielt sie, ein Tipp auf eine andere spielbare Karte hebt diese. Über der
+    Hand bzw. in der Tafel steht dann „Nochmal antippen: Karte spielen“. Nach oben ziehen spielt weiter sofort,
+    langes Halten zeigt die Karte groß. Maus (Überfahren hebt, Klick spielt), Tastatur (Ziffer wählt, dieselbe Ziffer
+    spielt) und Pad (Cursor, A) bleiben, wie sie sind; das ist überall dieselbe Folge „heben, dann spielen“. Dafür
+    ist die Hand am Tisch hoch 680 statt 664 breit und eine Karte der Hand in Lektionen hoch ab 96 statt 90
+    (`LessonLayoutT::m_handWidest`, `m_handNarrowest`).
+  - Kladde hoch: höchstens sechs Kacheln je Reihe, darunter eine zweite (`courseTiles()`); 95 × 70 statt 50 × 66,
+    mit „%“. Quer unverändert in einer Reihe.
+  - Technik-Widgets vermessen und angeglichen (`widgetBody()`, `widgetCells()`, von Widgets.cpp gezeichnet):
+    Zählwerk quer vorher 59 breit, jetzt drei je Reihe (104 × 88, die zweite Reihe mittig), hoch fünf (118 × 112);
+    „Was fehlt mir“ vorher Zeilen von 36 bzw. 46 Höhe, jetzt drei Spalten nebeneinander mit Name, Zahl und Balken
+    (quer 104 × 88, hoch 203 × 96); Porzellanladen quer Reihen 96 statt 84 hoch; Waage Tasten 96 von Mitte zu Mitte
+    (hoch Abstand 30 statt 24, quer reichen sie 7 Einheiten in den Rand der Tafel). Der Schalter von „Umstecken“ war
+    groß genug.
+  - Tests in `tests/test_input.cpp`: „dots, a picked card, the Kladde's tiles and the widgets are large enough for a
+    finger“ (Trefferfläche je Ziel mit dem Spielraum bzw. dem halben Abstand zum Nachbarn; alle fünf Größen, Hand
+    mit 1 bis 12 Karten und jeder gehobenen) und „a swipe turns a page“.
+- **Ansage in den selbst gespielten Spielen (A7, K8, P5, T3, Zählprobe):** kein Fehler. Die Pille „Re/Kontra sagen“
+  steht da, solange `Game::mayCall()` es erlaubt: vor der ersten und der zweiten eigenen Karte, solange die eigene
+  Partei nichts gesagt hat (TSR 6.2.2, 6.4.7). Der Autoplay beginnt mit dem Seed 1, und in diesem Blatt sagt der
+  Partner (Rechts) vor der ersten Karte des Spielers Re an; A7, K8, P5 und T3 geben ihre erste Aufgabe aus demselben
+  Blatt. Deshalb fehlte die Pille in P4. Das Spiel des Tages ist ein zugeschautes Spiel (A9), dort legt der Spieler
+  keine Karte. Belege: neuer Prüfhaken `--screen holdcall` (hält den Autoplay am Zug des Spielers, sobald er ansagen
+  darf): A7, K8, P5 und T3 in der zweiten Aufgabe und die Zählprobe in der vierten zeigen „Kontra sagen“, hoch und
+  quer angesehen. Test „play tasks: the player may announce up to his second card while his party has said nothing“
+  (`tests/test_trainer.cpp`: A7, K8, P5, T3 mit je 30 Blättern und die Zählprobe, Haus- und Turnierregeln). Der Zug
+  der Figuren dieser Spiele ist dafür als `trainer::botTurn()` aus Lesson.cpp herausgezogen (unverändert).
+  - Dazu: Die Ansagen stehen jetzt als Marken über der Bühne („Re angesagt · Rechts“, wie am Tisch des freien
+    Spiels), außer während einer Frage. Vorher war die Ansage des Partners nur an den Parteien bei den Namen zu
+    erkennen und das Fehlen der Pille nicht zu verstehen.
+- **Weitere kleine Fehler:**
+  - Enter ohne Rahmen sagte in einer selbst gespielten Lektion Re oder Kontra an (die Pille war die Hauptaktion).
+    Sie ist dort jetzt wie am Tisch keine Hauptaktion für Enter (`notPrimary()`); Enter zeigt den Rahmen in der Hand.
+  - Spickzettel unter einem langen Tipp im Hochformat unten abgeschnitten (P3; nachgestellt mit Schriftgröße 140 %):
+    Fehlt der Platz, entfällt zuerst die Überschrift „Spickzettel“ (das goldene Werkzeug „Zettel“ sagt, was es ist),
+    dann wird die Schrift kleiner bis auf die Größen des Querformats (nie unter 16).
+  - Die Kladde mit „Leider nicht.“ als häufigster Fehlerart (P7, aufgefallen) war schon behoben (abd3934).
+- **Rückwärts geprüft:** Autoplay-Lehrgang mit frischem Profil in 5000 Bildern wie vorher (A0–A3, K1; 323 Aufgaben);
+  `build.ps1 -Test` (unit und doccheck, 100 %); `build.ps1 android` (APK 31 770 KB, nicht installiert). Bilder in
+  720 × 1280 und 1280 × 800 (Einführung auch 1280 × 720) von Einführung (Tipp auf einen Punkt, Wischen vor und
+  zurück), Tisch mit zwölf Karten (heben, spielen), A7 (heben, spielen, Klick mit der Maus spielt sofort), Kladde
+  (oben, am Ende, Tipp auf eine Kachel), den vier Widgets, Tipp mit Spickzettel und den Ansagen in A7, K8, P5, T3
+  und der Zählprobe.
+
+Abweichungen vom Plan und vom Auftrag:
+
+- **Zwei Tipps je Karte bei jeder Kartenzahl**, nicht nur bei 11–12 Karten: Nach der Regel liegen hoch schon die
+  Streifen jeder Hand ab zwei Karten unter 96 (51 bis 87), und eine Bedienung, die mitten im Spiel wechselt, wäre
+  verwirrender. Abschnitt 6 ist nachgeführt. Handbuch (Steuerung) und Versionshinweise sagen es.
+- **Kladde quer** bleibt eine Reihe je Lehrgang (Kacheln ab 74 breit, 82 von Mitte zu Mitte); auf dem Deck sind das
+  rund 61 dp.
+
+Offen für Renes Spielprobe (Telefon):
+
+- Zwei Tipps je Karte: angenehm, oder lieber ein Tipp, wo die Streifen breit genug sind?
+- Die Punkte der Einführung 96 auseinander auf einer Linie: passt das Bild?

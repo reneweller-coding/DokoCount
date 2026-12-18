@@ -64,6 +64,13 @@ int computeAnswer( const QuestionT &question, const doko::Game &game )
     return question.m_answer;
 }
 
+void botTurn( const TaskT &task, doko::Game &game )
+{
+    doko::Rng rng( task.m_dealSeed + static_cast<std::uint64_t>( game.trickIndex() * 4 + game.current().m_played ) );
+    doko::botCalls( game, doko::BotStyleT(), rng );
+    game.play( doko::botCard( game, doko::BotStyleT(), rng ) );
+}
+
 doko::Game playWithBot( TaskT &task )
 {
     doko::Game game = startPlay( task );
