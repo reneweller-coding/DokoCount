@@ -14,8 +14,17 @@
  *  held while it counts), freewait (the review held while the strong bot reckons),
  *  --autoplay (a simulated learner plays the course; with --mute for automatic runs; automatic runs keep the
  *  portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
- *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
- *  buttons, a the A button; the steps end at the last frame), --record folder --seconds n --fps n
+ *  --pad udlr (gamepad steps, one every third frame: u, d, l, r the D-pad, less and greater signs L1 and R1, [ and ]
+ *  L2 and R2, a, b, x, y the face buttons, v View/Select, s Start, a dot a step of nothing),
+ *  --keys "1,enter,ctrl+2,shift+tab,alt+enter" (keyboard steps, one every third frame, separated by commas or spaces:
+ *  0-9, a-z, enter, space, esc, back (Android's back key), bksp, tab, up, down, left, right, pgup, pgdn, f11, a dot to
+ *  wait; prefixes ctrl+, shift+, alt+),
+ *  --taps "t:360,900;d:360,1000,360,500,20;h:360,1000,40;w:640,400,-3;r:640,400;p:30" (pointer steps in canvas units,
+ *  separated by semicolons or spaces: t tap, d drag from-to over n frames, h hold n frames (a long press), w the wheel,
+ *  r a right click, p wait n frames; a first step "mouse" makes it the mouse, else a finger).
+ *  The three scripts end just before the last frame (the picture) unless they begin with "@n " (start at frame n).
+ *  --pad, --keys or --taps without --autoplay: a scripted run (hidden window, fixed time step, fixed deals, no
+ *  simulated learner; it starts at the title like a real start). --record folder --seconds n --fps n
  *  --until result:s --from result|review|detail|ask|tip|game:n (frames of a hidden window on a fixed time step as
  *  pictures, Record.h; the size is 1920x1080 unless --size says else).
  *
@@ -80,8 +89,12 @@ app::OptionsT parseOptions( int argc, char **argv )
             options.m_from = argv[ ++i ];
         else if ( std::strcmp( a, "--pad" ) == 0 && more )
             options.m_pad = argv[ ++i ];
+        else if ( std::strcmp( a, "--keys" ) == 0 && more )
+            options.m_keys = argv[ ++i ];
+        else if ( std::strcmp( a, "--taps" ) == 0 && more )
+            options.m_taps = argv[ ++i ];
     }
-    options.m_sized = options.m_sized || options.m_autoplay; // automatic runs keep their size (portrait by default)
+    options.m_sized = options.m_sized || options.automatic(); // automatic runs keep their size (portrait by default)
     if ( !options.m_record.empty() )
     {
         options.m_sized = true;
@@ -95,6 +108,24 @@ app::OptionsT parseOptions( int argc, char **argv )
         }
     }
     return options;
+}
+
+/** @brief Takes "@n " off the front of a script: the frame it starts at.
+ *  @param[in,out] script the script, without the frame afterwards
+ *  @return the frame, -1 when none was given
+ */
+long scriptStart( std::string &script )
+{
+    if ( script.empty() || script[ 0 ] != '@' )
+        return -1;
+    size_t     end   = 1;
+    const long frame = std::strtol( script.c_str() + 1, nullptr, 10 );
+    while ( end < script.size() && script[ end ] >= '0' && script[ end ] <= '9' )
+        ++end;
+    while ( end < script.size() && ( script[ end ] == ' ' || script[ end ] == ',' || script[ end ] == ';' ) )
+        ++end;
+    script.erase( 0, end );
+    return frame;
 }
 
 /** @brief Moves into the folder with the assets (Windows): beside the program, else the source tree's.
@@ -139,11 +170,11 @@ int main( int argc, char **argv )
     const app::OptionsT options = parseOptions( argc, argv );
     app::Recorder       recorder;
     recorder.start( options );
-    if ( options.m_autoplay )
+    if ( options.automatic() )
         SetTraceLogLevel( LOG_WARNING );
     // Automatic runs (tests, screenshots) open their window hidden and without taking the focus.
     SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT |
-                    ( options.m_autoplay ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
+                    ( options.automatic() ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     InitWindow( options.m_width, options.m_height, "DokoCount " DOKO_VERSION );
 #if !defined( __ANDROID__ )
     if ( !options.m_sized )
@@ -180,7 +211,7 @@ int main( int argc, char **argv )
     }
 #endif
     SetExitKey( KEY_NULL ); // Escape and the phone's back key go back a screen
-    SetTargetFPS( options.m_autoplay ? 0 : 60 );
+    SetTargetFPS( options.automatic() ? 0 : 60 );
     enterAssets();
 #if !defined( __ANDROID__ )
     // The window's icon (the program's own comes from DokoCount.rc on Windows).
@@ -195,9 +226,25 @@ int main( int argc, char **argv )
     app::Ui ui;
     ui.load( !options.m_mute, options.m_autoplay );
     ui.setLogEffects( recorder.active() );
-    // The gamepad's steps end just before the last frame (the picture), else start at the 20th.
-    const long padLength = 3 * static_cast<long>( options.m_pad.size() ) + 2;
-    ui.setPadScript( options.m_pad, std::max( 20L, options.m_frames - padLength ) );
+    ui.setFixedStep( options.automatic() );
+    // The scripts end just before the last frame (the picture), but start at the 20th at the earliest; "@n " in front
+    // starts one at the frame n instead.
+    std::string pad = options.m_pad, keys = options.m_keys, taps = options.m_taps;
+    const long  padAt = scriptStart( pad ), keysAt = scriptStart( keys ), tapsAt = scriptStart( taps );
+    for ( const char c : pad )
+        if ( !app::padStep( c ) )
+            std::fprintf( stderr, "--pad: step '%c' unknown\n", c );
+    std::vector<app::KeyStepT> keySteps;
+    if ( const std::string bad = app::parseKeyScript( keys, keySteps ); !bad.empty() )
+        std::fprintf( stderr, "--keys: step '%s' unknown\n", bad.c_str() );
+    std::vector<app::PointerStepT> tapSteps;
+    bool                           mouse = false;
+    if ( const std::string bad = app::parsePointerScript( taps, tapSteps, mouse ); !bad.empty() )
+        std::fprintf( stderr, "--taps: step '%s' unknown\n", bad.c_str() );
+    auto start = [&]( long at, long length ) { return at >= 0 ? at : std::max( 20L, options.m_frames - length - 2 ); };
+    ui.setPadScript( pad, start( padAt, 3 * static_cast<long>( pad.size() ) ) );
+    ui.setKeyScript( keySteps, start( keysAt, 3 * static_cast<long>( keySteps.size() ) ) );
+    ui.setPointerScript( tapSteps, mouse, start( tapsAt, app::pointerScriptLength( tapSteps ) ) );
     app::App application( ui, options );
     int      frame = 0;
     bool     run   = true;

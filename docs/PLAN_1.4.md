@@ -651,3 +651,95 @@ Offen für Renes Spielprobe (Deck, PC, Telefon):
 - Blatt eingeben hoch: Karten 72 bis 84 breit, das Urteil rollt bei langen Texten.
 - Einführung: die Bilder der Seiten 2 und 3 (Ring mit Zeichen) – reicht das, oder lieber echte Szenen?
 - APK nach P5: 31 398 KB (Android-Build ohne Installation).
+
+### P6 Bedienarten (18.12.2026)
+
+Fertig: Jede Bedienart reicht allein für alle Bildschirme. Die Prüfliste aus Abschnitt 6 ist je Bedienart mit
+Skripten durchgegangen (Tastatur und Pad in 1280 × 800, Touch in 720 × 1280, Bilder angesehen); was ohne Gerät offen
+bleibt, steht unten.
+
+- **Eingabeschicht** (`Ui`, neu `src/app/Input.h/.cpp` ohne raylib-Funktionen, getestet in `tests/test_input.cpp`):
+  Zeiger, Tasten und Pad-Knöpfe werden je Bild einmal gelesen – echt oder aus einem Skript – und nur noch über `Ui`
+  abgefragt (`key()`, `typed()`, `ctrl()`, `padPressed()`, `pointerDown/Pressed/Released()`, `held()`,
+  `backRequested()`, `startPressed()`, `fullscreenKey()`). Kein Bildschirm ruft mehr `IsKeyPressed`,
+  `GetCharPressed` oder `IsMouseButton…` selbst. Alt+Enter und F11 schalten nur das Vollbild; `key( KEY_ENTER )` ist
+  bei gedrückter Alt-Taste falsch (gilt für jeden Bildschirm).
+- **Nachfrage-Dialog** (`App::confirmDialog()`): Glastafel über abgedunkeltem Bildschirm, Titel in Fraunces, eine Zeile,
+  Neben- und Hauptpille; Enter/A bestätigt, Esc/B/Rechtsklick/Tipp daneben bleibt. Solange er offen ist, steht die Uhr
+  des Spiels (Bots warten, nichts bewegt sich) und der Bildschirm darunter nimmt keine Eingabe an
+  (`Ui::setBlocked()`). Fragen: „Spiel verlassen?“ (laufendes freies Spiel; die Runde wird gespeichert und geht beim
+  nächsten Öffnen an derselben Stelle weiter – geprüft), „Lektion verlassen?“ bzw. „Übung/Zählprobe/Spiel des Tages
+  verlassen?“ (nur wenn etwas auf dem Spiel steht: ein Schritt gezeigt, eine Antwort gegeben, gespielt; wahrheitsgemäß
+  „Fertige Aufgaben sind gespeichert, die angefangene zählt nicht.“, bei Zählprobe und Spiel des Tages „Sie zählt erst,
+  wenn sie fertig ist.“), „DokoCount beenden?“ (Zurück auf „Lernen“ und auf dem Titel), „Keine 90 ansagen?“ (Taste A
+  am Tisch). Alles Zurück (Esc, Android-Zurück, B, Rechtsklick, runder Zurück-Knopf) läuft über `App::goBack()`.
+  Start auf dem Pad: im Spiel und in der Lektion die Nachfrage als Pause, sonst zur Startseite (nie beenden).
+- **Fokus** (Tastatur und Pad gemeinsam): Pfeile wie das Steuerkreuz (der erste Druck zeigt den Rahmen nur),
+  Tab/Umschalt+Tab der Reihe nach (`tabFocus()`), Enter/Leertaste drücken den Knopf mit Rahmen, ohne Rahmen die
+  Hauptaktion (`pill( PRIMARY )` meldet sich selbst, `markPrimary()` für die ✓-Taste des Zahlenfelds, `notPrimary()`
+  für die Ansage, damit Enter nie versehentlich ansagt). Ziffern tippen verbirgt den Rahmen (Enter prüft dann die Zahl).
+  Erster Fokus: neuer Bildschirm, Bereich, Seite, Phase oder Dialog setzen ihn neu (`App::focusContext()`); solange
+  der Spieler ihn nicht bewegt hat, folgt er dem Bildschirm: bevorzugter Knopf (`preferFocus()`), sonst die erste
+  spielbare Karte, die Hauptaktion, der erste Knopf der Seite – nie von selbst der runde Zurück-Knopf. Beginnt der Zug
+  des Spielers, springt er in die Hand. A/Enter drücken einen von selbst gesetzten Rahmen nur auf dem, was der
+  Bildschirm anbietet (nicht auf Zurück oder „Zurücknehmen“, wo er nur gelandet ist). Der Hinweis aus P3 ist damit
+  erledigt: `padfree` zeigt den Cursor in der Hand. „Runter“ von einem Knopf ohne etwas darunter führt in die Hand
+  (`nextFocus()`).
+- **Tastatur am Tisch:** 1–9, 0, Q, W wählen die 1. bis 12. Karte (`requestFocus()`), dieselbe Taste oder Enter spielt;
+  T Tipp, S Spickzettel, Z/Y/Rücktaste Zurücknehmen (Y, weil raylib die Tasten nach der englischen Lage benennt:
+  die deutsche Z liegt dort), A Ansage mit Nachfrage, N nächstes Spiel; bei der Zählfrage tippen die Ziffern.
+  Lektionen: Ziffern tippen bzw. wählen Kachel/Karte 1–n (`typedChoice()`), Rücktaste löscht, Enter prüft/weiter,
+  R „Nachzählen“. Strg+1–5, Bild auf/ab seitenweise.
+- **Pad:** A, B, X Tipp (im Zahlenfeld: Ziffer löschen), Y Spickzettel (Lektion: Nachzählen), View Zurücknehmen,
+  Start Pause, L1/R1 Karte bzw. Bereich (Auswertung: Stich zurück/weiter), L2/R2 seitenweise. Stick-Wiederholung
+  0,22 s (`StickRepeat`).
+- **Touch:** Ein Tipp knapp neben einem Ziel trifft das nächste innerhalb von 24 Einheiten (`touchTarget()`, auch auf
+  dem Deck-Bildschirm). Karte nach oben aus dem Fächer ziehen spielt sie (losgelassen über der Hand: zurück); 0,4 s
+  halten zeigt sie groß über der Hand, ohne zu spielen (`App::drawLifted()`). Listen und Seiten gleiten mit Schwung
+  (`glideScroll()`), geben über die Enden halb nach (`dragScroll()`, höchstens 90) und federn zurück; ein Tipp auf
+  eine gleitende Liste hält sie nur an. Keine Überfahr-Effekte und kein Rahmen nach Touch (wie bisher).
+- **Maus:** Rechtsklick = Zurück, Rad rollt die Liste unter dem Zeiger (wie bisher), Überfahren hellt auf.
+- **Hinweiszeile** quer auf jedem Bildschirm in der Sprache der zuletzt benutzten Art (Pad-Zeichen bzw. Tastenkappen;
+  View statt Select), hoch keine.
+- **Android:** Zurück-Taste/-Geste kommt als `KEY_BACK` (raylib schluckt sie) und läuft über `goBack()`; die App
+  schließt nur über „DokoCount beenden?“. Sichere Ränder: der Inhaltsbereich des Systems (`android_app::contentRect`)
+  und mindestens 2,5 % der kurzen Seite an jeder Kante, an die die Leinwand sonst reichen würde (`safeInsets()`,
+  `fitCanvas( …, InsetsT )`; Aussparungen hält Android im Vollbild mit `LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT` schon
+  frei, runde Ecken liegen bei 20:9 im Rand neben der 16:9-Leinwand).
+- **Zielgrößen, Regel:** 48 dp auf dem schmalsten Telefon (360 dp über die kurze Leinwandseite von 720 Einheiten,
+  0,5 dp je Einheit) sind 96 Einheiten Trefferfläche; sichtbar mindestens 48 (`MinVisibleTarget`), die 24 Einheiten
+  Spielraum ringsum ergänzen den Rest. Geprüft: Zurück-Knöpfe, Werkzeuge, Ansage, Auswertung, Blatt eingeben,
+  Leiste/Bar, Zahlenfeld in seiner kleinsten Größe (Test „the layouts' buttons are large enough for a finger“).
+  Vergrößert: Segmente der Wahlleisten treffen über die ganze Höhe (48 statt 40), Wahlkacheln quer mindestens 48
+  (vorher 44).
+- **Automatisierung** (main.cpp): `--pad` kennt zusätzlich `b x y v s [ ]` und `.`; neu `--keys "1,enter,ctrl+2,
+  shift+tab,alt+enter,…"` und `--taps "t:x,y;d:x0,y0,x1,y1,n;h:x,y,n;w:x,y,ticks;r:x,y;p:n"` (vorn `mouse` für die
+  Maus); „@n “ vorn startet ein Skript bei Bild n. Ohne `--autoplay` ist das ein Skriptlauf: verstecktes Fenster,
+  feste Zeit (1/60 s), feste Deals und Aufgaben, kein simulierter Lerner, Start auf dem Titel. Automatische Läufe
+  exportieren neben das Profil und lassen die Zwischenablage in Ruhe.
+- **Rückwärts geprüft:** Autoplay-Lehrgang mit frischem Profil in 5000 Bildern wie vorher (A0–A3, K1; 323 Aufgaben),
+  `--record` läuft, die Handbuch-Haken `home`, `padhome`, `free`, `freeresult`, `values`, `settings`, `freetip`,
+  `stats` pixelgleich mit dem Stand vor P6; `padfree` zeigt jetzt den Cursor in der Hand (gewollt). `shots.txt` und
+  `make_video.py` brauchten keine Änderung.
+
+Abweichungen vom Plan und vom Auftrag:
+
+- **Ansage per Taste A fragt immer:** „Zurücknehmen“ nimmt eine Ansage nur zusammen mit der letzten eigenen Karte
+  zurück und vor der ersten Karte gar nicht; die Nachfrage sagt das. Per Tipp/Klick/A auf die Pille geht sie ohne
+  Nachfrage (ein bewusster Druck).
+- **Y am Pad im Zahlenfeld** zeigt den Stich nicht noch einmal (gibt es während der Frage nicht, siehe P4), sondern
+  ist „Nachzählen“ nach einer falschen Zählung.
+- **Touch-Ziele:** Die Punkte der Einführung (28 × 28, 30 auseinander; „Weiter“ daneben tut dasselbe), die Streifen
+  einer Hand mit 11–12 Karten (ab 40 breit; dafür Ziehen, Taste und langes Halten) und die Kacheln der Kladde hoch
+  (50 breit, eng) erreichen die 96 nicht ganz; nicht jedes Feld der Technik-Widgets ist vermessen.
+- **Hinweiszeile im Dialog** ersetzt die des Bildschirms (eigene dunkle Zeile).
+
+Offen (ohne Gerät nicht prüfbar):
+
+- Android: Zurück-Taste und -Geste (Android 13/14 mit Gesten-Navigation), sichere Ränder und runde Ecken, echtes
+  Wischen mit Schwung, langes Drücken, Ziehen und der Spielraum neben den Knöpfen mit dem Finger.
+- Steam Deck unter Steam Input: Belegung von View/Start/L2/R2 (Steam kann sie umlegen), Stick-Wiederholung,
+  Touchscreen als Maus mit Spielraum.
+- Die Datei `C:\Users\Rene\Documents\DokoCount-Fortschritt.json` wurde am 18.12.2026 um 10:50 von einem Skriptlauf
+  dieser Phase mit einem Testprofil geschrieben (Knopf „Sichern“ per Pad), bevor die Umleitung der Exporte eingebaut
+  war; eine ältere Datei dort wäre ersetzt.

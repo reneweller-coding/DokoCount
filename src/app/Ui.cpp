@@ -14,6 +14,11 @@
 #include <cstdlib>
 #include <cstring>
 
+#if defined( __ANDROID__ )
+#include <android_native_app_glue.h>
+extern "C" struct android_app *GetAndroidApp( void );
+#endif
+
 namespace app
 {
 
@@ -414,6 +419,7 @@ void Ui::load( bool sound, bool log )
     const char *deck = std::getenv( "SteamDeck" );
     if ( deck && std::atoi( deck ) == 1 )
     {
+        m_deck    = true;
         m_input   = InputE::PAD;
         m_padUsed = true;
     }
@@ -517,8 +523,25 @@ void Ui::unload()
 
 void Ui::beginFrame( CanvasE wanted )
 {
-    m_fit    = fitCanvas( wanted == CanvasE::PORTRAIT ? CanvasE::PORTRAIT : CanvasE::LANDSCAPE,
-                          static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) );
+    ++m_frame;
+    const double now = m_fixedStep ? m_frame / 60.0 : GetTime();
+    m_dt             = m_frame <= 1 ? 1.0f / 60.0f : std::clamp( static_cast<float>( now - m_time ), 0.001f, 0.05f );
+    m_time           = now;
+    const CanvasE want = wanted == CanvasE::PORTRAIT ? CanvasE::PORTRAIT : CanvasE::LANDSCAPE;
+    const float   w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+#if defined( __ANDROID__ )
+    // The phone's safe area: what the system leaves to the window (its content rect, without cutouts and bars), and
+    // a margin of 2.5 % of the short side where the canvas would reach an edge (round corners).
+    InsetsT              system;
+    const struct android_app *app = GetAndroidApp();
+    const ARect          &c   = app->contentRect;
+    if ( c.right > c.left && c.bottom > c.top && c.right <= w + 1 && c.bottom <= h + 1 )
+        system = { static_cast<float>( c.left ), static_cast<float>( c.top ), std::max( 0.0f, w - c.right ),
+                   std::max( 0.0f, h - c.bottom ) };
+    m_fit = fitCanvas( want, w, h, safeInsets( want, w, h, system, 0.025f ) );
+#else
+    m_fit = fitCanvas( want, w, h );
+#endif
     m_scale  = m_fit.m_scale;
     m_offset = { m_fit.m_x, m_fit.m_y };
     readInput();
@@ -529,47 +552,159 @@ void Ui::beginFrame( CanvasE wanted )
 
 void Ui::readInput()
 {
+    // The gamepad's buttons of this frame (the script adds its own in readPad()).
+    static const int buttons[ 10 ] = { GAMEPAD_BUTTON_RIGHT_FACE_DOWN,  GAMEPAD_BUTTON_RIGHT_FACE_RIGHT,
+                                       GAMEPAD_BUTTON_RIGHT_FACE_LEFT,  GAMEPAD_BUTTON_RIGHT_FACE_UP,
+                                       GAMEPAD_BUTTON_LEFT_TRIGGER_1,   GAMEPAD_BUTTON_RIGHT_TRIGGER_1,
+                                       GAMEPAD_BUTTON_LEFT_TRIGGER_2,   GAMEPAD_BUTTON_RIGHT_TRIGGER_2,
+                                       GAMEPAD_BUTTON_MIDDLE_RIGHT,     GAMEPAD_BUTTON_MIDDLE_LEFT };
     bool pad = false;
+    for ( int i = 0; i < 10; ++i )
+        m_pads[ i ] = false;
     if ( IsGamepadAvailable( 0 ) )
     {
+        for ( int i = 0; i < 10; ++i )
+            m_pads[ i ] = IsGamepadButtonPressed( 0, buttons[ i ] );
         for ( int b = GAMEPAD_BUTTON_LEFT_FACE_UP; b <= GAMEPAD_BUTTON_RIGHT_THUMB; ++b )
             pad = pad || IsGamepadButtonPressed( 0, b );
         pad = pad || std::fabs( GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_X ) ) > 0.6f ||
               std::fabs( GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_Y ) ) > 0.6f;
     }
-    // GetKeyPressed() empties raylib's queue of keys; the screens read keys with IsKeyPressed() and characters with
-    // GetCharPressed(), which keep their own state.
-    bool key = false;
-    while ( GetKeyPressed() != 0 )
-        key = true;
-    const Vector2 moved   = GetMouseDelta();
-    const bool    pointer = moved.x != 0.0f || moved.y != 0.0f || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ||
-                         IsMouseButtonPressed( MOUSE_BUTTON_RIGHT ) || GetMouseWheelMove() != 0.0f ||
-                         GetTouchPointCount() > 0;
-    // A press remembers where it was; moving away from there makes it a drag, whose release is no tap.
-    if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+
+    // The keys: raylib's queue of keys pressed (GetKeyPressed() empties it), the arrows and the rubber also while
+    // held (repeat), the characters typed; or the script's step of this frame.
+    m_keys.clear();
+    m_typed.clear();
+    for ( int k = GetKeyPressed(); k != 0; k = GetKeyPressed() )
+        m_keys.push_back( k );
+    for ( const int k : { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_BACKSPACE } )
+        if ( IsKeyPressedRepeat( k ) )
+            m_keys.push_back( k );
+    for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
+        if ( c < 128 )
+            m_typed += static_cast<char>( c );
+    m_ctrl  = IsKeyDown( KEY_LEFT_CONTROL ) || IsKeyDown( KEY_RIGHT_CONTROL );
+    m_shift = IsKeyDown( KEY_LEFT_SHIFT ) || IsKeyDown( KEY_RIGHT_SHIFT );
+    m_alt   = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
+    if ( !m_keyScript.empty() && m_frame >= m_keyScriptFrom && m_frame % 3 == 0 )
     {
-        m_pressAtPointer = this->pointer();
+        const KeyStepT step = m_keyScript.front();
+        m_keyScript.erase( m_keyScript.begin() );
+        m_ctrl  = step.m_ctrl;
+        m_shift = step.m_shift;
+        m_alt   = step.m_alt;
+        if ( step.m_key != 0 )
+            m_keys.push_back( step.m_key );
+        if ( step.m_char != 0 )
+            m_typed += static_cast<char>( step.m_char );
+    }
+    if ( m_ctrl || m_alt )
+        m_typed.clear();
+    const bool key = !m_keys.empty();
+
+    // The pointer: the script while it runs, else the mouse (a finger on Android and the Steam Deck's screen).
+    const bool          wasDown = m_ptrDown;
+    const Vector2       was     = m_ptr;
+    const PointerStateT script  = pointerAt( m_tapScript, m_frame - m_tapScriptFrom );
+    bool                pointer = false;
+    if ( script.m_active )
+    {
+        m_ptr        = { script.m_x, script.m_y };
+        m_ptrDown    = script.m_down;
+        m_wheel      = script.m_wheel;
+        m_rightClick = script.m_right;
+        pointer      = m_ptrDown || wasDown || m_wheel != 0.0f || m_rightClick ||
+                  std::fabs( m_ptr.x - was.x ) + std::fabs( m_ptr.y - was.y ) > 0.0f;
+    }
+    else
+    {
+        const Vector2 p = GetMousePosition();
+        toCanvas( m_fit, p.x, p.y, m_ptr.x, m_ptr.y );
+        m_ptrDown          = IsMouseButtonDown( MOUSE_BUTTON_LEFT );
+        m_wheel            = GetMouseWheelMove();
+        m_rightClick       = IsMouseButtonPressed( MOUSE_BUTTON_RIGHT );
+        const Vector2 move = GetMouseDelta();
+        pointer = move.x != 0.0f || move.y != 0.0f || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) || m_rightClick ||
+                  m_wheel != 0.0f || GetTouchPointCount() > 0;
+    }
+    m_ptrPressed  = m_ptrDown && !wasDown;
+    m_ptrReleased = !m_ptrDown && wasDown;
+    m_ptrDelta    = m_frame <= 1 ? Vector2{} : Vector2{ m_ptr.x - was.x, m_ptr.y - was.y };
+    // A press remembers where and when it was; moving away from there makes it a drag, resting there a long press;
+    // the release of either is no tap.
+    if ( m_ptrPressed )
+    {
+        m_pressAtPointer = m_ptr;
+        m_pressTime      = m_time;
         m_dragged        = false;
+        m_holdClaimed    = false;
+        m_pressStopped   = false;
     }
-    else if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && !m_dragged )
-    {
-        const Vector2 p = this->pointer();
-        m_dragged       = std::hypot( p.x - m_pressAtPointer.x, p.y - m_pressAtPointer.y ) > 14.0f;
-    }
+    else if ( m_ptrDown && !m_dragged )
+        m_dragged = std::hypot( m_ptr.x - m_pressAtPointer.x, m_ptr.y - m_pressAtPointer.y ) > DragSlop;
+
     if ( pad )
         m_input = InputE::PAD;
     else if ( key )
         m_input = InputE::KEYBOARD;
     else if ( pointer )
+    {
 #if defined( __ANDROID__ )
         m_input = InputE::TOUCH;
 #else
-        m_input = InputE::MOUSE;
+        m_input = script.m_active ? ( m_tapMouse ? InputE::MOUSE : InputE::TOUCH ) : InputE::MOUSE;
 #endif
+    }
+
+    // A finger's release beside every box still hits the nearest within the slop (the boxes as last shown). The
+    // Steam Deck's screen comes as a mouse, so there too.
+    m_slopHit = false;
+    if ( m_ptrReleased && ( m_input == InputE::TOUCH || m_deck ) )
+    {
+        std::vector<FocusBoxT> boxes;
+        std::vector<int>       index;
+        for ( size_t i = 0; i < m_targets.size(); ++i )
+            if ( m_kinds[ i ] != TargetE::HIDDEN )
+            {
+                const Rectangle &r = m_targets[ i ];
+                boxes.push_back( { r.x, r.y, r.width, r.height, m_kinds[ i ] == TargetE::CARD } );
+                index.push_back( static_cast<int>( i ) );
+            }
+        const int at = touchTarget( boxes, m_ptr.x, m_ptr.y, TouchSlop );
+        if ( at >= 0 && !CheckCollisionPointRec( m_ptr, m_targets[ index[ at ] ] ) )
+        {
+            m_slopHit = true;
+            m_slopBox = m_targets[ index[ at ] ];
+        }
+    }
+}
+
+bool Ui::held() const
+{
+    return !m_blocked && m_ptrDown && !m_dragged && m_time - m_pressTime >= LongPress;
+}
+
+bool Ui::key( int key ) const
+{
+    return !m_blocked && keyRaw( key );
+}
+
+bool Ui::fullscreenKey() const
+{
+    const bool enter = std::find( m_keys.begin(), m_keys.end(), KEY_ENTER ) != m_keys.end() ||
+                       std::find( m_keys.begin(), m_keys.end(), KEY_KP_ENTER ) != m_keys.end();
+    return keyRaw( KEY_F11 ) || ( m_alt && enter );
+}
+
+bool Ui::keyRaw( int key ) const
+{
+    if ( ( key == KEY_ENTER || key == KEY_KP_ENTER ) && m_alt )
+        return false;
+    return std::find( m_keys.begin(), m_keys.end(), key ) != m_keys.end();
 }
 
 void Ui::fitTexture()
+
 {
     // About twice the window's pixels (the reduction when shown smooths edges and text); a phone keeps the texture
     // within 2560, a computer within 4096.
@@ -611,9 +746,7 @@ void Ui::fitFelt()
 
 void Ui::readPad()
 {
-    ++m_frame;
-
-    // The gamepad, or the autoplay's script of it.
+    // The gamepad, the keys that move the focus, or the autoplay's script of the gamepad.
     std::vector<Rectangle> last;
     std::vector<TargetE>   kinds;
     std::vector<float>     radii;
@@ -621,11 +754,16 @@ void Ui::readPad()
     kinds.swap( m_kinds );
     radii.swap( m_radii );
     const int preferred = m_preferAt;
+    const int primary   = m_primaryAt;
+    const int back      = m_backAt;
     m_preferAt          = -1;
+    m_primaryAt         = -1;
+    m_backAt            = -1;
     m_preferNext        = false;
-    m_padTap  = false;
-    int  dx = 0, dy = 0, shoulder = 0;
-    bool press = false;
+    m_primaryNext       = false;
+    m_padTap            = false;
+    int  dx = 0, dy = 0, shoulder = 0, tab = 0;
+    bool press = false, keyPress = false;
     if ( IsGamepadAvailable( 0 ) )
     {
         dy = IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_UP )     ? -1
@@ -634,18 +772,14 @@ void Ui::readPad()
         dx = IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_LEFT )    ? -1
              : IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT ) ? 1
                                                                            : 0;
-        shoulder = IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_TRIGGER_1 )    ? -1
-                   : IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ) ? 1
-                                                                                 : 0;
-        press = IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN );
         if ( dx == 0 && dy == 0 )
         {
-            // The stick: one step on a push, then one every 0.22 s while it is held.
+            // The stick: one step on a push, then one every StickRepeat seconds while it is held.
             const float sx = GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_X );
             const float sy = GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_Y );
             if ( std::fabs( sx ) > 0.6f || std::fabs( sy ) > 0.6f )
             {
-                if ( GetTime() - m_stickAt > 0.22 )
+                if ( GetTime() - m_stickAt > StickRepeat )
                 {
                     if ( std::fabs( sx ) > std::fabs( sy ) )
                         dx = sx > 0 ? 1 : -1;
@@ -657,102 +791,212 @@ void Ui::readPad()
             else
                 m_stickAt = 0.0;
         }
-        if ( padBack() || padHome() )
-            m_padUsed = true;
     }
     if ( !m_padScript.empty() && m_frame >= m_padScriptFrom && m_frame % 3 == 0 )
     {
         const char c = m_padScript.front();
         m_padScript.erase( 0, 1 );
-        dx       = c == 'l' ? -1 : c == 'r' ? 1 : dx;
-        dy       = c == 'u' ? -1 : c == 'd' ? 1 : dy;
-        shoulder = c == '<' ? -1 : c == '>' ? 1 : shoulder;
-        press    = press || c == 'a';
+        dx = c == 'l' ? -1 : c == 'r' ? 1 : dx;
+        dy = c == 'u' ? -1 : c == 'd' ? 1 : dy;
+        static const char buttons[] = "abxy<>[]sv"; // in the order of PadE
+        for ( int i = 0; i < 10; ++i )
+            m_pads[ i ] = m_pads[ i ] || c == buttons[ i ];
         // The script runs as if the gamepad had been used before.
         m_padUsed = true;
         m_input   = InputE::PAD;
     }
+    shoulder = m_pads[ static_cast<int>( PadE::L1 ) ] ? -1 : m_pads[ static_cast<int>( PadE::R1 ) ] ? 1 : 0;
+    press    = m_pads[ static_cast<int>( PadE::A ) ];
+    m_page   = m_pads[ static_cast<int>( PadE::L2 ) ] ? -1 : m_pads[ static_cast<int>( PadE::R2 ) ] ? 1 : 0;
+    if ( m_pads[ static_cast<int>( PadE::B ) ] || m_pads[ static_cast<int>( PadE::START ) ] )
+        m_padUsed = true;
+    // The keys: the arrows like the D-pad, Tab round the boxes, Enter and Space tap, the page keys scroll a page.
+    dx       = dx != 0 ? dx : keyRaw( KEY_LEFT ) ? -1 : keyRaw( KEY_RIGHT ) ? 1 : 0;
+    dy       = dy != 0 ? dy : keyRaw( KEY_UP ) ? -1 : keyRaw( KEY_DOWN ) ? 1 : 0;
+    tab      = keyRaw( KEY_TAB ) ? ( m_shift ? -1 : 1 ) : 0;
+    keyPress = keyRaw( KEY_ENTER ) || keyRaw( KEY_KP_ENTER ) || keyRaw( KEY_SPACE );
+    m_page   = m_page != 0 ? m_page : keyRaw( KEY_PAGE_UP ) ? -1 : keyRaw( KEY_PAGE_DOWN ) ? 1 : 0;
+    m_paged           = false;
     m_shoulder        = shoulder;
-    const bool padNow = dx != 0 || dy != 0 || shoulder != 0 || press;
+    const bool padNow = dx != 0 || dy != 0 || shoulder != 0 || press || tab != 0;
     // Touch or the mouse hide the focus again.
-    if ( !padNow && ( m_input == InputE::MOUSE || m_input == InputE::TOUCH ) )
+    if ( !padNow && !keyPress && ( m_input == InputE::MOUSE || m_input == InputE::TOUCH ) )
         m_padUsed = false;
 
     // Find the focus again among the boxes of the last frame: the same place in the same list (a list that scrolled,
     // cards that moved), else the box nearest to where it was.
     if ( last.empty() )
     {
-        // Nothing to focus: A still taps (a screen that waits for any tap).
-        m_padTap  = press;
+        // Nothing to focus: A, Enter and Space still tap (a screen that waits for any tap).
+        m_padTap  = press || keyPress;
         m_padUsed = m_padUsed || padNow;
         m_focusAt = -1;
+        m_hadCards = false;
         return;
     }
     std::vector<FocusBoxT> boxes( last.size() );
+    int                    cards = 0;
     for ( size_t i = 0; i < last.size(); ++i )
+    {
         boxes[ i ] = { last[ i ].x, last[ i ].y, last[ i ].width, last[ i ].height, kinds[ i ] == TargetE::CARD };
+        cards += boxes[ i ].m_card ? 1 : 0;
+    }
     const bool same = m_focusAt >= 0 && m_focusAt < static_cast<int>( last.size() ) && last.size() == m_focusOf &&
                       std::fabs( last[ m_focusAt ].width - m_focus.width ) < 1.0f &&
                       std::fabs( last[ m_focusAt ].height - m_focus.height ) < 1.0f;
-    if ( !same )
+    const bool inRange = preferred >= 0 && preferred < static_cast<int>( last.size() );
+    // Placed by itself (not yet moved by the player), the focus follows the screen: the box the screen prefers, else
+    // the hand's first card to play, the main action, the box at the top left. So it reaches „Gesund“ once the deal
+    // is over, and the hand when the player's turn begins. Once moved, it stays where it was (the box nearest).
+    const int   card = nextCard( boxes, -1, 1 );
+    const float fx = m_focus.x + m_focus.width * 0.5f, fy = m_focus.y + m_focus.height * 0.5f;
+    const int   pick = inRange                                                     ? preferred
+                       : card >= 0 && boxes[ card ].m_card                         ? card
+                       : primary >= 0 && primary < static_cast<int>( last.size() ) ? primary
+                       : m_focus.x >= 0                                             ? nearestFocus( boxes, fx, fy )
+                                                                                    : nearestFocus( boxes, 0, 0 );
+    // By itself the focus does not rest on the back button while there is anything else.
+    int safePick = pick;
+    if ( pick == back && last.size() > 1 )
     {
-        const float fx    = m_focus.x + m_focus.width * 0.5f;
-        const float fy    = m_focus.y + m_focus.height * 0.5f;
-        // At first: the hand's first card, else the box at the top left.
-        const int card    = nextCard( boxes, -1, 1 );
-        const bool  prefer = preferred >= 0 && preferred < static_cast<int>( last.size() );
-        m_focusAt          = m_focus.x >= 0 ? nearestFocus( boxes, fx, fy )
-                             : prefer       ? preferred
-                             : card >= 0    ? card
-                                            : nearestFocus( boxes, 0, 0 );
+        std::vector<FocusBoxT> others = boxes;
+        others[ back ].m_w = others[ back ].m_h = 0.0f;
+        others[ back ].m_x = others[ back ].m_y = -100000.0f;
+        safePick = nearestFocus( others, m_focus.x >= 0 ? fx : 0.0f, m_focus.x >= 0 ? fy : 0.0f );
     }
-    // The first touch of the gamepad only shows the focus; then the D-pad moves it and A taps it.
+    if ( m_focus.x < 0 )
+        m_focusAuto = true;
+    // A and Enter tap a focus placed by itself only on what the screen offers as its start (the box it prefers, a card
+    // to play, the main action), never on a box it only landed on (the back button, Zurücknehmen while the bots play).
+    const bool offered = inRange || ( card >= 0 && boxes[ card ].m_card ) ||
+                         ( primary >= 0 && primary < static_cast<int>( last.size() ) );
+    if ( m_focusAuto )
+        m_focusAt = safePick;
+    else if ( !same )
+        m_focusAt = nearestFocus( boxes, fx, fy );
+    // The player's turn begins (cards to play appear): the focus goes into the hand, to its first card.
+    if ( cards > 0 && !m_hadCards && !boxes[ m_focusAt ].m_card )
+        m_focusAt = card;
+    m_hadCards = cards > 0;
+    // A box asked for by the screen (a card chosen by its key), or the box nearest a point after a page was scrolled.
+    if ( m_wantFocusSet )
+    {
+        for ( size_t i = 0; i < last.size(); ++i )
+            if ( std::fabs( last[ i ].x - m_wantFocus.x ) < 0.5f && std::fabs( last[ i ].y - m_wantFocus.y ) < 0.5f &&
+                 std::fabs( last[ i ].width - m_wantFocus.width ) < 0.5f )
+            {
+                m_focusAt   = static_cast<int>( i );
+                m_padUsed   = true;
+                m_focusAuto = false;
+            }
+        m_wantFocusSet = false;
+    }
+    if ( m_refocus )
+    {
+        std::vector<FocusBoxT> inside;
+        std::vector<int>       index;
+        for ( size_t i = 0; i < last.size(); ++i )
+            if ( CheckCollisionRecs( last[ i ], m_refocusView ) && kinds[ i ] != TargetE::HIDDEN )
+            {
+                inside.push_back( boxes[ i ] );
+                index.push_back( static_cast<int>( i ) );
+            }
+        const int near = nearestFocus( inside, m_refocusAt.x, m_refocusAt.y );
+        if ( near >= 0 )
+            m_focusAt = index[ near ];
+        m_refocus   = false;
+        m_focusAuto = false;
+    }
+    // The first touch of the gamepad or the arrow keys only shows the focus; then they move it and A taps it. Enter
+    // and Space tap the focus while it shows, else the screen's main action (or show the focus when there is none).
+    if ( dx != 0 || dy != 0 || shoulder != 0 || tab != 0 )
+        m_focusAuto = !m_padUsed && m_focusAuto; // a move of the focus shown: from now on the player places it
     if ( padNow && !m_padUsed )
         m_padUsed = true;
     else if ( shoulder != 0 )
         m_focusAt = nextCard( boxes, m_focusAt, shoulder );
+    else if ( tab != 0 )
+        m_focusAt = tabFocus( boxes, m_focusAt, tab );
     else if ( dx != 0 || dy != 0 )
         m_focusAt = nextFocus( boxes, m_focusAt, dx, dy );
-    else
-        m_padTap = press;
+    else if ( press )
+        m_padTap = !m_focusAuto || offered;
+    else if ( keyPress )
+    {
+        if ( m_padUsed )
+            m_padTap = !m_focusAuto || offered;
+        else if ( primary >= 0 && primary < static_cast<int>( last.size() ) )
+        {
+            m_focusAt = primary;
+            m_padTap  = true;
+        }
+        else
+            m_padUsed = true;
+    }
     m_focus   = last[ m_focusAt ];
     m_focusOf = last.size();
 }
 
-bool Ui::padBack() const
+bool Ui::backRequested() const
 {
-    return IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
+    return keyRaw( KEY_ESCAPE ) || keyRaw( KEY_BACK ) || m_pads[ static_cast<int>( PadE::B ) ] || m_rightClick;
 }
 
-bool Ui::padHome() const
+bool Ui::startPressed() const
 {
-    return IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_RIGHT );
+    return m_pads[ static_cast<int>( PadE::START ) ];
 }
 
 bool Ui::padPressed( PadE pad ) const
 {
-    if ( !IsGamepadAvailable( 0 ) )
-        return false;
-    switch ( pad )
-    {
-    case PadE::A: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN );
-    case PadE::B: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
-    case PadE::X: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_LEFT );
-    case PadE::Y: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_UP );
-    default: return false;
-    }
+    return !m_blocked && m_pads[ static_cast<int>( pad ) ];
 }
 
 void Ui::beginScroll( Rectangle view, float content, float &offset )
 {
-    const float least = std::min( 0.0f, view.height - content );
-    if ( CheckCollisionPointRec( pointer(), view ) )
+    const float least  = std::min( 0.0f, view.height - content );
+    float      &glide  = m_velocity[ &offset ];
+    const bool  inside = CheckCollisionPointRec( m_ptr, view );
+    // A jump far out of range (a page shown scrolled to its end, a shorter page) lands at the end at once.
+    if ( offset > Overshoot || offset < least - Overshoot )
     {
-        offset += GetMouseWheelMove() * 90.0f;
-        if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && m_dragged && CheckCollisionPointRec( m_pressAtPointer, view ) )
-            offset += GetMouseDelta().y / std::max( 0.1f, m_scale );
+        offset = std::clamp( offset, least, 0.0f );
+        glide  = 0.0f;
     }
-    offset        = std::clamp( offset, least, 0.0f );
+    if ( !m_blocked )
+    {
+        // A press stops the glide; on a list that glided fast it only stops it (no tap).
+        if ( m_ptrPressed && inside )
+        {
+            m_pressStopped = std::fabs( glide ) > StopOnTap;
+            glide          = 0.0f;
+        }
+        if ( inside && m_wheel != 0.0f )
+        {
+            offset = std::clamp( offset + m_wheel * 90.0f, least, 0.0f );
+            glide  = 0.0f;
+        }
+        else if ( m_ptrDown && m_dragged && CheckCollisionPointRec( m_pressAtPointer, view ) )
+        {
+            // The finger moves the list, past the ends only half; the speed is kept for the glide.
+            offset = dragScroll( offset, least, m_ptrDelta.y );
+            glide  = dragVelocity( glide, m_ptrDelta.y, m_dt );
+        }
+        else
+            offset = glideScroll( offset, least, glide, m_dt );
+        // L2/R2 and the page keys scroll a page: the first scrolling part of the frame (the page, the list).
+        if ( m_page != 0 && !m_paged )
+        {
+            offset        = std::clamp( offset - m_page * view.height * 0.85f, least, 0.0f );
+            glide         = 0.0f;
+            m_paged       = true;
+            m_refocus     = true;
+            m_refocusView = view;
+            m_refocusAt   = { view.x + view.width * 0.5f, m_page > 0 ? view.y : view.y + view.height };
+        }
+    }
+    else
+        offset = glideScroll( offset, least, glide, 0.0f );
     m_inView      = true;
     m_view        = view;
     m_viewContent = content;
@@ -764,8 +1008,9 @@ void Ui::endScroll( float &offset )
 {
     EndScissorMode();
     m_inView = false;
-    // The gamepad's focus on a box of the part that does not show fully: scroll it into view.
-    if ( !m_padUsed || m_focusNowFrame != m_frame || m_focusNowIndex < m_viewFirst )
+    // The gamepad's focus on a box of the part that does not show fully: scroll it into view (not in the frame a page
+    // was scrolled: the focus moves there next).
+    if ( !m_padUsed || m_focusNowFrame != m_frame || m_focusNowIndex < m_viewFirst || m_refocus )
         return;
     const Rectangle f = m_focusNow, v = m_view;
     const float     margin = 14.0f;
@@ -799,6 +1044,13 @@ void Ui::endCanvas()
         DrawRectangleRoundedLinesEx( r, roundness( r, radius + 6.0f ), 24, 4.0f, theme::Gold );
         DrawRectangleRoundedLinesEx( outer, roundness( outer, radius + 10.0f ), 24, 3.0f, Fade( theme::Gold, 0.3f ) );
     }
+    // Typing digits hides the focus (Enter then checks the number instead of tapping a key), unless a digit chose a
+    // box for the focus this frame (a card of the hand).
+    bool digits = false;
+    for ( const char c : m_typed )
+        digits = digits || ( c >= '0' && c <= '9' );
+    if ( digits && !m_wantFocusSet && !m_blocked )
+        m_padUsed = false;
     EndMode2D();
     EndTextureMode();
 }
@@ -830,10 +1082,7 @@ void Ui::clip( Rectangle area ) const
 
 Vector2 Ui::pointer() const
 {
-    const Vector2 p = GetMousePosition();
-    Vector2       c;
-    toCanvas( m_fit, p.x, p.y, c.x, c.y );
-    return c;
+    return m_ptr;
 }
 
 std::string Ui::text( const std::string &key, const std::vector<std::string> &args ) const
@@ -959,6 +1208,14 @@ float Ui::drawWrapped( const std::string &text, float x, float y, float width, f
 
 bool Ui::tapped( Rectangle box, TargetE kind ) const
 {
+    if ( m_blocked )
+    {
+        m_nextRadius  = -1.0f;
+        m_primaryNext = false;
+        m_preferNext  = false;
+        m_backNext    = false;
+        return false;
+    }
     bool pad = false;
     // Inside a scrolling part: a box out of view is for the gamepad only, the pointer hits only what shows.
     const bool shows = !m_inView || CheckCollisionPointRec( pointer(), m_view );
@@ -971,6 +1228,13 @@ bool Ui::tapped( Rectangle box, TargetE kind ) const
             m_preferAt   = static_cast<int>( m_targets.size() );
             m_preferNext = false;
         }
+        if ( m_primaryNext )
+        {
+            m_primaryAt   = static_cast<int>( m_targets.size() );
+            m_primaryNext = false;
+        }
+        if ( m_backNext )
+            m_backAt = static_cast<int>( m_targets.size() );
         if ( static_cast<int>( m_targets.size() ) == m_focusAt )
         {
             m_focusNow      = box;
@@ -982,9 +1246,13 @@ bool Ui::tapped( Rectangle box, TargetE kind ) const
         m_kinds.push_back( kind );
         m_radii.push_back( m_nextRadius >= 0.0f ? m_nextRadius : 16.0f );
     }
-    m_nextRadius   = -1.0f;
-    const bool hit = pad || ( kind != TargetE::HIDDEN && shows && !m_dragged &&
-                              IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( pointer(), box ) );
+    m_nextRadius = -1.0f;
+    m_backNext   = false;
+    // The pointer hits where it is released, or beside the box within the slop when it meant this one (readInput()).
+    const bool near = m_slopHit && std::fabs( m_slopBox.x - box.x ) < 0.5f && std::fabs( m_slopBox.y - box.y ) < 0.5f &&
+                      std::fabs( m_slopBox.width - box.width ) < 0.5f;
+    const bool hit = pad || ( kind != TargetE::HIDDEN && shows && !m_dragged && !m_holdClaimed && !m_pressStopped &&
+                              m_ptrReleased && ( CheckCollisionPointRec( m_ptr, box ) || near ) );
     if ( hit )
     {
         m_tapFrame = m_frame;
@@ -1013,8 +1281,8 @@ Ui::PressT Ui::pressOf( Rectangle box, bool enabled ) const
     PressT p;
     if ( !enabled )
         return p;
-    const bool inside = CheckCollisionPointRec( pointer(), box );
-    const bool down   = inside && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && m_input != InputE::PAD;
+    const bool inside = !m_blocked && CheckCollisionPointRec( m_ptr, box );
+    const bool down   = inside && m_ptrDown && !m_dragged && m_input != InputE::PAD;
     // A tap (also by the gamepad) leaves the button pressed for 120 ms.
     const bool after = m_pressAt >= 0.0 && GetTime() - m_pressAt < 0.12 && std::fabs( m_pressBox.x - box.x ) < 0.5f &&
                        std::fabs( m_pressBox.y - box.y ) < 0.5f && std::fabs( m_pressBox.width - box.width ) < 0.5f;
@@ -1139,6 +1407,9 @@ bool Ui::pill( Rectangle box, const std::string &label, PillE rank, IconE icon, 
     if ( !label.empty() )
         draw( label, left + iconSize + gap, cy - t * 0.52f, t, ink, AlignE::LEFT, FontE::SEMIBOLD );
     m_nextRadius = radius;
+    if ( rank == PillE::PRIMARY && enabled && !m_primarySkip )
+        m_primaryNext = true;
+    m_primarySkip = false;
     return enabled && tapped( box );
 }
 
@@ -1160,6 +1431,9 @@ bool Ui::toolButton( Vector2 centre, IconE icon, const std::string &word, bool o
         draw( word, centre.x, centre.y + diameter * 0.5f + 4.0f, 14.0f, faded( theme::Soft, k ), AlignE::CENTRE,
               FontE::MEDIUM );
     m_nextRadius = diameter * 0.5f;
+    // The round back button (a chevron without a word) is never where the focus starts by itself.
+    if ( icon == IconE::CHEVRON_LEFT && word.empty() )
+        m_backNext = true;
     return enabled && tapped( box );
 }
 
@@ -1317,8 +1591,9 @@ int Ui::segmented( Rectangle box, const std::vector<std::string> &options, int c
         const float t = fitted( options[ i ], size, s.width - 14.0f, FontE::SEMIBOLD );
         draw( options[ i ], s.x + s.width * 0.5f, s.y + s.height * 0.5f - t * 0.52f, t,
               faded( on ? theme::GoldText : theme::Soft, k ), AlignE::CENTRE, FontE::SEMIBOLD );
-        m_nextRadius = s.height * 0.5f;
-        if ( enabled && tapped( s ) )
+        // The segment is hit over the whole height of the track (at least MinVisibleTarget with the slop).
+        m_nextRadius = box.height * 0.5f;
+        if ( enabled && tapped( { s.x, box.y, s.width, box.height } ) )
             chosen = static_cast<int>( i );
     }
     return chosen;
@@ -1372,7 +1647,7 @@ float Ui::padGlyph( PadE pad, float x, float cy, float size ) const
         draw( letters[ i ], x + size * 0.5f, cy - text * 0.55f, text, theme::PadInk, AlignE::CENTRE, FontE::SEMIBOLD );
         return size;
     }
-    static const char *const names[] = { "L1", "R1", "L2", "R2", "Start", "Select" };
+    static const char *const names[] = { "L1", "R1", "L2", "R2", "Start", "View" };
     const char              *name    = names[ static_cast<int>( pad ) - static_cast<int>( PadE::L1 ) ];
     const float              w       = width( name, text, FontE::SEMIBOLD ) + size * 0.7f;
     DrawRectangleRounded( { x, cy - size * 0.5f, w, size }, 0.6f, 8, theme::PadGrey );
@@ -1403,7 +1678,7 @@ float Ui::hintLine( const std::vector<HintT> &hints, float left ) const
     {
         if ( p <= PadE::Y )
             return glyph;
-        const char *name = p == PadE::START ? "Start" : p == PadE::SELECT ? "Select" : "L1";
+        const char *name = p == PadE::START ? "Start" : p == PadE::SELECT ? "View" : "L1";
         return width( name, glyph * 0.58f, FontE::SEMIBOLD ) + glyph * 0.7f;
     };
     auto measure = [&]( const HintT &e )

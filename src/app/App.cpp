@@ -62,6 +62,9 @@ App::App( Ui &ui, const OptionsT &options )
     : m_ui( ui ), m_options( options ), m_course( m_progress ), m_auto( trainer::LearnerProfileT(), 7 )
 {
     m_path = options.m_profile.empty() ? defaultProfile() : options.m_profile;
+    // Automatic runs export beside their profile: a script or the autoplay must never touch the user's documents.
+    if ( options.automatic() )
+        setExportFolder( std::filesystem::path( m_path ).parent_path().string() );
     std::ifstream in( m_path, std::ios::binary );
     const bool    known = static_cast<bool>( in );
     if ( in )
@@ -104,6 +107,8 @@ App::App( Ui &ui, const OptionsT &options )
         m_auto           = trainer::SimLearner( strong, 11 );
         m_seed           = 1;
     }
+    if ( m_options.scripted() )
+        m_seed = 1; // the same tasks in every scripted run
     if ( m_options.m_screen == "kladde" || m_options.m_screen == "kladdeend" )
         m_area = AreaE::KLADDE;
     else if ( m_options.m_screen == "log" || m_options.m_screen == "logtyped" )
@@ -189,64 +194,68 @@ int App::place() const
 
 bool App::frame()
 {
-    static long frames = 0;
-    m_now              = !m_options.m_record.empty() ? ++frames / static_cast<double>( m_options.m_fps )
-                                                   : m_options.m_autoplay ? ++frames / 60.0 : GetTime();
+    // The clock: a recording's fixed step, the automatic runs' 1/60 s a frame, else the real time; it stands while a
+    // dialog is open (the bots wait, nothing moves).
+    static long  frames = 0;
+    const double raw    = !m_options.m_record.empty() ? ++frames / static_cast<double>( m_options.m_fps )
+                          : m_options.automatic()     ? ++frames / 60.0
+                                                      : GetTime();
+    if ( m_confirm != ConfirmE::NONE && m_rawLast >= 0.0 )
+        m_pausedFor += raw - m_rawLast;
+    m_rawLast = raw;
+    m_now     = raw - m_pausedFor;
     musicFrame();
-#if !defined( __ANDROID__ )
-    // F11 and Alt+Enter: borderless fullscreen and back (not in automatic runs, whose window is hidden).
-    const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
-    if ( !m_options.m_autoplay && ( IsKeyPressed( KEY_F11 ) || ( alt && IsKeyPressed( KEY_ENTER ) ) ) )
-        ToggleBorderlessWindowed();
-#endif
-    if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
-    {
-        // Back: out of a course's lessons or a page of „Mehr“, then from an area to „Lernen“, from there it quits.
-        // The review goes back to its list (portrait) or where it came from; the statistics opened from a game's
-        // result back to it; the intro a page back.
-        if ( m_screen == ScreenE::TITLE )
-            m_quit = true;
-        else if ( m_screen == ScreenE::REVIEW )
-        {
-            if ( m_ui.layer() != CanvasE::LANDSCAPE && m_reviewPick >= 0 )
-                m_reviewPick = -1;
-            else
-                m_screen = m_reviewBack;
-        }
-        else if ( m_screen == ScreenE::INTRO && m_introPage > 0 )
-            --m_introPage;
-        else if ( m_screen == ScreenE::HOME && m_area == AreaE::STATS && m_statsBack == ScreenE::FREE )
-        {
-            m_statsBack = ScreenE::HOME;
-            m_screen    = ScreenE::FREE;
-        }
-        else if ( m_screen != ScreenE::HOME )
-            m_screen = ScreenE::HOME;
-        else if ( m_courseOpen != 0 || m_morePage != MorePageE::MAIN )
-        {
-            m_courseOpen = 0;
-            m_morePage   = MorePageE::MAIN;
-            m_pageScroll = 0.0f;
-        }
-        else if ( m_area != AreaE::LEARN )
-            goArea( AreaE::LEARN );
-        else
-            m_quit = true;
-    }
-    // Start on the gamepad: home from anywhere, but it never quits.
-    if ( m_ui.padHome() )
-        m_screen = ScreenE::HOME;
     // Every screen is drawn for the canvas of 1.4: landscape on a wide window, portrait otherwise.
     m_ui.beginFrame( CanvasE::LANDSCAPE );
+    // F11 and Alt+Enter: borderless fullscreen and back (an automatic run's window is hidden: there it is only
+    // noted). Enter does nothing else then (Ui::key()).
+    if ( m_ui.fullscreenKey() )
+    {
+#if !defined( __ANDROID__ )
+        if ( !m_options.automatic() )
+            ToggleBorderlessWindowed();
+        else
+            std::printf( "fullscreen: toggled\n" );
+#endif
+    }
+    // Back (Esc, the phone's back key, B, a right click) closes an open dialog, else goes back a step.
+    if ( m_ui.backRequested() )
+    {
+        if ( m_confirm != ConfirmE::NONE )
+            openConfirm( ConfirmE::NONE );
+        else
+            goBack();
+    }
+    // Start on the gamepad: in a game or a session the pause with the question to leave; elsewhere home (it never
+    // quits).
+    if ( m_ui.startPressed() )
+    {
+        if ( m_confirm != ConfirmE::NONE )
+            openConfirm( ConfirmE::NONE );
+        else if ( m_screen == ScreenE::FREE && freeRunning() )
+            openConfirm( ConfirmE::LEAVE_GAME );
+        else if ( m_screen == ScreenE::SESSION )
+            openConfirm( ConfirmE::LEAVE_LESSON );
+        else if ( m_screen != ScreenE::HOME && m_screen != ScreenE::TITLE )
+            m_screen = ScreenE::HOME;
+    }
 
     if ( m_screen != m_shownScreen )
     {
         m_shownScreen = m_screen;
         m_changedAt   = m_now;
     }
+    // A new screen, area, page or phase: the focus is placed anew (on what the screen prefers).
+    const std::string context = focusContext();
+    if ( context != m_focusContext )
+    {
+        m_focusContext = context;
+        m_ui.resetFocus();
+    }
 
     m_ui.beginCanvas();
     m_ui.drawBackground();
+    m_ui.setBlocked( m_confirm != ConfirmE::NONE );
     switch ( m_screen )
     {
     case ScreenE::TITLE: title(); break;
@@ -264,7 +273,11 @@ bool App::frame()
         drawFlash();
     if ( m_screen == ScreenE::RESULT )
         drawCelebration();
+    drawLifted();
+    m_ui.setBlocked( false );
     drawTransition();
+    if ( m_confirm != ConfirmE::NONE )
+        confirmDialog();
     if ( m_now < m_toastUntil )
     {
         // A short message as a floating glass pill near the foot, above the hint line and the bar.
@@ -286,6 +299,205 @@ bool App::frame()
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
+}
+
+void App::goBack()
+{
+    // Out of a course's lessons or a page of „Mehr“, then from an area to „Lernen“, from there the question to quit.
+    // The review goes back to its list (portrait) or where it came from; the statistics opened from a game's result
+    // back to it; the intro a page back. A running game and a session in progress ask first.
+    if ( m_screen == ScreenE::TITLE )
+        openConfirm( ConfirmE::QUIT );
+    else if ( m_screen == ScreenE::FREE && freeRunning() )
+        openConfirm( ConfirmE::LEAVE_GAME );
+    else if ( m_screen == ScreenE::SESSION && sessionAtStake() )
+        openConfirm( ConfirmE::LEAVE_LESSON );
+    else if ( m_screen == ScreenE::REVIEW )
+    {
+        if ( m_ui.layer() != CanvasE::LANDSCAPE && m_reviewPick >= 0 )
+            m_reviewPick = -1;
+        else
+            m_screen = m_reviewBack;
+    }
+    else if ( m_screen == ScreenE::INTRO && m_introPage > 0 )
+        --m_introPage;
+    else if ( m_screen == ScreenE::HOME && m_area == AreaE::STATS && m_statsBack == ScreenE::FREE )
+    {
+        m_statsBack = ScreenE::HOME;
+        m_screen    = ScreenE::FREE;
+    }
+    else if ( m_screen != ScreenE::HOME )
+    {
+        if ( m_screen == ScreenE::FREE )
+            saveRound();
+        m_screen = ScreenE::HOME;
+    }
+    else if ( m_courseOpen != 0 || m_morePage != MorePageE::MAIN )
+    {
+        m_courseOpen = 0;
+        m_morePage   = MorePageE::MAIN;
+        m_pageScroll = 0.0f;
+    }
+    else if ( m_area != AreaE::LEARN )
+        goArea( AreaE::LEARN );
+    else
+        openConfirm( ConfirmE::QUIT );
+}
+
+void App::openConfirm( ConfirmE kind )
+{
+    m_confirm      = kind;
+    m_confirmFresh = kind != ConfirmE::NONE;
+    m_ui.resetFocus();
+}
+
+bool App::freeRunning() const
+{
+    const doko::Round &r = m_free.m_round;
+    return m_free.m_step == 1 && r.m_game && !r.m_game->isOver() && !r.m_practice;
+}
+
+bool App::sessionAtStake() const
+{
+    const SessionT &s = m_session;
+    if ( ( s.m_kind == KindE::PROBE || s.m_kind == KindE::DAILY ) && ( s.m_done > 0 || s.m_phase != PhaseE::INTRO ) )
+        return true;
+    const bool played = s.m_game && s.m_game->trickIndex() > 0;
+    return s.m_phase != PhaseE::INTRO &&
+           ( s.m_step > 0 || !s.m_answers.empty() || s.m_phase != PhaseE::SHOW || played );
+}
+
+std::string App::focusContext() const
+{
+    std::string c =
+        std::to_string( static_cast<int>( m_screen ) ) + "/" + std::to_string( static_cast<int>( m_confirm ) );
+    switch ( m_screen )
+    {
+    case ScreenE::HOME:
+        c += "/" + std::to_string( static_cast<int>( m_area ) ) + "/" + std::string( 1, m_courseOpen ) + "/" +
+             std::to_string( static_cast<int>( m_morePage ) );
+        break;
+    case ScreenE::SESSION:
+        c += "/" + std::to_string( static_cast<int>( m_session.m_phase ) ) + "/" +
+             std::to_string( m_session.m_question ) + "/" + std::to_string( m_session.m_done );
+        break;
+    case ScreenE::FREE: c += "/" + std::to_string( m_free.m_step ) + ( m_free.m_asking ? "/ask" : "" ); break;
+    case ScreenE::REVIEW: c += "/" + std::to_string( m_reviewPick >= 0 ? 1 : 0 ); break;
+    case ScreenE::INTRO: c += "/" + std::to_string( m_introPage ); break;
+    default: break;
+    }
+    return c;
+}
+
+void App::confirmDialog()
+{
+    const bool  wide = m_ui.layer() == CanvasE::LANDSCAPE;
+    const float w = m_ui.canvasWidth(), h = m_ui.canvasHeight();
+    std::string title, text, yes, no;
+    switch ( m_confirm )
+    {
+    case ConfirmE::LEAVE_GAME:
+        title = m_ui.text( "confirm.game" );
+        text  = m_ui.text( "confirm.game.text" );
+        yes   = m_ui.text( "confirm.leave" );
+        no    = m_ui.text( "confirm.game.stay" );
+        break;
+    case ConfirmE::LEAVE_LESSON:
+    {
+        const KindE kind = m_session.m_kind;
+        title = m_ui.text( kind == KindE::PROBE   ? "confirm.probe"
+                           : kind == KindE::DAILY ? "confirm.daily"
+                           : kind == KindE::LESSON ? "confirm.lesson"
+                                                   : "confirm.practice" );
+        const bool whole = kind == KindE::PROBE || kind == KindE::DAILY;
+        text  = m_ui.text( whole ? "confirm.whole.text" : "confirm.lesson.text" );
+        yes   = m_ui.text( "confirm.leave" );
+        no    = m_ui.text( "confirm.lesson.stay" );
+        break;
+    }
+    case ConfirmE::QUIT:
+        title = m_ui.text( "confirm.quit" );
+        text  = m_ui.text( "confirm.quit.text" );
+        yes   = m_ui.text( "confirm.quit.yes" );
+        no    = m_ui.text( "confirm.cancel" );
+        break;
+    case ConfirmE::CALL:
+    {
+        const doko::Game *g    = m_free.m_round.m_game ? &*m_free.m_round.m_game : nullptr;
+        std::string       word = g ? doko::callName( static_cast<doko::CallE>( m_confirmCall ), g->partyOf( 0 ) ) : "";
+        if ( !word.empty() && word[ 0 ] >= 'a' && word[ 0 ] <= 'z' )
+            word[ 0 ] = static_cast<char>( word[ 0 ] - 'a' + 'A' );
+        bool played = false;
+        for ( const doko::MoveT &m : m_free.m_round.m_moves )
+            played = played || ( !m.m_call && m.m_player == 0 );
+        title = m_ui.text( "confirm.call", { word } );
+        text  = m_ui.text( played ? "confirm.call.text" : "confirm.call.first" );
+        yes   = m_ui.text( "confirm.call.yes" );
+        no    = m_ui.text( "confirm.cancel" );
+        break;
+    }
+    case ConfirmE::NONE: return;
+    }
+    // The screen dimmed, the dialog as floating glass in the middle: the title in Fraunces, one line, two pills.
+    DrawRectangleRec( { 0, 0, w, h }, Fade( BLACK, 0.55f ) );
+    const float pad = wide ? 32.0f : 40.0f, bw = wide ? 600.0f : 640.0f, inner = bw - 2.0f * pad;
+    const float titleSize = wide ? 32.0f : 40.0f, textSize = ( wide ? 20.0f : 26.0f ) * m_ui.textScale();
+    const float pillH = wide ? 56.0f : 72.0f, gap = 16.0f;
+    const float textH = m_ui.measureWrapped( text, inner, textSize );
+    const float bh    = pad + titleSize * 1.2f + 14.0f + textH + 28.0f + pillH + pad;
+    const Rectangle box = { ( w - bw ) * 0.5f, ( h - bh ) * 0.5f - ( wide ? 10.0f : 40.0f ), bw, bh };
+    m_ui.shadow( box, 26.0f, 30.0f, 0.55f, 12.0f );
+    m_ui.fillRounded( box, 26.0f, Fade( theme::FeltDeep, 0.96f ), Fade( theme::FeltDark, 0.98f ) );
+    m_ui.glass( box, 26.0f, GlassE::FLOATING );
+    float y = box.y + pad;
+    m_ui.draw( title, box.x + pad, y, m_ui.fitted( title, titleSize, inner, FontE::TITLE ), theme::TitleGold,
+               AlignE::LEFT, FontE::TITLE );
+    y += titleSize * 1.2f + 14.0f;
+    y += m_ui.drawWrapped( text, box.x + pad, y, inner, textSize, theme::Cream ) + 28.0f;
+    const float pw = ( inner - gap ) * 0.5f;
+    const bool  stay = m_ui.pill( { box.x + pad, y, pw, pillH }, no, PillE::SECONDARY );
+    m_ui.preferFocus();
+    const bool  go = m_ui.pill( { box.x + pad + pw + gap, y, pw, pillH }, yes, PillE::PRIMARY );
+    // A tap beside the dialog closes it, like „Abbrechen“.
+    const bool beside = !m_confirmFresh && m_ui.pointerReleased() && !m_ui.dragged() &&
+                        !CheckCollisionPointRec( m_ui.pressPoint(), box ) &&
+                        !CheckCollisionPointRec( m_ui.pointer(), box );
+    if ( wide && m_ui.hintsShown() )
+    {
+        // The dialog's own hint line over the screen's.
+        DrawRectangleRec( { 0, h - HintH, w, HintH }, theme::FeltDeep );
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, yes },
+                         { { PadE::B }, { m_ui.text( "key.esc" ) }, no } } );
+    }
+    m_confirmFresh = false;
+    if ( go )
+    {
+        const ConfirmE kind = m_confirm;
+        openConfirm( ConfirmE::NONE );
+        switch ( kind )
+        {
+        case ConfirmE::LEAVE_GAME:
+            saveRound();
+            m_screen = ScreenE::HOME;
+            break;
+        case ConfirmE::LEAVE_LESSON: m_screen = ScreenE::HOME; break;
+        case ConfirmE::QUIT: m_quit = true; break;
+        case ConfirmE::CALL:
+        {
+            doko::Round      &r    = m_free.m_round;
+            const doko::CallE call = static_cast<doko::CallE>( m_confirmCall );
+            if ( r.m_game && r.m_game->mayCall( 0, call ) )
+            {
+                r.call( 0, call );
+                saveRound();
+            }
+            break;
+        }
+        case ConfirmE::NONE: break;
+        }
+    }
+    else if ( stay || beside )
+        openConfirm( ConfirmE::NONE );
 }
 
 void App::musicFrame()

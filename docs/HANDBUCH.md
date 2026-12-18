@@ -18,15 +18,25 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 
 ## Steuerung
 
+Jede Bedienart reicht allein. Im Querformat nennt die Zeile unten die Tasten der zuletzt benutzten Art. Ein laufendes
+Spiel, eine angefangene Lektion und das Beenden von der Startseite fragen vor dem Verlassen nach.
+
 | Eingabe | Wirkung |
 |---|---|
-| Tippen, Linksklick | Karten, Knöpfe, Stiche, Rasterfelder |
-| Zifferntasten, Enter, Rücktaste (Computer) | Zahlen eingeben, bestätigen, korrigieren |
-| Escape, Zurück-Taste (Android), Pfeil oben links | einen Schritt zurück |
+| Tippen, Linksklick | Karten, Knöpfe, Stiche, Rasterfelder (knapp daneben trifft den nächsten) |
+| Karte nach oben ziehen / lange halten (Touch) | spielen / groß ansehen, ohne zu spielen |
+| Wischen, Mausrad | Listen rollen (mit Schwung, federn an den Enden; ein Tipp hält an) |
+| Rechtsklick, Esc, Zurück-Taste (Android), Pfeil oben links | einen Schritt zurück |
+| Pfeiltasten, Tab, Umschalt+Tab | goldenen Rahmen bewegen |
+| Enter, Leertaste | Knopf mit Rahmen, sonst die goldene Hauptaktion |
+| Strg+1–5 / Bild auf, Bild ab | Bereich wechseln / seitenweise rollen |
+| Ziffern, Rücktaste, R | Zahlen und Wahlkacheln (1, 2, 3 …), löschen, Nachzählen |
+| 1–9, 0, Q, W; T, S, Z, A; N (am Tisch) | Karte wählen (nochmal: spielen); Tipp, Spickzettel, Zurücknehmen, Ansage; nächstes Spiel |
 | F11, Alt+Enter (Computer) | Vollbild (randlos) ein und aus |
-| Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung |
-| A / B / Start | Knopf antippen / zurück / Startseite |
-| L1 und R1 | durch die spielbaren Karten der Hand |
+| Steuerkreuz oder linker Stick | zum nächsten Knopf; „runter“ führt immer in die Hand |
+| A / B / Start | drücken, Karte spielen / zurück / Pause (Spiel, Lektion) bzw. Startseite |
+| X / Y / View | Tipp, Ziffer löschen / Spickzettel, Nachzählen / Zurücknehmen |
+| L1, R1 / L2, R2 | Karte links, rechts oder Bereich wechseln / seitenweise rollen |
 
 ## Lehrgänge
 

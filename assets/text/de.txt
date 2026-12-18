@@ -1009,6 +1009,44 @@ hint.free = Freies Spiel
 hint.quit = Beenden
 hint.start = Starten
 
+# Bedienarten (P6): Hinweiszeile und Nachfragen
+hint.undo = Zurücknehmen
+hint.call = Ansagen
+hint.pause = Pause
+hint.page = Seite
+hint.move = Fokus
+hint.choose = Wählen
+hint.delete = Löschen
+hint.recount = Nachzählen
+hint.next = Nächstes Spiel
+hint.trick = Stich
+hint.field = Feld
+key.arrows = Pfeile
+key.tab = Tab
+key.cards = 1–0
+key.bksp = Rück
+key.choice = 1–{0}
+key.pages = Bild auf/ab
+confirm.game = Spiel verlassen?
+confirm.game.text = Es wird gespeichert und geht später weiter.
+confirm.game.stay = Weiterspielen
+confirm.leave = Verlassen
+confirm.lesson = Lektion verlassen?
+confirm.practice = Übung verlassen?
+confirm.probe = Zählprobe verlassen?
+confirm.daily = Spiel des Tages verlassen?
+confirm.lesson.text = Fertige Aufgaben sind gespeichert, die angefangene zählt nicht.
+confirm.whole.text = Sie zählt erst, wenn sie fertig ist. Du kannst sie später neu beginnen.
+confirm.lesson.stay = Weiter üben
+confirm.quit = DokoCount beenden?
+confirm.quit.text = Dein Fortschritt ist gespeichert.
+confirm.quit.yes = Beenden
+confirm.cancel = Abbrechen
+confirm.call = {0} ansagen?
+confirm.call.text = Zurücknehmen nimmt sie nur zusammen mit deiner letzten Karte zurück.
+confirm.call.first = Vor deiner ersten Karte lässt sie sich nicht zurücknehmen.
+confirm.call.yes = Ansagen
+
 # Startseite von 1.4: fünf Bereiche (Home.cpp)
 title.go = Los geht's
 nav.learn = Lernen

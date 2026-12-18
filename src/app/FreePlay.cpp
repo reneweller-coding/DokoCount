@@ -219,7 +219,7 @@ void App::dealFreeGame()
     }
     const std::uint64_t seed =
         static_cast<std::uint64_t>( std::time( nullptr ) ) * 31 + static_cast<std::uint64_t>( f.m_round.m_games ) + m_seed++;
-    f.m_round.deal( m_progress.m_rules, m_options.m_autoplay ? f.m_round.m_games * 7919 + 13 : seed );
+    f.m_round.deal( m_progress.m_rules, m_options.automatic() ? f.m_round.m_games * 7919 + 13 : seed );
     f.m_step       = 0;
     f.m_last.reset();
     f.m_tip.reset();
@@ -275,8 +275,8 @@ bool App::freeHead( RectT back, RectT title, const std::string &heading, bool bi
     const bool wide = m_ui.layer() == CanvasE::LANDSCAPE;
     if ( m_ui.toolButton( middleOf( back ), IconE::CHEVRON_LEFT, "", false, back.m_w ) )
     {
-        saveRound();
-        m_screen = ScreenE::HOME;
+        // Like Esc and B: a running game asks first (the round is saved either way).
+        goBack();
         return true;
     }
     const float size = big ? ( wide ? 32.0f : 36.0f ) : ( wide ? 22.0f : 28.0f );
@@ -289,19 +289,33 @@ bool App::freeHead( RectT back, RectT title, const std::string &heading, bool bi
     return false;
 }
 
-void App::freeHints( RectT hint, bool cards )
+void App::freeHints( RectT hint, bool cards, bool table )
 {
     if ( m_ui.layer() != CanvasE::LANDSCAPE || !m_ui.hintsShown() )
         return;
-    // Only what works today: A taps the focus, L1/R1 go along the hand, B and Esc go back.
+    // At the table: A or a card's key and Enter play, L1/R1 go along the hand, X/T the tip, Y/S the Spickzettel,
+    // View/Z take back, A the announcement, Start the pause; elsewhere A presses, the arrows move the focus.
     std::vector<HintT> line;
     if ( cards )
     {
-        line.push_back( { { PadE::A }, {}, m_ui.text( "hint.play" ) } );
+        line.push_back(
+            { { PadE::A }, { m_ui.text( "key.cards" ), m_ui.text( "key.enter" ) }, m_ui.text( "hint.play" ) } );
         line.push_back( { { PadE::L1, PadE::R1 }, {}, m_ui.text( "hint.card" ) } );
     }
     else
-        line.push_back( { { PadE::A }, {}, m_ui.text( "hint.press" ) } );
+        line.push_back( { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) } );
+    if ( table )
+    {
+        line.push_back( { { PadE::X }, { "T" }, m_ui.text( "hint.tip" ) } );
+        line.push_back( { { PadE::Y }, { "S" }, m_ui.text( "hint.crib" ) } );
+        line.push_back( { { PadE::SELECT }, { "Z" }, m_ui.text( "hint.undo" ) } );
+        line.push_back( { {}, { "A" }, m_ui.text( "hint.call" ) } );
+        line.push_back( { { PadE::START }, {}, m_ui.text( "hint.pause" ) } );
+    }
+    else
+        line.push_back( { {}, { m_ui.text( "key.arrows" ) }, m_ui.text( "hint.move" ) } );
+    if ( m_free.m_step == 2 && !m_free.m_round.m_practice )
+        line.push_back( { {}, { "N" }, m_ui.text( "hint.next" ) } );
     line.push_back( { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.back" ) } );
     m_ui.hintLine( line, hint.m_x );
 }
@@ -393,7 +407,7 @@ void App::freeReserve()
             r.m_level             = level0;
             r.m_tournament        = tournament;
             r.m_dealer            = 3;
-            r.castFrom( m_options.m_autoplay ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
+            r.castFrom( m_options.automatic() ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
             dealFreeGame();
             m_toast      = m_ui.text( "free.new_list" );
             m_toastUntil = m_now + 1.5;
@@ -792,14 +806,26 @@ void App::freeTable()
         else if ( g.contract() == doko::ContractE::WEDDING && g.weddingSettled() && said == doko::CallE::NONE &&
                   g.mayCall( 0, doko::CallE::PARTY ) )
             next = doko::CallE::PARTY;
+        // The table's keys (T, S, Z, A) and the gamepad's X, Y and View.
+        TableKeyE key = TableKeyE::NONE;
+        for ( const int k : { KEY_T, KEY_S, KEY_Z, KEY_Y, KEY_BACKSPACE, KEY_A } )
+            key = m_ui.key( k ) ? tableKey( k ) : key;
         if ( next )
         {
             std::string word = doko::callName( *next, own );
             if ( !word.empty() && word[ 0 ] >= 'a' && word[ 0 ] <= 'z' )
                 word[ 0 ] = static_cast<char>( word[ 0 ] - 'a' + 'A' );
+            // The main action, but not for Enter: Enter plays the card chosen, it must not announce by mistake.
+            m_ui.notPrimary();
             if ( m_ui.pill( rectOf( l.m_call ), word, PillE::PRIMARY, IconE::NONE, true, wide ? 20.0f : 28.0f ) ||
                  autoSay )
                 r.call( 0, *next );
+            else if ( key == TableKeyE::CALL )
+            {
+                // A on the keyboard asks first: an announcement is not simply taken back.
+                m_confirmCall = static_cast<int>( *next );
+                openConfirm( ConfirmE::CALL );
+            }
         }
 
         // The tools: the tip, the Spickzettel on and off, taking a card back. Their words are drawn here, larger
@@ -817,6 +843,10 @@ void App::freeTable()
             const RectT   t = l.m_tools[ i ];
             const Vector2 c = middleOf( t );
             pressed[ i ]    = m_ui.toolButton( c, icons[ i ], "", i == 1 && on, t.m_w, enabled[ i ] );
+            const bool keyed = ( i == 0 && ( key == TableKeyE::TIP || m_ui.padPressed( PadE::X ) ) ) ||
+                               ( i == 1 && ( key == TableKeyE::CRIB || m_ui.padPressed( PadE::Y ) ) ) ||
+                               ( i == 2 && ( key == TableKeyE::UNDO || m_ui.padPressed( PadE::SELECT ) ) );
+            pressed[ i ] = pressed[ i ] || ( keyed && enabled[ i ] );
             const float k   = enabled[ i ] ? 1.0f : 0.45f;
             m_ui.draw( m_ui.text( words[ i ] ), c.x, t.m_y + t.m_h + 4.0f, wide ? 16.0f : 20.0f,
                        Fade( i == 1 && on ? theme::GoldText : theme::Soft, k ), AlignE::CENTRE, FontE::MEDIUM );
@@ -894,7 +924,7 @@ void App::freeTable()
             freeCrib( area );
         }
     }
-    freeHints( l.m_hint, mine );
+    freeHints( l.m_hint, mine, !f.m_asking );
 
     if ( f.m_asking )
     {
@@ -1039,7 +1069,11 @@ void App::freeQuestion( RectT panel )
                 f.m_entry.pop_back();
         }
         else if ( i == 11 )
+        {
+            if ( !f.m_entry.empty() )
+                m_ui.markPrimary();
             done = m_ui.numberKey( c, "", IconE::CHECK, true, d, !f.m_entry.empty() );
+        }
         else
         {
             const std::string key = std::to_string( i == 10 ? 0 : i + 1 );
@@ -1047,13 +1081,12 @@ void App::freeQuestion( RectT panel )
                 f.m_entry += key;
         }
     }
-    for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
+    // The keyboard: digits, the rubber (and X on the gamepad); Enter taps OK, the main action here.
+    for ( const char c : m_ui.typed() )
         if ( c >= '0' && c <= '9' && f.m_entry.size() < 3 )
-            f.m_entry += static_cast<char>( c );
-    if ( IsKeyPressed( KEY_BACKSPACE ) && !f.m_entry.empty() )
+            f.m_entry += c;
+    if ( ( m_ui.key( KEY_BACKSPACE ) || m_ui.padPressed( PadE::X ) ) && !f.m_entry.empty() )
         f.m_entry.pop_back();
-    if ( IsKeyPressed( KEY_ENTER ) && !f.m_entry.empty() )
-        done = true;
     if ( m_ui.pill( { x, skipTop, inner, pillH }, m_ui.text( "free.ask_skip" ), PillE::SECONDARY ) )
     {
         f.m_asking = false;
@@ -1447,6 +1480,7 @@ void App::freeResult()
     m_ui.preferFocus();
     if ( m_ui.pill( boxes[ 0 ], m_ui.text( r.roundOver() ? "free.new_round" : "free.next" ), PillE::PRIMARY,
                     IconE::PLAYER_PLAY ) ||
+         tableKey( m_ui.key( KEY_N ) ? KEY_N : 0 ) == TableKeyE::NEXT ||
          ( m_options.m_autoplay && m_now > m_autoAt &&
            !( m_options.m_screen.rfind( "free", 0 ) == 0 && m_options.m_screen != "free" &&
               m_options.m_screen != "freedeal" && m_options.m_screen != "freetip" &&
@@ -1475,7 +1509,8 @@ void App::freeResult()
         std::ofstream     out( path, std::ios::binary | std::ios::trunc );
         out << text;
 #if !defined( __ANDROID__ )
-        SetClipboardText( text.c_str() );
+        if ( !m_options.automatic() ) // an automatic run leaves the user's clipboard alone
+            SetClipboardText( text.c_str() );
 #endif
         m_toast      = m_ui.text( out ? "free.text_saved" : "free.text_failed", { path } );
         m_toastUntil = m_now + 3.0;

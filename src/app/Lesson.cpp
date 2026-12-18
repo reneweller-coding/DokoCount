@@ -59,7 +59,7 @@ struct LookT
 LookT lookOf( bool wide )
 {
     if ( wide )
-        return { 22.0f, 28.0f, 22.0f, 20.0f, 17.0f, 15.0f, 40.0f, 56.0f, 72.0f, 54.0f, 62.0f, 54.0f, 44.0f, 20.0f,
+        return { 22.0f, 28.0f, 22.0f, 20.0f, 17.0f, 15.0f, 40.0f, 56.0f, 72.0f, 54.0f, 62.0f, 54.0f, 48.0f, 20.0f,
                  20.0f, 34.0f };
     return { 28.0f, 34.0f, 26.0f, 24.0f, 21.0f, 18.0f, 50.0f, 68.0f, 92.0f, 66.0f, 76.0f, 70.0f, 56.0f, 24.0f, 24.0f,
              40.0f };
@@ -220,7 +220,8 @@ bool App::lessonHead( const LessonLayoutT &l, bool band )
     const bool      wide = l.m_wide;
     if ( m_ui.toolButton( middleOf( l.m_back ), IconE::CHEVRON_LEFT, "", false, l.m_back.m_w ) )
     {
-        m_screen = ScreenE::HOME;
+        // Like Esc and B: a session in progress asks first.
+        goBack();
         return true;
     }
     const std::string title = sessionTitle();
@@ -272,23 +273,57 @@ void App::lessonHints( const LessonLayoutT &l, bool digits, bool cards )
 {
     if ( !l.m_wide || !m_ui.hintsShown() )
         return;
-    // Only what works today: A taps the focus, L1/R1 go along the hand, the digits and Enter type and check a
-    // number, B and Esc go back.
+    // What works here: A presses or plays, L1/R1 go along the hand; a number with the digits, X or the rubber deletes;
+    // the choices with 1 to n; Y or R „Nachzählen“ after a count not right; B and Esc go back (asking when something
+    // is under way), Start pauses.
+    const SessionT &s       = m_session;
+    int             choices = 0;
+    bool            recount = false;
+    if ( m_screen == ScreenE::SESSION && s.m_question < static_cast<int>( s.m_task.m_questions.size() ) )
+    {
+        const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
+        if ( s.m_phase == PhaseE::ASK && q.m_kind != trainer::AnswerE::NUMBER )
+            choices = static_cast<int>( q.m_choices.size() );
+        recount = s.m_phase == PhaseE::FEEDBACK && !s.m_lastRight && countQuestion( q ) && !s.m_task.m_steps.empty() &&
+                  !s.m_task.m_play;
+    }
     std::vector<HintT> line;
     if ( cards )
     {
-        line.push_back( { { PadE::A }, {}, m_ui.text( "hint.play" ) } );
+        line.push_back(
+            { { PadE::A }, { m_ui.text( "key.cards" ), m_ui.text( "key.enter" ) }, m_ui.text( "hint.play" ) } );
         line.push_back( { { PadE::L1, PadE::R1 }, {}, m_ui.text( "hint.card" ) } );
     }
-    else
-        line.push_back( { { PadE::A }, {}, m_ui.text( "hint.press" ) } );
-    if ( digits )
+    else if ( digits )
     {
-        line.push_back( { {}, { m_ui.text( "key.digits" ) }, m_ui.text( "hint.digit" ) } );
+        line.push_back( { { PadE::A }, { m_ui.text( "key.digits" ) }, m_ui.text( "hint.digit" ) } );
+        line.push_back( { { PadE::X }, { m_ui.text( "key.bksp" ) }, m_ui.text( "hint.delete" ) } );
         line.push_back( { {}, { m_ui.text( "key.enter" ) }, m_ui.text( "lesson.check" ) } );
     }
+    else if ( choices > 0 )
+    {
+        line.push_back( { { PadE::A }, { m_ui.text( "key.choice", { std::to_string( std::min( choices, 9 ) ) } ) },
+                          m_ui.text( "hint.choose" ) } );
+        line.push_back( { {}, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) } );
+    }
+    else
+        line.push_back( { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) } );
+    if ( recount )
+        line.push_back( { { PadE::Y }, { "R" }, m_ui.text( "hint.recount" ) } );
+    if ( !cards )
+        line.push_back( { {}, { m_ui.text( "key.arrows" ) }, m_ui.text( "hint.move" ) } );
+    if ( m_screen == ScreenE::SESSION )
+        line.push_back( { { PadE::START }, {}, m_ui.text( "hint.pause" ) } );
     line.push_back( { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.back" ) } );
     m_ui.hintLine( line, l.m_hint.m_x );
+}
+
+int App::typedChoice( int count ) const
+{
+    for ( const char c : m_ui.typed() )
+        if ( c >= '1' && c <= '9' && c - '1' < count )
+            return c - '1';
+    return -1;
 }
 
 void App::session()
@@ -670,6 +705,8 @@ int App::drawStage( const LessonLayoutT &l )
             float width = 0.0f;
             if ( pick && asking )
             {
+                if ( i == 0 )
+                    m_ui.preferFocus(); // the gamepad and the arrows start on the first card to choose
                 if ( m_ui.tapped( strip, TargetE::BUTTON ) )
                     result = i;
                 // Under the mouse the card rises with a gold rim; the gamepad's focus draws its own ring round it.
@@ -890,7 +927,9 @@ void App::stageGrid( RectT area, const trainer::QuestionT &q )
         float            w    = on ? 3.0f : 0.0f;
         if ( asking )
         {
-            if ( m_ui.tapped( box, TargetE::BUTTON ) )
+            if ( i == 0 )
+                m_ui.preferFocus();
+            if ( m_ui.tapped( box, TargetE::BUTTON ) || typedChoice( n ) == i )
                 s.m_mask ^= 1 << i;
         }
         else
@@ -1259,14 +1298,12 @@ void App::panelAsk( RectT panel, int chosen )
         done = m_ui.pill( rectOf( check ), m_ui.text( "lesson.check" ), PillE::PRIMARY, IconE::CHECK,
                           !s.m_entry.empty() ) ||
                done;
-        // The keyboard: digits, the rubber, Enter.
-        for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
+        // The keyboard: digits, the rubber (and X on the gamepad); Enter taps „Prüfen“, the main action.
+        for ( const char c : m_ui.typed() )
             if ( c >= '0' && c <= '9' && s.m_entry.size() < 3 )
-                s.m_entry += static_cast<char>( c );
-        if ( IsKeyPressed( KEY_BACKSPACE ) && !s.m_entry.empty() )
+                s.m_entry += c;
+        if ( ( m_ui.key( KEY_BACKSPACE ) || m_ui.padPressed( PadE::X ) ) && !s.m_entry.empty() )
             s.m_entry.pop_back();
-        if ( ( IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) ) && !s.m_entry.empty() )
-            done = true;
         if ( done && !s.m_entry.empty() )
             answer( std::stoi( s.m_entry ) );
         return;
@@ -1280,6 +1317,9 @@ void App::panelAsk( RectT panel, int chosen )
         if ( !grid )
         {
             drawColumn( in, pieces );
+            // The keys 1 to n choose the cards on the stage from the left.
+            const int typed = typedChoice( static_cast<int>( q.m_choices.size() ) );
+            chosen          = typed >= 0 ? typed : chosen;
             if ( chosen >= 0 && chosen < static_cast<int>( q.m_choices.size() ) )
                 answer( chosen );
             return;
@@ -1305,6 +1345,8 @@ void App::panelAsk( RectT panel, int chosen )
     RectT foot = takeBottom( in, lines * ( tileH + gap ) - gap + pillH, 16.0f );
     drawColumn( in, pieces );
     const float tileW = ( foot.m_w - ( cols - 1 ) * gap ) / cols;
+    // The keys 1 to n choose the tiles (or switch them, for seats to mark).
+    const int typed = typedChoice( choices );
     for ( int i = 0; i < choices; ++i )
     {
         const Rectangle box = { foot.m_x + ( i % cols ) * ( tileW + gap ), foot.m_y + ( i / cols ) * ( tileH + gap ),
@@ -1317,7 +1359,7 @@ void App::panelAsk( RectT panel, int chosen )
             label = m_ui.text( q.m_choices[ i ] );
         if ( i == 0 )
             m_ui.preferFocus();
-        const bool hit  = m_ui.card( box, 16.0f, on ? GlassE::GOLDEN : GlassE::HIGH );
+        const bool hit  = m_ui.card( box, 16.0f, on ? GlassE::GOLDEN : GlassE::HIGH ) || typed == i;
         // The label: as large as the setting asks, smaller or in two lines when long.
         const float room = box.width - ( on ? 52.0f : 28.0f );
         const float want = k.m_tileText * m_ui.textScale();
@@ -1426,7 +1468,8 @@ bool App::panelFeedback( RectT panel, bool &recount )
     {
         const float w = ( foot.m_w - gap ) * 0.5f;
         recount = m_ui.pill( { foot.m_x, foot.m_y, w, foot.m_h }, m_ui.text( "ui.recount" ), PillE::SECONDARY,
-                             IconE::EYE );
+                             IconE::EYE ) ||
+                  m_ui.padPressed( PadE::Y ) || m_ui.key( KEY_R );
         go = { foot.m_x + w + gap, foot.m_y, w, foot.m_h };
     }
     m_ui.preferFocus();
@@ -1762,7 +1805,8 @@ void App::result()
         if ( m_ui.pill( rectOf( foot ), m_ui.text( "result.copy" ), PillE::SECONDARY, IconE::DOWNLOAD ) )
         {
 #if !defined( __ANDROID__ )
-            SetClipboardText( share.c_str() );
+            if ( !m_options.automatic() ) // an automatic run leaves the user's clipboard alone
+                SetClipboardText( share.c_str() );
 #endif
             m_toast      = m_ui.text( "ui.share" ) + " " + share;
             m_toastUntil = m_now + 3.0;

@@ -583,6 +583,14 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
     int                       top   = -1; // the card under the mouse or the cursor: drawn last, on top
     std::vector<Rectangle>    shown( n );
     std::vector<bool>         ok( n ), rim( n );
+    // The keys 1 to 9, 0, Q and W choose the first to twelfth card; the same key again plays it (so does Enter).
+    int keyAt = -1;
+    if ( !passive && !m_ui.ctrl() )
+        for ( const int k : { KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR, KEY_FIVE, KEY_SIX, KEY_SEVEN, KEY_EIGHT,
+                              KEY_NINE, KEY_ZERO, KEY_Q, KEY_W, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5,
+                              KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0 } )
+            keyAt = m_ui.key( k ) ? handKeyIndex( k ) : keyAt;
+    int grabbed = -1; // the card held by the pointer, on screen
     // First the boxes to tap (in the order of the cards, for the gamepad), then the drawing.
     for ( size_t at = 0; at < n; ++at )
     {
@@ -597,6 +605,18 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
         if ( !passive && m_ui.tapped( strip, kind ) )
             hit = static_cast<int>( i );
         const bool cursor = !passive && kind == TargetE::CARD && m_ui.focused();
+        if ( kind == TargetE::CARD && keyAt == static_cast<int>( at ) )
+        {
+            if ( cursor )
+                hit = static_cast<int>( i );
+            else
+                m_ui.requestFocus( strip );
+        }
+        // A press on a card takes hold of it: dragged up out of the fan it is played, held still it shows enlarged.
+        if ( m_ui.pointerPressed() && CheckCollisionPointRec( m_ui.pressPoint(), strip ) )
+            m_grab = cards[ i ];
+        if ( m_grab && *m_grab == cards[ i ] )
+            grabbed = static_cast<int>( at );
         const bool hover  = !passive && ( ok[ at ] || any ) && mouse && CheckCollisionPointRec( m_ui.pointer(), strip );
         const bool lift   = ( i < raised.size() && raised[ i ] ) || cursor || hover;
         if ( lift )
@@ -607,6 +627,47 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
         if ( boxes )
             ( *boxes )[ i ] = box;
     }
+    bool dragging = false;
+    if ( grabbed >= 0 )
+    {
+        const size_t i       = order[ grabbed ];
+        const bool   canPlay = !passive && !any && ok[ grabbed ];
+        const float  fanTop  = rectOf( fan.m_cards[ 0 ] ).y - raise;
+        if ( m_ui.held() )
+        {
+            // A long press: the card large above the hand until it is let go (no card is played then).
+            m_ui.claimHold();
+            const bool  wide = m_ui.layer() == CanvasE::LANDSCAPE;
+            const float w    = std::min( wide ? 220.0f : 300.0f, ( fanTop - 40.0f ) / CardRatio );
+            const float cx   = std::clamp( shown[ grabbed ].x + shown[ grabbed ].width * 0.5f, w * 0.5f + 16.0f,
+                                           m_ui.canvasWidth() - w * 0.5f - 16.0f );
+            m_lifted    = cards[ i ];
+            m_liftedBox = { cx - w * 0.5f, fanTop - 16.0f - w * CardRatio, w, w * CardRatio };
+        }
+        else if ( m_ui.pointerDown() && m_ui.dragged() && canPlay )
+        {
+            // Dragged: the card follows the finger; let go above the hand, it is played; over the hand, it goes back.
+            const Rectangle at = shown[ grabbed ];
+            const Rectangle follow = { m_ui.pointer().x - at.width * 0.5f, m_ui.pointer().y - at.height * 0.6f,
+                                       at.width, at.height };
+            shown[ grabbed ] = follow;
+            m_lifted         = cards[ i ];
+            m_liftedBox      = follow;
+            dragging         = true;
+        }
+        if ( m_ui.pointerReleased() )
+        {
+            if ( canPlay && m_ui.dragged() && m_ui.pointer().y < fanTop - 20.0f )
+            {
+                hit = static_cast<int>( i );
+                if ( boxes )
+                    ( *boxes )[ i ] = shown[ grabbed ];
+            }
+            m_grab.reset();
+        }
+    }
+    if ( !m_ui.pointerDown() && !m_ui.pointerReleased() )
+        m_grab.reset();
     auto drawOne = [&]( size_t at )
     {
         const Color tint = legal.empty() || ok[ at ] ? WHITE : Dimmed;
@@ -614,11 +675,21 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
                     0.0f );
     };
     for ( size_t at = 0; at < n; ++at )
-        if ( static_cast<int>( at ) != top )
+        if ( static_cast<int>( at ) != top && !( dragging && static_cast<int>( at ) == grabbed ) )
             drawOne( at );
-    if ( top >= 0 )
+    if ( top >= 0 && !( dragging && top == grabbed ) )
         drawOne( static_cast<size_t>( top ) );
     return hit;
+}
+
+void App::drawLifted()
+{
+    // The card held by the pointer (dragged, or enlarged by a long press), over everything of the screen.
+    if ( !m_lifted )
+        return;
+    m_ui.shadow( m_liftedBox, m_liftedBox.width * 0.08f, 26.0f, 0.5f, 10.0f );
+    drawTurned( m_ui, *m_lifted, m_liftedBox, 0.0f, WHITE, 3.0f, 0.0f );
+    m_lifted.reset();
 }
 
 void App::freeMotion()

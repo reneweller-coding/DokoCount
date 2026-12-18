@@ -276,29 +276,53 @@ Die **Turnierregeln** des Deutschen Doppelkopf-Verbands erreichst du, indem du m
 
 # Steuerung
 
-Die App lässt sich auf allen Geräten mit Touch, Maus, Tastatur und Gamepad bedienen. Im Querformat (Computer, Steam Deck, Tablet) ist jeder Bildschirm in zwei Hälften geteilt, die nebeneinander stehen: beim Spielen der Tisch links und die Eingabe rechts, auf der Startseite die Knöpfe links und die Lektionen rechts, in den Listen läuft die Liste rechts weiter. So ist die Schrift überall so groß wie am Tisch.
+Die App lässt sich auf allen Geräten mit Touch, Maus, Tastatur und Gamepad bedienen, jede Art für sich allein. Im Querformat (Computer, Steam Deck, Tablet) zeigt eine Zeile am unteren Rand, welche Tasten oder Knöpfe auf dem Bildschirm gerade gehen: nach dem Gamepad seine Knöpfe, nach der Tastatur die Tasten; nach Touch und Maus bleibt sie weg, ebenso im Hochformat am Telefon.
 
-## Touch, Maus und Tastatur
+Zurück verliert nie etwas, ohne zu fragen: Wer ein laufendes freies Spiel verlässt, wird gefragt („Spiel verlassen? Es wird gespeichert und geht später weiter.“), ebenso in einer angefangenen Lektion (fertige Aufgaben sind gespeichert, die angefangene zählt nicht) und beim Beenden der App von der Startseite aus. Im kleinen Fenster bestätigt die goldene Taste (Enter, A), die andere (Esc, B, ein Tipp daneben) bleibt.
 
-Ein Tipp mit dem Finger oder ein Linksklick mit der Maus ist dasselbe. Karten, Knöpfe, Stiche und Rasterfelder werden angetippt. Zurück geht es mit dem Pfeil oben links, mit Escape am Computer und mit der Zurück-Taste unter Android. Auf dem Computer tippst du Zahlen auch mit den Zifferntasten, bestätigst mit Enter und korrigierst mit der Rücktaste. Mit **F11** oder **Alt+Enter** schaltest du den Vollbildmodus (randlos) ein und aus. Das Fenster öffnet sich auf dem Computer im Querformat (16:9, 80 % des Bildschirms) und lässt sich in der Größe ändern; auf dem Steam Deck füllt es den Bildschirm (1280 × 800).
+## Touch
 
-## Gamepad und Steam Deck
+Karten, Knöpfe, Stiche und Rasterfelder werden angetippt; ein Tipp knapp neben einem Knopf trifft den nächsten. Eine Karte der Hand spielst du mit einem Tipp oder ziehst sie nach oben aus dem Fächer auf den Tisch (zurück über der Hand: nichts passiert). Hältst du eine Karte einen Moment fest, zeigt sie sich groß, bis du loslässt, und wird dabei nicht gespielt. Listen und Seiten wischst du mit Schwung; sie laufen aus und federn an den Enden, ein Tipp hält sie an. Die Zurück-Taste oder -Geste von Android geht einen Schritt zurück (mit den Nachfragen oben) und schließt die App nur über die Frage „DokoCount beenden?“.
 
-Sobald du eine Taste des Pads drückst, zeigt ein goldener Rahmen, wo du stehst; tippst du auf den Bildschirm oder bewegst die Maus, verschwindet er wieder. Der erste Druck zeigt den Rahmen nur, er löst noch nichts aus.
+## Maus und Tastatur
+
+Unter der Maus hellen Knöpfe auf, spielbare Karten heben sich; das Mausrad rollt die Liste unter dem Zeiger, ein Rechtsklick geht zurück.
 
 | Taste | Wirkung |
 |---|---|
-| Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung; lange Listen rollen mit |
-| A (unterer Knopf) | den Knopf mit dem Rahmen antippen |
-| B (rechter Knopf) | zurück (wie Escape) |
-| Start | zur Startseite |
-| L1 und R1 (Schultertasten) | durch die Karten der Hand, die du spielen darfst |
+| Pfeiltasten | goldener Rahmen zum nächsten Knopf in dieser Richtung (der erste Druck zeigt ihn nur) |
+| Tab, Umschalt+Tab | Rahmen der Reihe nach vor und zurück |
+| Enter, Leertaste | den Knopf mit dem Rahmen drücken; ohne Rahmen die goldene Hauptaktion |
+| Esc | zurück |
+| Strg+1 bis Strg+5 | Lernen, Spielen, Kladde, Statistik, Mehr |
+| Bild auf, Bild ab | lange Seiten und Listen seitenweise |
+| Ziffern, Rücktaste | Zahlen eintippen und korrigieren; bei Wahlkacheln wählt 1, 2, 3 … die Antwort |
+| R | „Nachzählen“ nach einer falschen Zählung |
+| F11, Alt+Enter | Vollbild (randlos) ein und aus; Alt+Enter löst dabei nichts anderes aus |
+
+**Am Tisch:** 1 bis 9 und 0 wählen die erste bis zehnte Karte der Hand (Q und W die elfte und zwölfte), dieselbe Taste noch einmal oder Enter spielt sie. T zeigt den Tipp, S schaltet den Spickzettel, Z oder die Rücktaste nimmt die letzte Karte zurück, A sagt an – nach einer kurzen Nachfrage, weil sich eine Ansage nur zusammen mit deiner letzten Karte zurücknehmen lässt. Bei der Zählfrage tippen die Ziffern die Zahl. Im Ergebnis startet N das nächste Spiel.
+
+## Gamepad und Steam Deck
+
+Sobald du eine Taste des Pads drückst (auf dem Steam Deck von Anfang an), zeigt ein goldener Rahmen, wo du stehst; tippst du auf den Bildschirm oder bewegst die Maus, verschwindet er wieder. Er beginnt auf der Hauptaktion bzw. auf der ersten spielbaren Karte, sobald du dran bist.
+
+| Taste | Wirkung |
+|---|---|
+| Steuerkreuz oder linker Stick | zum nächsten Knopf in dieser Richtung; von jedem Knopf aus führt „runter“ in die Hand |
+| A | den Knopf mit dem Rahmen drücken, die gewählte Karte spielen |
+| B | zurück (mit den Nachfragen) |
+| X | Tipp; im Zahlenfeld die letzte Ziffer löschen |
+| Y | Spickzettel; in Lektionen „Nachzählen“ |
+| View (Ansicht) | Zurücknehmen |
+| Start | Pause: im Spiel und in der Lektion die Frage zum Verlassen, sonst zur Startseite |
+| L1 und R1 | am Tisch von Karte zu Karte; sonst Bereich wechseln, in der Auswertung Stich zurück und weiter |
+| L2 und R2 | lange Seiten und Listen seitenweise |
 
 [shot padhome | Mit dem Pad: Der goldene Rahmen zeigt, wo du stehst.] [shot padfree | In der Hand: Die gewählte Karte steht höher.]
 
-**Karten spielen:** In der Hand wanderst du mit links und rechts (oder L1 und R1) von Karte zu Karte; die gewählte Karte steht etwas höher und hat einen goldenen Rand, A spielt sie. Hoch und runter verlassen die Hand zu den Knöpfen (Ansagen, Tipp, Merkzeichen). Im Merkmodus wandert der Rahmen über alle Karten, A markiert sie.
+**Karten spielen:** In der Hand wanderst du mit links und rechts (oder L1 und R1) von Karte zu Karte; die gewählte Karte steht etwas höher und hat einen goldenen Rand, A spielt sie. Hoch und runter wechseln zwischen Hand und Knöpfen (Ansage, Tipp, Zettel, Zurücknehmen). Im Merkmodus wandert der Rahmen über alle Karten, A markiert sie.
 
-**Zahlen:** Das Zahlenfeld ist ein Knopfraster: Ziffer wählen, A, zum Schluss OK. Auf dem Steam Deck gehen Pad und Touchscreen gleichzeitig.
+**Lektionen:** Mit dem Steuerkreuz wählst du Ziffern, Kacheln oder Karten und gehst zwischen Bühne und Antworttafel hin und her; A gibt ein, X löscht eine Ziffer, Y zählt nach.
 
 # Regeln kurz
 

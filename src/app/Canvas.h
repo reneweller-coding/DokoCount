@@ -72,6 +72,35 @@ inline bool isWide( float w, float h )
  */
 CanvasFitT fitCanvas( CanvasE wanted, float w, float h );
 
+/** The margins of a window that the canvas keeps clear of (a phone's cutouts and round corners), in pixels. */
+struct InsetsT
+{
+    float m_left   = 0.0f; ///< at the left edge
+    float m_top    = 0.0f; ///< at the top
+    float m_right  = 0.0f; ///< at the right edge
+    float m_bottom = 0.0f; ///< at the bottom
+};
+
+/** @brief Fits a canvas into the part of a window inside its margins (the safe area of a phone).
+ *  @param[in] wanted LANDSCAPE or PORTRAIT, as fitCanvas() takes it
+ *  @param[in] w the window's width in pixels
+ *  @param[in] h the window's height in pixels
+ *  @param[in] safe the margins to keep clear
+ *  @return the canvas and where it lies in the window
+ */
+CanvasFitT fitCanvas( CanvasE wanted, float w, float h, InsetsT safe );
+
+/** @brief The margins a phone's window keeps clear: the system's (cutouts, bars), and at least a share of the short
+ *         side at an edge where the canvas would reach it (round corners).
+ *  @param[in] wanted LANDSCAPE or PORTRAIT
+ *  @param[in] w the window's width in pixels
+ *  @param[in] h the window's height in pixels
+ *  @param[in] system the margins the system reports (zero when it reports none)
+ *  @param[in] share the least margin as a share of the short side (0.025)
+ *  @return the margins
+ */
+InsetsT safeInsets( CanvasE wanted, float w, float h, InsetsT system, float share );
+
 /** @brief Maps a point of the window onto the canvas.
  *  @param[in] fit the canvas
  *  @param[in] px the point's x in the window
