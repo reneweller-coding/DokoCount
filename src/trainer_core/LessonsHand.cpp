@@ -8,6 +8,7 @@
  *  @author DokoCount
  */
 #include "trainer_core/Generators.h"
+#include "trainer_core/Tempo.h"
 
 #include "doko_core/Rollout.h"
 #include "doko_core/Strong.h"
@@ -83,7 +84,10 @@ void makeAnnounceTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     int            bestLeader = 0;
     doko::RolloutT best;
     double         bestMargin = -1.0;
-    for ( int tries = 0; tries < AnnounceTries && bestMargin < need; ++tries )
+    // Fewer hands and deals on a slow device (Tempo.h).
+    const int most = scaled( AnnounceTries, AnnounceTries / 3 ), lookDeals = scaled( AnnounceLook, AnnounceLook / 2 );
+    const int fullDeals = scaled( AnnounceDeals, AnnounceDeals / 2 );
+    for ( int tries = 0; tries < most && bestMargin < need; ++tries )
     {
         const std::uint64_t seed = normalDeal( task.m_rules, rng );
         const int           lead = rng.below( doko::PlayerCount );
@@ -91,9 +95,9 @@ void makeAnnounceTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         const doko::Game    game( task.m_rules, doko::dealHands( task.m_rules, deal ), lead );
         const std::uint64_t look = rng.next();
         const std::uint64_t full = rng.next();
-        if ( margin( doko::rollout( game, 0, AnnounceLook, look ) ) < need - AnnounceLookSlack && tries + 1 < AnnounceTries )
+        if ( margin( doko::rollout( game, 0, lookDeals, look ) ) < need - AnnounceLookSlack && tries + 1 < most )
             continue;
-        const doko::RolloutT r = doko::rollout( game, 0, AnnounceDeals, full );
+        const doko::RolloutT r = doko::rollout( game, 0, fullDeals, full );
         if ( margin( r ) > bestMargin )
         {
             bestMargin = margin( r );
@@ -210,7 +214,10 @@ void makeMidCallTask( TaskT &task, const RungT &rung, doko::Rng &rng )
     double                    bestMargin = -1.0;
     bool                      match      = false;
     int                       full       = 0;
-    for ( int tries = 0; tries < 200 && full < MidCallTries && !( match && bestMargin >= need ); ++tries )
+    // Fewer positions and deals on a slow device (Tempo.h).
+    const int most = scaled( MidCallTries, MidCallTries / 3 ), lookDeals = scaled( MidCallLook, MidCallLook / 2 );
+    const int fullDeals = scaled( MidCallDeals, MidCallDeals / 2 );
+    for ( int tries = 0; tries < 200 && full < most && !( match && bestMargin >= need ); ++tries )
     {
         const doko::Game game = botGame( task.m_rules, rng );
         const int        k    = 1 + rng.below( std::max( 1, rung.m_length ) );
@@ -220,13 +227,13 @@ void makeMidCallTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         const std::vector<doko::CallE> levels = callOptions( moment );
         if ( levels.size() < 2 )
             continue;
-        const std::vector<double> quick = doko::rolloutCalls( moment, 0, levels, MidCallLook, rng.next() );
+        const std::vector<double> quick = doko::rolloutCalls( moment, 0, levels, lookDeals, rng.next() );
         const bool fits = ( std::max_element( quick.begin(), quick.end() ) != quick.begin() ) == call;
         const std::uint64_t seed = rng.next();
         if ( best && ( callMargin( quick ) < need - MidCallSlack || ( match && !fits ) ) )
             continue;
         ++full;
-        const std::vector<double> ev   = doko::rolloutCalls( moment, 0, levels, MidCallDeals, seed );
+        const std::vector<double> ev   = doko::rolloutCalls( moment, 0, levels, fullDeals, seed );
         const bool                same = ( std::max_element( ev.begin(), ev.end() ) != ev.begin() ) == call;
         if ( !best || ( same && !match ) || ( same == match && callMargin( ev ) > bestMargin ) )
         {

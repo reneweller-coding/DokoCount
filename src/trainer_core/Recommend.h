@@ -53,6 +53,24 @@ constexpr int ProbeAfter = 3;  ///< and only once this many lessons of the Augen
  */
 NextT recommend( const Course &course, const ProgressT &progress, int today, const std::string &lastLesson );
 
+/** @brief The lesson the recommendation leads to, the repetition left aside (its steps 1, 3 and 4): the placement,
+ *         the lesson started, the next one not started.
+ *  @param[in] course the course on the progress
+ *  @param[in] progress the progress
+ *  @param[in] lastLesson the lesson played last (empty when not known)
+ *  @return PLACEMENT, LESSON or NEW_LESSON with the lesson; FREE when every lesson is mastered
+ */
+NextT nextLesson( const Course &course, const ProgressT &progress, const std::string &lastLesson );
+
+/** @brief The repetition items due that make a task (trainer::reviewTasks leaves out the value of a nine while the
+ *         deck has none, e.g. after the nines were switched off).
+ *  @param[in] course the course
+ *  @param[in] progress the progress (the rules)
+ *  @param[in] today today's day number
+ *  @return their number (not capped)
+ */
+int dueTasks( const Course &course, const ProgressT &progress, int today );
+
 /** What has something to do today, besides the recommendation (the small cards of „Lernen“). */
 struct TodoT
 {

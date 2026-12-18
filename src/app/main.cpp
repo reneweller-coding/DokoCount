@@ -11,7 +11,9 @@
  *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
  *  first feedback, a wrong answer, „Nachzählen“, its result), kladdeend|statsend (Kladde, Statistik scrolled to the
  *  end), logtyped (the evening log with numbers typed), handentry|handfresh|handbusy (Blatt eingeben judged, empty,
- *  held while it counts), freewait (the review held while the strong bot reckons),
+ *  held while it counts), freewait (the review held while the strong bot reckons), tempo|temporun|holdtempo („Tempo
+ *  messen“: measure and end the run once the result shows; measure and keep going, for a picture while it runs; the
+ *  page with the last result in the profile),
  *  --autoplay (a simulated learner plays the course; with --mute for automatic runs; automatic runs keep the
  *  portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps, one every third frame: u, d, l, r the D-pad, less and greater signs L1 and R1, [ and ]

@@ -47,6 +47,8 @@ Die große Karte **Weiter lernen** sagt, was als Nächstes dran ist, und startet
 - die nächste offene Lektion, die du noch nicht begonnen hast;
 - wenn alles geschafft ist: das Spiel des Tages oder eine Runde freies Spiel.
 
+Am Fuß der Karte steht unter **Heute** ein kleines Tagesziel aus dem, was ansteht: die fälligen Wiederholungen (höchstens zehn), die Einstufung oder **1 neue Stufe** in einer Lektion (eine Stufe höher, die Prüfung begonnen oder bestanden, eine neue Lektion begonnen), das **Tagesspiel**, sobald du drei Augen-Lektionen geschafft hast, und **Meine Fehler**, wenn Stellen warten (eine Runde, höchstens fünf). Was du heute erledigt hast, bekommt einen grünen Haken und bleibt stehen; eine falsche Antwort zählt dabei genauso. Ist alles abgehakt, steht dort „Für heute geschafft – alles Weitere ist Zugabe.“ Bleibt etwas offen, passiert nichts: Am nächsten Tag beginnt das Ziel neu, ohne Rückstand.
+
 Daneben liegt die Karte **Freies Spiel** mit den drei Figuren, die am Tisch auf dich warten, der Gegnerstufe und deiner Wertung; „Spielen“ bzw. „Weiterspielen“ öffnet den Tisch. Darunter erscheinen kleine Karten nur für das, was etwas zu tun hat: das **Spiel des Tages**, solange es noch offen ist, **Meine Fehler**, wenn Stellen aus deinen Partien warten, die **Zählprobe**, wenn sie fällig ist, und das **Fehlertraining**, wenn sich eine Fehlerart häuft.
 
 [shot home | Lernen im Hochformat: „Weiter lernen“, das freie Spiel, die kleinen Karten und die Lehrgänge; unten die Leiste.]
@@ -308,9 +310,9 @@ Du tippst ein Blatt vom echten Tisch ein (jede Karte bis zu zweimal, die Zahl au
 
 # Mehr und Einstellungen
 
-Unter **Mehr** stehen oben die Einträge unter „Weiteres“: Abendprotokoll, Blatt eingeben, das Handbuch (eine Kurzfassung mit dem Hinweis auf dieses PDF) und die Herkunft der Bestandteile. Darunter folgen die Einstellungen in vier Tafeln: Regeln, Ton und Musik, Anzeige, Fortschritt. Jede Einstellung ist eine Wahlleiste: Du tippst den Wert an, der gelten soll; der gewählte ist golden.
+Unter **Mehr** stehen oben die Einträge unter „Weiteres“: Abendprotokoll, Blatt eingeben, das Handbuch (eine Kurzfassung mit dem Hinweis auf dieses PDF) und die Herkunft der Bestandteile. Darunter folgen die Einstellungen in vier Tafeln: Regeln, Ton und Musik, Anzeige, Fortschritt; zuletzt die Tafel „Dieses Gerät“ mit **Tempo messen**. Jede Einstellung ist eine Wahlleiste: Du tippst den Wert an, der gelten soll; der gewählte ist golden.
 
-[shot settings_q | Mehr im Querformat: Weiteres und Regeln links, Ton und Musik und Anzeige rechts.] [shot settings | Mehr im Hochformat; die Seite rollt bis zum Fortschritt.]
+[shot settings_q | Mehr im Querformat: Weiteres und Regeln links, Ton und Musik und Anzeige rechts.] [shot settings | Mehr im Hochformat; die Seite rollt bis „Dieses Gerät“.]
 
 ## Regeln
 
@@ -340,6 +342,10 @@ Die **Turnierregeln** des Deutschen Doppelkopf-Verbands erreichst du, indem du m
 ## Fortschritt
 
 **Sichern** schreibt die Datei `DokoCount-Fortschritt.json` in die Dokumente (Windows, Linux) bzw. in den App-Ordner auf dem Speicher (`Android/data/app.dokocount.trainer/files`); **Laden** liest sie dort wieder ein. So kommt dein Stand vom Telefon auf den PC und zurück oder übersteht einen Wechsel des Geräts: hier sichern, die Datei hinüberkopieren und dort laden.
+
+## Tempo messen
+
+Ganz unten unter **Dieses Gerät** misst **Tempo messen**, wie schnell das Gerät rechnet: etwa eine halbe Minute lang macht es Aufgaben der Lektionen, die am meisten rechnen (S1, S4 bis S7, B8, B9, K9), und lässt die starken Figuren auf den Stufen Mittel, Stark und Profi Züge spielen. Ein Ring zeigt, wie weit die Messung ist; **Abbrechen** hält sie an, ohne etwas zu ändern. Danach steht jede Zeile mit der typischen und der längsten Zeit und einem Urteil da: flüssig, spürbar oder langsam. Ist das Gerät langsam, rechnen diese Lektionen danach mit weniger Stichproben (nie unter 40 %), damit zwischen zwei Aufgaben nichts hängt; auf einem schnellen Gerät bleibt alles, wie es ist. Bei den Figuren steht, ob das Gerät ihre Stichproben kürzen muss, um im Zeitrahmen eines Zuges zu bleiben. Die Messung gehört zum Gerät: Beim Laden eines Fortschritts von einem anderen Gerät bleibt sie erhalten.
 
 # Steuerung
 
