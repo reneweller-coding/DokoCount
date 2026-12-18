@@ -52,6 +52,7 @@ double &SimLearner::judgeSkill( const TaskT &task, const QuestionT &q )
     case TaskTypeE::HAND_JUDGE: return m_profile.m_hand;
     case TaskTypeE::DECISION:
     case TaskTypeE::CARD_PLAY: return m_profile.m_decide;
+    case TaskTypeE::BASICS: return m_profile.m_deck;
     default: return q.m_compute == "partner" ? m_profile.m_party : q.m_kind == AnswerE::GRID ? m_profile.m_cards : m_profile.m_deck;
     }
 }
@@ -75,7 +76,8 @@ std::vector<int> SimLearner::answer( const TaskT &task, double &seconds, std::ve
         const bool judge = task.m_type == TaskTypeE::PARTY_SIGNS || task.m_type == TaskTypeE::PARTY_BETS ||
                            task.m_type == TaskTypeE::HAND_JUDGE || task.m_type == TaskTypeE::CARD_TRACK ||
                            task.m_type == TaskTypeE::SUIT_RUN || task.m_type == TaskTypeE::CARD_PLAY ||
-                           task.m_type == TaskTypeE::DECISION || q.m_kind == AnswerE::GRID ||
+                           task.m_type == TaskTypeE::DECISION || task.m_type == TaskTypeE::BASICS ||
+                           q.m_kind == AnswerE::GRID ||
                            ( task.m_play && q.m_compute != "opp_points" );
         // Tiredness: after about 60 questions a day the chances drop a little (at most 5 %).
         const double tired = std::max( 0.95, 1.0 - 0.001 * std::max( 0, ++m_today - 60 ) );

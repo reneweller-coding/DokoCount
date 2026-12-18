@@ -150,6 +150,21 @@ void makePlayTask( TaskT &task, const RungT &rung, doko::Rng &rng );
  */
 void makeHandTask( TaskT &task, const RungT &rung, doko::Rng &rng );
 
+/** @brief E1 to E4, Doppelkopf von null: the cards, trump and plain, following suit, who takes a trick, the parties.
+ *  @param[in,out] task the task
+ *  @param[in] rung the difficulty (m_variant says which kind of question)
+ *  @param[in,out] rng random numbers
+ */
+void makeBasicsTask( TaskT &task, const RungT &rung, doko::Rng &rng );
+
+/** @brief E5, a first game with open cards: the player plays seat 0, the others' hands lie open, no announcements;
+ *         now and then who takes the trick, at the end who has won.
+ *  @param[in,out] task the task
+ *  @param[in] rung the difficulty (m_aids 1: which cards may be played is said at every turn)
+ *  @param[in,out] rng random numbers
+ */
+void makeOpenGame( TaskT &task, const RungT &rung, doko::Rng &rng );
+
 /** @brief Sorts cards as the hand is sorted on the screen: trumps first, the highest first, then the plain suits.
  *  @param[in,out] cards the cards
  *  @param[in] game the game (its trumps)

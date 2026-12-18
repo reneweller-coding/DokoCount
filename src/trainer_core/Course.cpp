@@ -153,15 +153,17 @@ FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, do
         return feedback;
     }
 
+    // A lesson of whole games looks at fewer results (E5: one game a step).
+    const int window = lesson->m_window > 0 ? lesson->m_window : WindowSize;
     s.m_window.push_back( feedback.m_correct );
-    if ( static_cast<int>( s.m_window.size() ) > WindowSize )
+    if ( static_cast<int>( s.m_window.size() ) > window )
         s.m_window.erase( s.m_window.begin() );
     s.m_wrongStreak = feedback.m_correct ? 0 : s.m_wrongStreak + 1;
 
     const int    top  = static_cast<int>( lesson->m_rungs.size() ) - 1;
     const double rate = share( s.m_window );
-    const bool   full = static_cast<int>( s.m_window.size() ) >= WindowSize;
-    if ( s.m_wrongStreak >= 2 || ( s.m_window.size() >= 6 && rate < StepDown ) )
+    const bool   full = static_cast<int>( s.m_window.size() ) >= window;
+    if ( s.m_wrongStreak >= 2 || ( static_cast<int>( s.m_window.size() ) >= std::min( 6, window ) && rate < StepDown ) )
     {
         if ( s.m_rung > 0 )
         {
@@ -201,6 +203,7 @@ int Course::place( const TaskT &task, const std::vector<int> &answers, const std
 {
     const int skipped = placementResult( task, answers, seconds );
     m_progress.m_lessons[ "A0" ].m_mastered = true;
+    m_progress.m_choices.erase( "beginner" ); // who takes the placement knows the game: no beginner's path
     const char *ladder[]                    = { "A1", "A2", "A3" };
     for ( int i = 0; i < skipped; ++i )
         m_progress.m_lessons[ ladder[ i ] ].m_mastered = true;

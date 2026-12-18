@@ -35,7 +35,8 @@ const char *const Badges[] = { "fuchs", "doppelkopf", "karlchen", "schwarz", "se
                                "karten", "partner", "blatt",     "probe",   "tag",    "spiel" };
 
 constexpr int   BadgeCount = static_cast<int>( sizeof( Badges ) / sizeof( Badges[ 0 ] ) ); ///< the badges
-constexpr char  Courses[]  = { 'A', 'K', 'P', 'B', 'S', 'T' }; ///< the courses in the order of the rows
+constexpr char  Courses[]  = { 'E', 'A', 'K', 'P', 'B', 'S', 'T' }; ///< the courses in the order of the rows
+constexpr int   CourseRows = static_cast<int>( sizeof( Courses ) ); ///< the rows of the hit rates
 constexpr float PanelFoot  = 20.0f; ///< the space below a panel's content
 constexpr float PanelPad   = 20.0f; ///< the space at a panel's sides
 
@@ -223,11 +224,11 @@ float App::kladdePage( RectT page, bool wide )
     // The lessons: a row per course, a tile per lesson (in portrait six to a row, Layout.h: courseTiles()); its tint
     // and its bar the share right, gold rimmed when mastered. A tap opens the course's lessons.
     {
-        std::vector<const trainer::LessonT *> lists[ 6 ];
+        std::vector<const trainer::LessonT *> lists[ CourseRows ];
         const float tilesX = wide ? x + 196.0f : x + PanelPad;
         const float tilesW = wide ? w - 196.0f - PanelPad : w - 2.0f * PanelPad;
         float       rowsH  = 0.0f;
-        for ( int c = 0; c < 6; ++c )
+        for ( int c = 0; c < CourseRows; ++c )
         {
             for ( const trainer::LessonT &l : trainer::lessons() )
                 if ( l.m_course == Courses[ c ] )
@@ -237,7 +238,7 @@ float App::kladdePage( RectT page, bool wide )
         }
         const float h  = 64.0f + rowsH - 10.0f + PanelFoot;
         float       ry = m_ui.panel( { x, y, w, h }, m_ui.text( "kladde.lessons" ) ) + 6.0f;
-        for ( int c = 0; c < 6; ++c )
+        for ( int c = 0; c < CourseRows; ++c )
         {
             const char                                   course = Courses[ c ];
             const std::vector<const trainer::LessonT *> &list   = lists[ c ];

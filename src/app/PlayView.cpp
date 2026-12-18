@@ -1,7 +1,8 @@
 /** @file PlayView.cpp
- *  @brief The table of the course Spielführung (S1 to S7) and of „Meine Fehler“: the three other seats as glass panels
- *         over the cards to choose from, each with its party, its announcement, the groups it is out of, its card in
- *         the running trick and, in the open endgame, its hand; in the hidden endgame the cards still out below them.
+ *  @brief The table of the course Spielführung (S1 to S7), of „Meine Fehler“ and of the Einstieg (E2, E5): the three
+ *         other seats as glass panels over the cards to choose from, each with its party, its announcement, the
+ *         groups it is out of, its card in the running trick and, in the open endgame (and the first game E5), its
+ *         hand; in the hidden endgame the cards still out below them.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -17,6 +18,7 @@ namespace
 constexpr float ColumnGap = 12.0f; ///< the space between two seats' panels
 constexpr float Inner     = 12.0f; ///< a panel's inner margin
 constexpr float CornerW   = 0.64f; ///< a card corner's width over its height
+constexpr float MinShow   = 0.62f; ///< the least share of an open hand's corner left uncovered (its index shows)
 
 /** The sizes of the view in one orientation. */
 struct ViewLookT
@@ -75,8 +77,23 @@ float App::drawPlayView( const trainer::StepT &step, RectT area )
         anyCard = anyCard || !v.m_hands[ seat ].empty();
     const float colW   = ( area.m_w - 2.0f * ColumnGap ) / 3.0f;
     const float cardsY = Inner + k.m_name * 1.3f + ( anyNote ? k.m_note * 1.35f : 0.0f ) + 6.0f;
-    const float colH   = anyCard ? cardsY + k.m_corner + Inner : cardsY - 6.0f + Inner;
-    const float h = k.m_corner, w = h * CornerW;
+    // A long open hand (the first game E5): the corners as large as one line allows while their indices show, down to
+    // four fifths of their size; smaller still, the hand takes two lines.
+    int held = 0;
+    for ( int seat = 1; seat < doko::PlayerCount; ++seat )
+        held = std::max( held, static_cast<int>( v.m_hands[ seat ].size() ) );
+    float h    = k.m_corner;
+    int   most = 1;
+    if ( held > 1 )
+    {
+        const float fit = ( colW - 2.0f * Inner ) / ( CornerW * ( 1.0f + MinShow * ( held - 1 ) ) );
+        if ( fit < 0.8f * h )
+            most = 2;
+        else
+            h = std::min( h, fit );
+    }
+    const float w    = h * CornerW;
+    const float colH = anyCard ? cardsY + most * ( h + 6.0f ) - 6.0f + Inner : cardsY - 6.0f + Inner;
     for ( int seat = 1; seat < doko::PlayerCount; ++seat )
     {
         const float x = area.m_x + ( seat - 1 ) * ( colW + ColumnGap );
@@ -84,15 +101,17 @@ float App::drawPlayView( const trainer::StepT &step, RectT area )
         // player could not know yet is open as well.
         const bool wedding = v.m_wedding >= 0;
         const bool unknown = t.m_parties[ seat ] < 0;
-        const bool partner = !wedding && !unknown && t.m_parties[ seat ] == t.m_parties[ 0 ];
+        const bool partner = !wedding && !unknown && !v.m_noParties && t.m_parties[ seat ] == t.m_parties[ 0 ];
         m_ui.glass( { x, area.m_y, colW, colH }, 16.0f, partner ? GlassE::GOLDEN : GlassE::PLAIN );
-        const std::string side  = seat == v.m_solo      ? m_ui.text( "s.soloist" )
+        const std::string side  = v.m_noParties         ? std::string()
+                                  : seat == v.m_solo    ? m_ui.text( "s.soloist" )
                                   : seat == v.m_wedding ? m_ui.text( "s.wedding" )
                                   : wedding             ? m_ui.text( "s.open" )
                                   : unknown             ? m_ui.text( "party.open" )
                                                         : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) );
         const std::string name  = m_ui.text( "seat." + std::to_string( seat ) );
-        const std::string rest  = " · " + side + ( partner ? " " + m_ui.text( "s.partner" ) : "" );
+        const std::string rest =
+            side.empty() ? std::string() : " · " + side + ( partner ? " " + m_ui.text( "s.partner" ) : "" );
         const float       room  = colW - 2.0f * Inner;
         // Smaller where a line is long, so that it stays in its panel.
         const float size  = m_ui.fitted( name + rest, k.m_name, room, FontE::SEMIBOLD );
@@ -110,7 +129,7 @@ float App::drawPlayView( const trainer::StepT &step, RectT area )
         float     at   = x + Inner;
         const float y  = area.m_y + cardsY;
         const int pos  = ( seat - v.m_leader + doko::PlayerCount ) % doko::PlayerCount; // its place in the trick
-        const int held = static_cast<int>( v.m_hands[ seat ].size() );
+        const int count = static_cast<int>( v.m_hands[ seat ].size() );
         if ( pos < static_cast<int>( v.m_trick.size() ) )
         {
             const Rectangle box = { at, y, w, h };
@@ -119,11 +138,16 @@ float App::drawPlayView( const trainer::StepT &step, RectT area )
                                          pos == lead ? theme::Gold : theme::Soft );
             at += w + 14.0f;
         }
-        else if ( !v.m_trick.empty() && held == 0 )
+        else if ( !v.m_trick.empty() && count == 0 )
             m_ui.draw( m_ui.text( "s.after" ), at, y + h * 0.3f, k.m_note + 2.0f, theme::Soft );
-        const float pitch = held > 1 ? std::min( w + 4.0f, ( x + colW - Inner - at - w ) / ( held - 1 ) ) : 0.0f;
-        for ( int i = 0; i < held; ++i )
-            m_ui.drawCorner( v.m_hands[ seat ][ i ], { at + i * pitch, y, w, h } );
+        const int   perLine = ( count + most - 1 ) / most;
+        const float span    = x + colW - Inner - at - w;
+        const float pitch   = perLine > 1 ? std::min( w + 4.0f, span / ( perLine - 1 ) ) : 0.0f;
+        for ( int i = 0; i < count; ++i )
+        {
+            const float line = static_cast<float>( i / perLine ) * ( h + 6.0f );
+            m_ui.drawCorner( v.m_hands[ seat ][ i ], { at + ( i % perLine ) * pitch, y + line, w, h } );
+        }
     }
     float used = colH;
 

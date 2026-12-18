@@ -960,3 +960,84 @@ Offen für Renes Spielprobe (Telefon):
 
 - Zwei Tipps je Karte: angenehm, oder lieber ein Tipp, wo die Streifen breit genug sind?
 - Die Punkte der Einführung 96 auseinander auf einer Linie: passt das Bild?
+
+### P8: Einstieg und Nachschlagen (18.12.2026)
+
+Fertig: I1 („Doppelkopf von null“) als Lehrgang **Einstieg** (Buchstabe E, erste Kachel) und I3 als **Begriffe und
+Regeln** unter „Mehr“, von den Erklärungen aus erreichbar. Wahrheit überall aus doko_core, Regeln nach den TSR
+(`work/rules/tsr.pdf`, Stand 21.02.2026) mit den Hausregeln der Einstellungen.
+
+- **Einstieg** (`trainer_core/LessonsBasics.cpp`, Aufgabentyp `BASICS`; Sätze in `trainer_core/Basics.h/.cpp`). Jede
+  Stufe beginnt wie in „Spiel“ mit ihrer Regel (`intro.E<n>.<Stufe>`), auch wenn mitten in der Sitzung die Stufe
+  wechselt; nach jeder Antwort ein Satz mit TSR-Abschnitt. Nichts setzt den Einstieg voraus.
+  | Lektion | Stufen | Prüfung | Wahrheit |
+  |---|---|---|---|
+  | E1 Die Karten | Karte finden („Tippe den Kreuz-Buben an“, zwei der drei anderen teilen Farbe oder Bild); Trumpf oder Fehl mit Trumpfreihe; welche von zwei Karten höher ist (Trumpf gegen Trumpf oder gegen Fehl) mit Trumpfreihe; beides gemischt ohne Reihe | 9 von 10 auf Stufe 4 | `isTrump`, `beats`, `trumpOrder` (TSR 2.2.1, 2.3.3, 2.3.4) |
+  | E2 Bedienen | Was fordert die ausgespielte Karte (Kreuz, Pik, Herz, Trumpf; Damen, Buben, Dullen und Karo fordern Trumpf); alle erlaubten Karten markieren, fünf Karten des Blatts, dann das ganze Blatt (Moment aus einem Bot-Spiel, zwei von fünf ohne Bedienpflicht) | 9 von 10 auf Stufe 3 | `followGroup`, `legalCards` (TSR 5.2.2, 5.2.3) |
+  | E3 Wer bekommt den Stich? | gebaute Stiche, in Spielreihenfolge: alle bedienen; gestochen, überstochen, abgeworfen; gemischt mit derselben Karte zweimal (die erste gewinnt, zwei Dullen nach Hausregel die zweite) | 9 von 10 auf Stufe 3 | `trickWinner` (TSR 5.3.3) |
+  | E4 Re und Kontra | eigene Partei aus dem Blatt; nach ein bis drei Stichen „Wer spielt sicher mit dir?“ (Links, Gegenüber, Rechts, noch offen; nur nach den Kreuz-Damen, etwa die Hälfte sicher); gemischt | 8 von 10 auf Stufe 3 | `Game::partyOf`, `trainer::queensTell` (TSR 2.4.4, 5.5.1) |
+  | E5 Ein erstes Spiel | ganzes Spiel mit offenen Händen der Figuren (Tischansicht aus PlayView), ohne Ansagen, Augen beider Parteien als Marke; Stufe 1 sagt, welche Karten erlaubt sind, Stufe 2 nicht (eine falsche Karte wird mit „Du musst … bedienen“ abgelehnt); nach jedem Stich ein Satz, warum er an wen ging; Fragen: dreimal „Wer bekommt den n. Stich?“, am Ende „Welche Partei hat gewonnen?“; richtig mit 3 von 4 | ein Spiel (`LessonT::m_window` 1: ein Spiel je Stufe, dann die Prüfung mit einem dritten) | `trickWinner`, `Game::score` (TSR 5.3.3, 7.1.1, 7.1.2) |
+- **Anfänger-Pfad:** Die dritte Seite der Einführung bietet „Ich kenne Doppelkopf noch nicht“ (dritter Knopf; Wahl
+  `beginner` = 1, startet E1). `trainer::beginnerPath()`: die Wahl, oder E-Lektionen gespielt und sonst nichts (auch
+  keine Einstufung). „Weiter lernen“ (`recommend`): für Anfänger zuerst der Einstieg (die zuletzt gespielte, eine
+  angefangene, die nächste offene E-Lektion), danach ohne Einstufung die Kartenwerte; sonst wie bisher, aber die
+  Einstufung zählt E-Lektionen nicht als „schon gespielt“, und angefangene oder neue Lektionen kommen ohne den Einstieg
+  (eine E-Lektion nur, wenn sie zuletzt gespielt wurde). Die Einstufung beendet den Anfänger-Pfad (`Course::place`).
+- **Begriffe und Regeln** (`trainer_core/Glossary.h/.cpp`, `app/Glossary.cpp`; Texte `gl.*` in `assets/text/de.txt`):
+  zwanzig Karten in fünf Gruppen – Karten: Trumpf, Fehl, Dulle, Augen, Volle, Lusche, Schweine; Spielen: Bedienen,
+  Stich, Schmieren; Parteien und Ansagen: Re und Kontra, Ansage und Absage; Spielarten: Vorbehalt, Hochzeit, Solo,
+  Pflichtsolo; Wertung und Sonderpunkte: Spielwert und Wertung, Doppelkopf, Fuchs, Karlchen. Je zwei bis vier Sätze,
+  der TSR-Abschnitt (Dulle, Volle, Lusche, Schmieren: Wort der Spielpraxis bzw. der DDV-Konventionen; Schweine: nicht
+  in den TSR) und bei Trumpf, Fehl, Dulle, Augen, Schweine, Stich, Ansage, Fuchs die Hausregel mit ihrem Stand in den
+  Einstellungen („bei dir eingeschaltet“). Die Seite unter „Mehr“ (eigene Tafel „Nachschlagen“, quer oben rechts)
+  zeigt die Gruppen als Kacheln mit dem ersten Satz; ein Tipp öffnet die Karte als Glastafel über dem Bildschirm
+  (die Uhr steht, Esc/B/Tipp daneben schließen), „Siehe auch“ führt zu den Begriffen, die die Karte benutzt.
+- **Von den Erklärungen aus:** `trainer::findTerms` sucht die Wörter einer Erklärung (`gl.<id>.words`, nur ganze
+  Wörter; Anführungszeichen und Bindestrich trennen, Umlaute nicht); bis zu vier Marken „? Begriff“ unter der
+  Erklärung der Antworttafel (alle Lektionen) und bis zu drei unter dem Tipp im freien Spiel.
+- **Sonst:** Kachel „Einstieg“ zuerst (quer sieben in einer Reihe, hoch breit über den sechs anderen); Kladde mit
+  Zeile Einstieg; `argText` kennt Karten mit Artikel (`the.CQ` „die Kreuz-Dame“, `acc.CJ` „den Kreuz-Buben“) und
+  Texte `e.*`; PlayView kann Namen ohne Partei zeigen (E2) und lange offene Hände verkleinern bzw. in zwei Zeilen
+  legen; im ersten Spiel nennt die Marke den Stich, der gerade liegt.
+- **Prüfhaken** (main.cpp): `--lesson E1` … `E5`, `--screen holdterm` (erste Rückmeldung mit der Karte des ersten
+  Begriffs geöffnet), `holdguide` (E5 an der eigenen Karte, sobald ein Stich erklärt ist), `holdglossary`,
+  `gl:<id>` (z. B. `gl:dulle`); `holddone` hält im selbst gespielten Spiel jetzt auch richtige Antworten.
+- **Tests:** `tests/test_basics.cpp` (jede Antwort aus doko_core, alle Fragearten und Stichgründe kommen vor, E2 mit
+  und ohne Bedienpflicht, Sätze zu Stich und Bedienen, Kreuz-Damen, E5 mit Bot gespielt, Prüfungen erreichbar, E5
+  ein Spiel je Stufe, Begriffssuche), `tests/test_recommend.cpp` (Anfänger-Pfad, Einstufung beendet ihn, Erfahrene
+  ohne Einstieg), `test_canvas` (drei Knöpfe der Einführung). `build.ps1 -Test`: unit und doccheck 100 %.
+- **Angesehen** in 1280 × 800 und 720 × 1280: Startseite mit Kachel, jede E-Lektion mit Einführung, Frage und
+  Erklärung (E1 alle Stufen, E2 Wahl und Markieren, E3, E4 Blatt und Partner, E5 Spiel, Frage, Erklärung, Stufe 2),
+  Begriffe (Liste, Karten Dulle, Ansage, Schweine mit ausgeschalteter Hausregel, aus einer Erklärung geöffnet), Mehr,
+  Einführung Seite 3, Kladde, Tipp mit Marken. `task_dump` je E-Lektion (75 Aufgaben gelesen), je Aufgabe unter 3 ms.
+- **Autoplay** mit frischem Profil in 5000 Bildern: geht jetzt zuerst durch E1 bis E5 (173 Aufgaben), dann
+  Einstufung (A1–A3 übersprungen), K1, A4, A5 begonnen; 364 Aufgaben. APK 32 270 KB (Android-Build ohne
+  Installation).
+- **Zusammengeführt mit „Tagesziel und Tempo“ und „Nacharbeit nach P7“:** `nextLesson()` enthält den Einstieg für
+  Anfänger (das Tagesziel zeigt dann eine Stufe des Einstiegs), `recommend()` stellt ihn wie die Einstufung vor die
+  Wiederholung; `botTurn()` sagt im ersten Spiel nicht an; die Einführung hat drei Knöpfe und die großen Punkte mit
+  Wischen; die Kladde hat die Zeile Einstieg in den Kacheln von `courseTiles()`; unter „Mehr“ stehen „Nachschlagen“
+  und „Dieses Gerät“. E5 am Telefon mit Zwei-Tipp-Spiel angesehen (erste Karte hebt sich, eine nicht erlaubte wird
+  auf Stufe 2 mit Hinweis abgelehnt). `build.ps1 -Test` 100 %, Autoplay unverändert (364 Aufgaben, gleiche
+  Lektionen), APK 32 646 KB.
+
+Abweichungen vom Plan und vom Auftrag:
+
+- **E5 eine Stufe je Spiel:** Ein ganzes Spiel als Aufgabe mit dem Fenster von zehn Ergebnissen hätte über 20 Spiele
+  gebraucht; `LessonT::m_window` (neu, Vorgabe `WindowSize`) ist für E5 eins. Zwei Stufen, Prüfung ein Spiel.
+- **Die Einstufung markiert den Einstieg nicht als geschafft:** Er wird Erfahrenen nie empfohlen und sperrt nichts;
+  so zählen nur echte E-Lektionen für Titel, Ort am Tisch und Freischaltungen.
+- **Volle und Lusche** zusätzlich im Glossar (die Erklärungen von S1, S6 und dem Tipp benutzen sie).
+- **Einführung mit drei Knöpfen** (`introLayout` höher, Test angepasst); „Nachschlagen“ als eigene Tafel unter „Mehr“
+  statt als fünfter Eintrag unter „Weiteres“ (kleinere Naht zur gleichzeitigen Arbeit an „Mehr“).
+- **E1 mit vier Stufen**, E2 bis E4 mit drei; die Prüfungen 9 von 10 (E4 8 von 10) sind Startwerte.
+
+Offen für Renes Spielprobe:
+
+- Ob ein Anfänger mit den Texten der Einführungen zurechtkommt (Länge, Ton) und ob die Stufen zu lang sind
+  (mindestens zehn Aufgaben je Stufe).
+- E5 am Telefon: offene Hände klein (Ecken bis 51 hoch), Kreuz der Stichkarten kleiner als in A7.
+- Marken „? Begriff“: Treffen am Telefon (44 bzw. 52 hoch), ob „Stich“ und „Augen“ zu oft erscheinen.
+- Titel, Ort am Tisch und Freischaltungen zählen die geschafften E-Lektionen mit (nach dem Einstieg „Mitzähler“ am
+  Stammtisch, die zweite Tischdecke); ob das für Anfänger passt oder der Einstieg dort herausbleiben soll.
+- Handbuch-PDF nicht neu gebaut (Text und vier Bilder in `docs/manual/shots` sind da, `shots.txt` hat die Zeilen).

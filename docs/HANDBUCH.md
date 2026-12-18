@@ -20,10 +20,14 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 
 Die Startseite hat fünf Bereiche (quer als Leiste links, hoch als Leiste unten): **Lernen** („Weiter lernen“ mit der
 nächsten Lektion oder Wiederholung, freies Spiel, Spiel des Tages, Meine Fehler, Zählprobe und Fehlertraining, wenn
-sie anstehen, die sechs Lehrgänge), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und Zählfrage, Spiel des
-Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik** (Wertung, Zählquote,
-Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft,
-Einstellungen, Tempo messen).
+sie anstehen, die sieben Lehrgänge mit dem Einstieg zuerst), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und
+Zählfrage, Spiel des Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik**
+(Wertung, Zählquote, Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben,
+Handbuch, Herkunft, Begriffe und Regeln, Einstellungen, Tempo messen).
+
+Beim ersten Start bietet die letzte Erklärseite die Einstufung, die Kartenwerte oder „Ich kenne Doppelkopf noch
+nicht“ an; dann führt „Weiter lernen“ durch den Einstieg (E1–E5) und danach ohne Einstufung zu den Kartenwerten. Wer
+Doppelkopf kennt, bekommt den Einstieg nie empfohlen.
 
 **Tagesziel:** Am Fuß von „Weiter lernen“ steht unter „Heute“, was ansteht: die fälligen Wiederholungen, die
 Einstufung oder eine neue Stufe, das Tagesspiel (ab drei geschafften Augen-Lektionen) und eine Runde „Meine Fehler“.
@@ -61,9 +65,18 @@ Spiel, eine angefangene Lektion und das Beenden von der Startseite fragen vor de
 
 ## Lehrgänge
 
-Augen A0–A10, Karten K1–K9, Partner P1–P8, Blatt B1–B9, Spiel S1–S7, Techniken T1–T8. Neun von zehn richtig macht eine
-Stufe schwerer, unter sieben von zehn oder zwei Fehler in Folge machen sie leichter (`StepUp` 0,9, `StepDown` 0,7 in
-`src/trainer_core/Course.h`).
+Einstieg E1–E5 (Doppelkopf von null: die Karten, Bedienen, wer den Stich bekommt, Re und Kontra, ein erstes Spiel
+mit offenen Karten), Augen A0–A10, Karten K1–K9, Partner P1–P8, Blatt B1–B9, Spiel S1–S7, Techniken T1–T8. Neun von
+zehn richtig macht eine Stufe schwerer, unter sieben von zehn oder zwei Fehler in Folge machen sie leichter (`StepUp`
+0,9, `StepDown` 0,7 in `src/trainer_core/Course.h`); E5 schaut auf ein Spiel je Stufe (`LessonT::m_window`).
+
+## Nachschlagen
+
+**Begriffe und Regeln** unter Mehr: zwanzig Karten in fünf Gruppen (Trumpf, Fehl, Dulle, Augen, Volle, Lusche,
+Schweine; Bedienen, Stich, Schmieren; Re und Kontra, Ansage und Absage; Vorbehalt, Hochzeit, Solo, Pflichtsolo;
+Spielwert und Wertung, Doppelkopf, Fuchs, Karlchen), je mit TSR-Abschnitt und, wo die Hausregeln abweichen, deren
+Stand in den Einstellungen. Erklärungen in Lektionen und der Tipp im freien Spiel zeigen für ihre Fachwörter Marken
+mit Fragezeichen, die die Karte öffnen. Texte: `gl.*` in `assets/text/de.txt`.
 
 ## Einstellungen (Vorgabe)
 

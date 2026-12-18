@@ -1,5 +1,5 @@
 /** @file Play.h
- *  @brief Tasks the player plays himself (PLAN 4, stage 7; K8; P5): the game is dealt from the task's seed, seat 0
+ *  @brief Tasks the player plays himself (PLAN 4, stage 7; K8; P5; E5): the game is dealt from the task's seed, seat 0
  *         is the player, and each question's answer is read from the game when the question comes.
  *  @author DokoCount
  */
@@ -25,9 +25,16 @@ doko::Game startPlay( const TaskT &task );
  */
 int computeAnswer( const QuestionT &question, const doko::Game &game );
 
+/** @brief Reads a play question's answer from the game and, where the answer can be explained in a sentence (who
+ *         took a trick, who has won the guided game E5), the explanation too.
+ *  @param[in,out] question the question; its m_answer, m_explain and m_explainArgs are set
+ *  @param[in] game the game at the moment of the question
+ */
+void computeQuestion( QuestionT &question, const doko::Game &game );
+
 /** @brief A figure's turn in a play task's game as the session plays it (Lesson.cpp): it says Re or Kontra first when
- *         its hand is strong (doko::botCalls()), then plays its card; the random numbers come from the deal and the
- *         place in the game, so a task plays the same every time.
+ *         its hand is strong (doko::botCalls(); not in the guided first game E5), then plays its card; the random
+ *         numbers come from the deal and the place in the game, so a task plays the same every time.
  *  @param[in] task the task
  *  @param[in,out] game its game
  *  @pre a figure (seat 1 to 3) is to play

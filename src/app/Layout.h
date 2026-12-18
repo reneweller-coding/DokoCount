@@ -941,7 +941,7 @@ struct IntroLayoutT
     RectT m_text;         ///< the title and the text
     RectT m_dots;         ///< the row of the pages' dots
     RectT m_dot[ 3 ];     ///< where a tap goes to each page: a finger's width, its dot in the middle
-    RectT m_actions;      ///< the actions: room for two pills, the main one on top
+    RectT m_actions;      ///< the actions: room for three pills, the main one on top
     RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
 };
 
@@ -963,7 +963,7 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
                                               { 1.0f, 1.15f }, 48.0f );
         l.m_visual                 = c[ 0 ];
         RectT side                 = c[ 1 ];
-        l.m_actions                = takeBottom( side, 2.0f * 60.0f + 12.0f, 16.0f );
+        l.m_actions                = takeBottom( side, 3.0f * 60.0f + 2.0f * 12.0f, 16.0f );
         l.m_dots                   = takeBottom( side, MinTouchUnits, 8.0f );
         l.m_text                   = side;
     }
@@ -972,7 +972,7 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
         l.m_hint    = { 0.0f, h, w, 0.0f };
         l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
         l.m_visual  = { 20.0f, 96.0f, w - 40.0f, 400.0f };
-        l.m_actions = { 40.0f, h - 24.0f - 2.0f * 80.0f - 14.0f, w - 80.0f, 2.0f * 80.0f + 14.0f };
+        l.m_actions = { 40.0f, h - 24.0f - 3.0f * 80.0f - 2.0f * 14.0f, w - 80.0f, 3.0f * 80.0f + 2.0f * 14.0f };
         l.m_dots    = { 40.0f, l.m_actions.m_y - 16.0f - MinTouchUnits, w - 80.0f, MinTouchUnits };
         l.m_text    = { 40.0f, 516.0f, w - 80.0f, l.m_dots.m_y - 8.0f - 516.0f };
     }

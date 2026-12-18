@@ -228,10 +228,11 @@ void App::intro()
             m_introPage = page + turn;
     }
 
-    // The actions: „Weiter“, on the last page the placement (the main action) or the first lesson.
+    // The actions: „Weiter“, on the last page the placement (the main action), the first lesson or the Einstieg.
     const RectT a     = l.m_actions;
     const float pillH = wide ? 60.0f : 80.0f, size = wide ? 0.0f : 28.0f;
     const Rectangle top    = { a.m_x, a.m_y, wide ? std::min( a.m_w, 420.0f ) : a.m_w, pillH };
+    const Rectangle middle = { a.m_x, a.m_y + ( a.m_h - pillH ) * 0.5f, top.width, pillH };
     const Rectangle bottom = { a.m_x, a.m_y + a.m_h - pillH, top.width, pillH };
     m_ui.preferFocus();
     if ( page < 2 )
@@ -243,8 +244,15 @@ void App::intro()
     {
         if ( m_ui.pill( top, m_ui.text( "intro.placement" ), PillE::PRIMARY, IconE::TARGET_ARROW, true, size ) )
             startSession( "A0" );
-        if ( m_ui.pill( bottom, m_ui.text( "intro.start" ), PillE::SECONDARY, IconE::PLAYER_PLAY, true, size ) )
+        if ( m_ui.pill( middle, m_ui.text( "intro.start" ), PillE::SECONDARY, IconE::PLAYER_PLAY, true, size ) )
             startSession( "A1" );
+        // Who does not know the game yet: the course Einstieg first; „Weiter lernen“ keeps to it until it is through.
+        if ( m_ui.pill( bottom, m_ui.text( "intro.novice" ), PillE::SECONDARY, IconE::FLOWER, true, size ) )
+        {
+            m_progress.m_choices[ "beginner" ] = "1";
+            save();
+            startSession( "E1" );
+        }
     }
     if ( wide && m_ui.hintsShown() )
         m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) },

@@ -4,6 +4,8 @@
  */
 #include "trainer_core/Play.h"
 
+#include "trainer_core/Basics.h"
+
 #include "doko_core/Bot.h"
 
 #include <algorithm>
@@ -61,13 +63,41 @@ int computeAnswer( const QuestionT &question, const doko::Game &game )
                 return p - 1;
         return 0;
     }
+    if ( what == "trick_winner" && question.m_afterStep < static_cast<int>( game.tricks().size() ) )
+        return game.tricks()[ question.m_afterStep ].m_winner;
+    if ( what == "winner_party" && game.isOver() )
+    {
+        const std::optional<doko::PartyE> winner = game.score().m_winner;
+        return winner && *winner == doko::PartyE::KONTRA ? 1 : 0;
+    }
     return question.m_answer;
+}
+
+void computeQuestion( QuestionT &question, const doko::Game &game )
+{
+    if ( question.m_compute.empty() )
+        return;
+    question.m_answer = computeAnswer( question, game );
+    if ( question.m_compute == "trick_winner" && question.m_afterStep < static_cast<int>( game.tricks().size() ) )
+    {
+        const WhyT why         = trickWhy( game.tricks()[ question.m_afterStep ].m_cards, game.type(), game.rules() );
+        question.m_explain     = why.m_key;
+        question.m_explainArgs = why.m_args;
+    }
+    else if ( question.m_compute == "winner_party" && game.isOver() )
+    {
+        // Without announcements Re wins with 121 Augen, Kontra with 120 (TSR 7.1.1 and 7.1.2, each case 1).
+        question.m_explain     = "why.e5.won";
+        question.m_explainArgs = { std::to_string( game.pointsOf( doko::PartyE::RE ) ),
+                                   std::to_string( game.pointsOf( doko::PartyE::KONTRA ) ) };
+    }
 }
 
 void botTurn( const TaskT &task, doko::Game &game )
 {
     doko::Rng rng( task.m_dealSeed + static_cast<std::uint64_t>( game.trickIndex() * 4 + game.current().m_played ) );
-    doko::botCalls( game, doko::BotStyleT(), rng );
+    if ( !task.m_guided ) // the first game (E5) is played without announcements
+        doko::botCalls( game, doko::BotStyleT(), rng );
     game.play( doko::botCard( game, doko::BotStyleT(), rng ) );
 }
 
@@ -80,14 +110,13 @@ doko::Game playWithBot( TaskT &task )
     {
         while ( next < task.m_questions.size() && task.m_questions[ next ].m_afterStep < game.trickIndex() )
         {
-            QuestionT &q = task.m_questions[ next++ ];
-            if ( !q.m_compute.empty() )
-                q.m_answer = computeAnswer( q, game );
+            computeQuestion( task.m_questions[ next++ ], game );
         }
     };
     while ( !game.isOver() )
     {
-        doko::botCalls( game, doko::BotStyleT(), rng );
+        if ( !task.m_guided ) // the guided game (E5) is played without announcements
+            doko::botCalls( game, doko::BotStyleT(), rng );
         game.play( doko::botCard( game, doko::BotStyleT(), rng ) );
         if ( game.current().m_played == 0 )
             ask();

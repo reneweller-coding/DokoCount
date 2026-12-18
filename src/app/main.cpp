@@ -3,18 +3,21 @@
  *
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
- *  --lesson A1 (start straight in a lesson; also probe, daily, mine, repeat, drill:carry and the other keys of drill.*
- *  in the texts), --screen
+ *  --lesson A1 (start straight in a lesson, E1 to E5 too; also probe, daily, mine, repeat, drill:carry and the other
+ *  keys of drill.* in the texts), --screen
  *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freepractice|freelist|freetip|
  *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
  *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
  *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
- *  first feedback, a wrong answer, „Nachzählen“, its result), kladdeend|statsend (Kladde, Statistik scrolled to the
- *  end), logtyped (the evening log with numbers typed), handentry|handfresh|handbusy (Blatt eingeben judged, empty,
- *  held while it counts), freewait (the review held while the strong bot reckons), tempo|temporun|holdtempo („Tempo
- *  messen“: measure and end the run once the result shows; measure and keep going, for a picture while it runs; the
- *  page with the last result in the profile),
+ *  first feedback, a wrong answer, „Nachzählen“, its result), holdterm (held at the first feedback, with the glossary's
+ *  card of the explanation's first word opened), holdguide (the first game E5 held at the player's card once a trick
+ *  has been explained), holdglossary („Begriffe und Regeln“ under „Mehr“), gl:dulle (a card of it opened, any card's
+ *  id after "gl:"), kladdeend|statsend (Kladde, Statistik scrolled to the end), logtyped (the evening log with
+ *  numbers typed), handentry|handfresh|handbusy (Blatt eingeben judged, empty, held while it counts), freewait (the
+ *  review held while the strong bot reckons), tempo|temporun|holdtempo („Tempo messen“: measure and end the run once
+ *  the result shows; measure and keep going, for a picture while it runs; the page with the last result in the
+ *  profile),
  *  --autoplay (a simulated learner plays the course; with --mute for automatic runs; automatic runs keep the
  *  portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps, one every third frame: u, d, l, r the D-pad, less and greater signs L1 and R1, [ and ]

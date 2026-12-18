@@ -36,6 +36,8 @@ badges      | mid   | 30  | --screen kladdeend
 log         | mid   | 30  | --screen log
 handentry   | mid   | 240 | --screen handentry
 settings    | mid   | 30  | --screen settings
+einstieg    | fresh | 60  | --lesson E2 --screen holddone
+glcard      | fresh | 60  | --lesson E3 --screen holdterm
 # Querformat (PC, Steam Deck): 1280 x 800
 home_q      | mid   | 30  | --screen holdhome --size 1280x800
 spielen_q   | mid   | 30  | --screen holdspielen --size 1280x800
@@ -58,3 +60,5 @@ handentry_q | mid   | 240 | --screen handentry --size 1280x800
 log_q       | mid   | 30  | --screen logtyped --size 1280x800
 padhome_q   | mid   | 30  | --screen holdhome --pad dd --size 1280x800
 padfree_q   | mid   | 60  | --screen free --pad ">>>" --size 1280x800
+opengame_q  | fresh | 400 | --lesson E5 --screen holdguide --size 1280x800
+glossary_q  | fresh | 30  | --screen holdglossary --size 1280x800

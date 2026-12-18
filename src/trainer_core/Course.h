@@ -266,7 +266,8 @@ public:
      */
     FeedbackT submit( const TaskT &task, const std::vector<int> &answers, double seconds, int day );
 
-    /** @brief Records the placement test: the lessons it lets the player skip count as mastered.
+    /** @brief Records the placement test: the lessons it lets the player skip count as mastered; the player leaves
+     *         the beginner's path (the choice "beginner", Recommend.h).
      *  @param[in] task the placement task
      *  @param[in] answers its answers
      *  @param[in] seconds the time per question

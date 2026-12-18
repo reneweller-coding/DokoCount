@@ -172,7 +172,87 @@ TEST_CASE( "courseCount: lessons, mastered and started per course" )
     CHECK( a.m_started );
     CHECK( courseCount( c, 'K' ).m_started == false );
     int all = 0;
-    for ( const char letter : { 'A', 'K', 'P', 'B', 'S', 'T' } )
+    for ( const char letter : { 'E', 'A', 'K', 'P', 'B', 'S', 'T' } )
         all += courseCount( c, letter ).m_lessons;
+    CHECK( courseCount( c, 'E' ).m_lessons == 5 );
     CHECK( all == static_cast<int>( lessons().size() ) );
+}
+
+/** @brief Test: recommend: who said he does not know Doppelkopf goes through the Einstieg, then to the Kartenwerte
+ *         without the placement. */
+TEST_CASE( "recommend: a beginner goes through the Einstieg, then on to the Kartenwerte" )
+{
+    ProgressT p;
+    p.m_choices[ "beginner" ] = "1";
+    Course c( p );
+    CHECK( beginnerPath( c, p ) );
+    NextT n = recommend( c, p, Today, "" );
+    CHECK( n.m_kind == NextE::NEW_LESSON );
+    CHECK( n.m_lesson == "E1" );
+    start( p, "E1" );
+    n = recommend( c, p, Today, "E1" );
+    CHECK( n.m_kind == NextE::LESSON );
+    CHECK( n.m_lesson == "E1" );
+    master( p, "E1" );
+    master( p, "E2" );
+    CHECK( recommend( c, p, Today, "E2" ).m_lesson == "E3" );
+    // Due items wait while the Einstieg runs.
+    p.m_review[ "card:HA" ] = { 1, Today };
+    CHECK( recommend( c, p, Today, "E2" ).m_lesson == "E3" );
+    p.m_review.clear();
+    for ( const char *id : { "E3", "E4", "E5" } )
+        master( p, id );
+    // Through: no placement for a beginner, the Kartenwerte come next.
+    n = recommend( c, p, Today, "E5" );
+    CHECK( n.m_kind == NextE::NEW_LESSON );
+    CHECK( n.m_lesson == "A1" );
+}
+
+/** @brief Test: recommend: who began with the Einstieg (without the intro's choice) goes on with it; who played
+ *         anything else or took the placement leaves the beginner's path. */
+TEST_CASE( "recommend: who began with the Einstieg goes on with it" )
+{
+    ProgressT p;
+    Course    c( p );
+    CHECK_FALSE( beginnerPath( c, p ) );
+    master( p, "E1" );
+    CHECK( beginnerPath( c, p ) );
+    NextT n = recommend( c, p, Today, "E1" );
+    CHECK( n.m_kind == NextE::NEW_LESSON );
+    CHECK( n.m_lesson == "E2" );
+    start( p, "A1" );
+    CHECK_FALSE( beginnerPath( c, p ) );
+    CHECK( recommend( c, p, Today, "A1" ).m_lesson == "A1" );
+
+    // The placement ends the path, also when it was chosen in the intro.
+    ProgressT q;
+    q.m_choices[ "beginner" ] = "1";
+    Course     d( q );
+    const TaskT placement = makeTask( *findLesson( "A0" ), 0, false, q.m_rules, 5 );
+    d.place( placement, {}, {} );
+    CHECK_FALSE( beginnerPath( d, q ) );
+    CHECK( q.m_choices.count( "beginner" ) == 0 );
+    CHECK( recommend( d, q, Today, "" ).m_lesson == "A1" );
+}
+
+/** @brief Test: recommend: an experienced player is never sent to the Einstieg; a lesson of it only comes back when
+ *         it was played last. */
+TEST_CASE( "recommend: an experienced player is not sent to the Einstieg" )
+{
+    ProgressT p;
+    Course    c( p );
+    // A fresh player still gets the placement first, even with the Einstieg open.
+    CHECK( recommend( c, p, Today, "" ).m_kind == NextE::PLACEMENT );
+    master( p, "A0" );
+    CHECK( recommend( c, p, Today, "" ).m_lesson == "A1" );
+    start( p, "E1" );
+    master( p, "A1" );
+    CHECK_FALSE( beginnerPath( c, p ) );
+    CHECK( recommend( c, p, Today, "A1" ).m_lesson == "A2" );
+    CHECK( recommend( c, p, Today, "E1" ).m_lesson == "E1" );
+    // Everything but the Einstieg mastered: the game of the day.
+    for ( const LessonT &l : lessons() )
+        if ( l.m_course != 'E' )
+            master( p, l.m_id );
+    CHECK( recommend( c, p, Today, "" ).m_kind == NextE::DAILY );
 }
