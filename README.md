@@ -1,5 +1,14 @@
 <p align="center"><img src="art/github/social.png" alt="DokoCount – Doppelkopf zählen lernen"></p>
 
+<p align="center">
+<a href="https://reneweller-coding.itch.io/dokocount"><b>itch.io</b></a> ·
+<a href="https://github.com/reneweller-coding/DokoCount/releases/latest"><b>Download</b></a> ·
+<a href="https://youtu.be/qFcJu34BiKQ"><b>Trailer</b></a> ·
+<a href="https://youtu.be/ZsAYq9oZYy8">Spielvideo</a> ·
+<a href="docs/manual/DokoCount-Handbuch.pdf">Handbuch</a> ·
+<a href="LICENSE">AGPL-3.0</a>
+</p>
+
 # DokoCount
 
 Ein Doppelkopf-Lerntrainer für Windows, Linux (auch Steam Deck) und Android. DokoCount bringt dir bei, beim
@@ -20,6 +29,13 @@ Der Name „DokoCount“ ist ein Arbeitstitel.
 <img src="docs/manual/shots/values.jpg" width="24%" alt="Eine Lektion am Telefon">
 <img src="docs/manual/shots/freeresult.jpg" width="24%" alt="Das Ergebnis eines Spiels am Telefon">
 </p>
+
+## Videos
+
+| | |
+|:---:|:---:|
+| [![Trailer](https://img.youtube.com/vi/qFcJu34BiKQ/maxresdefault.jpg)](https://youtu.be/qFcJu34BiKQ) | [![Spielvideo](https://img.youtube.com/vi/ZsAYq9oZYy8/maxresdefault.jpg)](https://youtu.be/ZsAYq9oZYy8) |
+| Der Trailer (anderthalb Minuten) | Ein ganzes Spiel mit Auswertung und zwei Lektionen (gut fünf Minuten) |
 
 ## Was drin ist
 
