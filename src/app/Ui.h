@@ -244,6 +244,38 @@ public:
      */
     bool padHome() const;
 
+    /** @brief A shoulder button pressed this frame (the gamepad or the autoplay's script of it): L1 goes left, R1
+     *         right; the hand's cards and the areas of the home screen follow it.
+     *  @return -1 for L1, 1 for R1, 0 for none
+     */
+    int shoulder() const { return m_shoulder; }
+
+    /** @brief Whether a face button of the gamepad was pressed this frame (the screens' own buttons: Y, X).
+     *  @param[in] pad the button (A, B, X or Y)
+     *  @return true then
+     */
+    bool padPressed( PadE pad ) const;
+
+    /** @brief Starts a part of the canvas that scrolls (a page or a list): the mouse wheel and dragging move it, a box
+     *         tapped inside is only hit where it shows, a box out of view is still reached by the gamepad's focus (the
+     *         part then scrolls to it, endScroll()). Draw its content shifted by offset; end it with endScroll().
+     *  @param[in] view the part of the canvas it shows
+     *  @param[in] content the height of its content (from the last frame is good enough)
+     *  @param[in,out] offset how far it is scrolled: 0 at the top, negative further down; kept in range
+     */
+    void beginScroll( Rectangle view, float content, float &offset );
+
+    /** @brief Ends the part begun by beginScroll(): the drawing is no longer clipped, and when the gamepad's focus lies
+     *         on a box of it that is not fully in view, it scrolls so that the box shows.
+     *  @param[in,out] offset how far it is scrolled
+     */
+    void endScroll( float &offset );
+
+    /** @brief Whether the pointer has moved since it was pressed (a drag): its release is no tap.
+     *  @return true then
+     */
+    bool dragged() const { return m_dragged; }
+
     /** @brief Moves the gamepad's focus as if the gamepad had been used, for pictures of the autoplay: one step every
      *         third frame.
      *  @param[in] moves u, d, l, r (the D-pad), the shoulder buttons as less and greater signs, a (the A button)
@@ -406,6 +438,20 @@ public:
     bool tile( Rectangle box, IconE icon, const std::string &title, const std::string &sub, float progress = -1.0f,
                bool enabled = true ) const;
 
+    /** @brief A card to tap: glass that brightens under the mouse and gives a little when pressed; the caller draws its
+     *         content over it.
+     *  @param[in] box where
+     *  @param[in] radius its corner radius
+     *  @param[in] kind its ground
+     *  @param[in] enabled whether it reacts (else it is no place for the gamepad's focus either)
+     *  @return true when tapped
+     */
+    bool card( Rectangle box, float radius = 22.0f, GlassE kind = GlassE::PLAIN, bool enabled = true ) const;
+
+    /** @brief The next box handed to tapped() is where the gamepad's focus starts on this screen (instead of the hand's
+     *         first card or the box at the top left), as long as the focus has not been placed yet. */
+    void preferFocus() const { m_preferNext = true; }
+
     /** @brief The width chip() takes.
      *  @param[in] text the text
      *  @param[in] icon the icon or IconE::NONE
@@ -472,9 +518,25 @@ public:
     /** @brief The hint line at the bottom of the canvas (40 high, dark): the gamepad's glyphs after a gamepad was
      *         used, the key caps after the keyboard was used, nothing after touch or the mouse.
      *  @param[in] hints the entries, left to right
+     *  @param[in] left where the line starts (right of the navigation rail)
      *  @return the height it takes (0 when nothing is shown)
      */
-    float hintLine( const std::vector<HintT> &hints ) const;
+    float hintLine( const std::vector<HintT> &hints, float left = 0.0f ) const;
+
+    /** @brief Whether the hint line shows this frame (after the gamepad or the keyboard was used).
+     *  @return true then
+     */
+    bool hintsShown() const { return m_input == InputE::PAD || m_input == InputE::KEYBOARD; }
+
+    /** @brief A segmented choice: a dark track with one round segment per option, the chosen one tinted gold; drawn,
+     *         and the option tapped this frame returned.
+     *  @param[in] box where (48 high in a settings row)
+     *  @param[in] options the options' words
+     *  @param[in] current the option chosen now
+     *  @param[in] enabled whether it reacts
+     *  @return the option chosen after this frame (current when none was tapped)
+     */
+    int segmented( Rectangle box, const std::vector<std::string> &options, int current, bool enabled = true ) const;
 
     /** @brief Draws the glyph of a gamepad button: a coloured round letter, a lozenge for shoulder buttons.
      *  @param[in] pad the button
@@ -753,6 +815,18 @@ private:
     bool                               m_padTap   = false;  ///< the gamepad tapped the focus this frame
     bool                               m_padUsed  = false;  ///< the gamepad has been used (show the focus)
     double                             m_stickAt  = 0.0;    ///< when the stick last moved the focus
+    int                                m_shoulder = 0;      ///< the shoulder button of this frame: -1, 0 or 1
+    mutable bool                       m_preferNext = false; ///< the next box handed to tapped() is the preferred start
+    mutable int                        m_preferAt = -1;     ///< the preferred start's index among this frame's boxes
+    Vector2                            m_pressAtPointer = {}; ///< where the pointer was pressed last (canvas)
+    bool                               m_dragged  = false;  ///< the pointer has moved away since it was pressed
+    bool                               m_inView   = false;  ///< a scrolling part is being drawn (beginScroll())
+    Rectangle                          m_view     = {};     ///< and the part of the canvas it shows
+    float                              m_viewContent = 0.0f; ///< and the height of its content
+    size_t                             m_viewFirst = 0;     ///< the first box tapped() got inside it
+    mutable Rectangle                  m_focusNow = {};     ///< the box of the gamepad's focus as handed in this frame
+    mutable long                       m_focusNowFrame = -1; ///< the frame it was handed in
+    mutable size_t                     m_focusNowIndex = 0; ///< and its index among the boxes
     std::string                        m_padScript;         ///< the autoplay's gamepad steps still to come
     long                               m_padScriptFrom = 0; ///< and the frame they start at
     int                                m_felt     = 0;      ///< the table colour

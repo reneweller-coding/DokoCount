@@ -1,5 +1,6 @@
 /** @file Screens.cpp
- *  @brief The screens around the lessons: the first start, the settings, the notebook (Kladde), the evening log.
+ *  @brief The screens around the lessons: the title, the first start, the notebook (Kladde), the statistics, the
+ *         evening log.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -33,15 +34,6 @@ std::string dateOf( int day )
     char              text[ 16 ];
     std::strftime( text, sizeof( text ), "%d.%m.", std::gmtime( &when ) );
     return text;
-}
-
-/** @brief Where the progress is exported to and imported from: the documents folder on Windows, the app's
- *         folder on the shared storage on Android (Android/data/app.dokocount.trainer/files).
- *  @return the path
- */
-std::string exportPath()
-{
-    return App::exportFolder() + "/DokoCount-Fortschritt.json";
 }
 
 /** All badges in the order of the notebook. */
@@ -174,28 +166,80 @@ void App::title()
         SetTextureFilter( m_titleArt, TEXTURE_FILTER_BILINEAR );
         SetTextureFilter( m_titleLogo, TEXTURE_FILTER_BILINEAR );
     }
-    // The picture fills the top 700 (the left half of the landscape view), the logo and the start button the rest.
-    const Rectangle art = { 0.0f, 0.0f, static_cast<float>( m_titleArt.width ),
-                            static_cast<float>( m_titleArt.height ) };
-    DrawTexturePro( m_titleArt, art, { 0.0f, 0.0f, CanvasW, SplitAt }, { 0, 0 }, 0.0f, WHITE );
-    DrawRectangleGradientV( 0, static_cast<int>( SplitAt ) - 90, static_cast<int>( CanvasW ), 90, Fade( m_ui.felt(), 0.0f ),
-                            m_ui.felt() ); // the picture melts into the felt
-    if ( m_titleLogo.id != 0 )
+    const float w = m_ui.canvasWidth(), h = m_ui.canvasHeight();
+    const bool  wide = m_ui.layer() == CanvasE::LANDSCAPE;
+    // The picture: in landscape the left part at full height, melting into the felt to the right; in portrait the top
+    // part, melting into the felt below. Then the logo, the line and the main action on the felt.
+    const float     aw  = static_cast<float>( m_titleArt.width ), ah = static_cast<float>( m_titleArt.height );
+    const Rectangle all = { 0.0f, 0.0f, aw, ah };
+    float           cx = w * 0.5f, top = 0.0f, logoW = 0.0f;
+    // The last part of the picture is drawn in strips of falling opacity, so that the felt shows through; the first
+    // part too when the canvas does not reach the window's edge (a window wider than 16:9).
+    auto fade = [&]( Rectangle source, Rectangle dest, bool across, float length, float lead )
     {
-        const float w = 600.0f;
-        const float h = w * static_cast<float>( m_titleLogo.height ) / static_cast<float>( m_titleLogo.width );
-        const Rectangle src = { 0.0f, 0.0f, static_cast<float>( m_titleLogo.width ),
-                                static_cast<float>( m_titleLogo.height ) };
-        DrawTexturePro( m_titleLogo, src, { ( CanvasW - w ) * 0.5f, 800.0f, w, h }, { 0, 0 }, 0.0f, WHITE );
+        const float full = across ? dest.width : dest.height, cut = full - length;
+        const float k    = ( across ? source.width : source.height ) / full;
+        auto part = [&]( float from, float to, float alpha )
+        {
+            const Rectangle s = across ? Rectangle{ source.x + from * k, source.y, ( to - from ) * k, source.height }
+                                       : Rectangle{ source.x, source.y + from * k, source.width, ( to - from ) * k };
+            const Rectangle d = across ? Rectangle{ dest.x + from, dest.y, to - from, dest.height }
+                                       : Rectangle{ dest.x, dest.y + from, dest.width, to - from };
+            DrawTexturePro( m_titleArt, s, d, { 0, 0 }, 0.0f, Fade( WHITE, alpha ) );
+        };
+        part( lead, cut, 1.0f );
+        const int strips = 48;
+        for ( int i = 0; i < strips; ++i )
+        {
+            const float t = ( i + 0.5f ) / strips, a = 1.0f - t * t * ( 3.0f - 2.0f * t );
+            part( cut + length * i / strips, cut + length * ( i + 1 ) / strips, a );
+            if ( lead > 0.0f )
+                part( lead * ( strips - 1 - i ) / strips, lead * ( strips - i ) / strips, a );
+        }
+    };
+    if ( wide )
+    {
+        const float artW = std::min( h * aw / ah, w * 0.62f );
+        fade( { 0.0f, 0.0f, std::min( aw, artW * ah / h ), ah }, { 0.0f, 0.0f, artW, h }, true, 260.0f,
+              m_ui.fit().m_x > 1.0f ? 140.0f : 0.0f );
+        cx    = artW + ( w - artW ) * 0.5f;
+        top   = h * 0.5f - 170.0f;
+        logoW = std::min( 460.0f, w - artW - 80.0f );
     }
     else
-        m_ui.draw( "DokoCount", CanvasW * 0.5f, 830.0f, 96.0f, colours::Gold, AlignE::CENTRE );
-    m_ui.draw( m_ui.text( "title.tagline" ), CanvasW * 0.5f, 950.0f, 34.0f, colours::Soft, AlignE::CENTRE );
-    const bool key = IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) || IsKeyPressed( KEY_SPACE ) ||
+    {
+        const float artH = 760.0f, artW = artH * aw / ah;
+        fade( all, { ( w - artW ) * 0.5f, 0.0f, artW, artH }, false, 220.0f, 0.0f );
+        top   = artH - 10.0f;
+        logoW = w - 120.0f;
+    }
+    float y = top;
+    if ( m_titleLogo.id != 0 )
+    {
+        const float lh = logoW * static_cast<float>( m_titleLogo.height ) / static_cast<float>( m_titleLogo.width );
+        DrawTexturePro( m_titleLogo, { 0.0f, 0.0f, static_cast<float>( m_titleLogo.width ),
+                                       static_cast<float>( m_titleLogo.height ) },
+                        { cx - logoW * 0.5f, y, logoW, lh }, { 0, 0 }, 0.0f, WHITE );
+        y += lh + 22.0f;
+    }
+    else
+    {
+        m_ui.draw( m_ui.text( "app.title" ), cx, y, 72.0f, theme::TitleGold, AlignE::CENTRE, FontE::TITLE );
+        y += 96.0f;
+    }
+    m_ui.draw( m_ui.text( "title.tagline" ), cx, y, wide ? 24.0f : 32.0f, theme::Soft, AlignE::CENTRE );
+    const float     pillW = wide ? 300.0f : w - 160.0f, pillH = wide ? 64.0f : 88.0f;
+    const Rectangle go    = { cx - pillW * 0.5f, wide ? y + 90.0f : h - 200.0f, pillW, pillH };
+    const bool      hit   = m_ui.pill( go, m_ui.text( "title.go" ), PillE::PRIMARY, IconE::PLAYER_PLAY, true,
+                                       wide ? 24.0f : 32.0f );
+    m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.start" ) },
+                     { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.quit" ) } } );
+    // Enter, the space bar or A start; Alt+Enter is the fullscreen and starts nothing.
+    const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
+    const bool key = ( !alt && ( IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) ) ) ||
+                     IsKeyPressed( KEY_SPACE ) ||
                      ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) );
-    const bool hit = m_ui.button( { 110.0f, 1110.0f, CanvasW - 220.0f, 96.0f }, m_ui.text( "title.start" ), 40.0f, true,
-                                  colours::Gold );
-    if ( hit || key || ( m_ui.released() && !m_options.m_autoplay ) )
+    if ( hit || key || ( m_ui.released() && !m_ui.dragged() && !m_options.m_autoplay ) )
     {
         UnloadTexture( m_titleArt );
         UnloadTexture( m_titleLogo );
@@ -238,205 +282,6 @@ void App::intro()
         startSession( "A0" );
     if ( m_ui.button( { 60.0f, 1120.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "intro.start" ), 38.0f ) )
         startSession( "A1" );
-}
-
-void App::settings()
-{
-    m_ui.draw( m_ui.text( "ui.settings" ), CanvasW * 0.5f, 22.0f, 56.0f, colours::Gold, AlignE::CENTRE );
-    doko::RulesT &rules = m_progress.m_rules;
-    auto          get   = [this]( const char *key, int fallback )
-    {
-        const auto it = m_progress.m_choices.find( key );
-        return it == m_progress.m_choices.end() ? fallback : std::atoi( it->second.c_str() );
-    };
-    auto set = [this]( const char *key, int value ) { m_progress.m_choices[ key ] = std::to_string( value ); };
-    int  mastered = 0;
-    for ( const auto &[ id, s ] : m_progress.m_lessons )
-        mastered += s.m_mastered && id != "A0" ? 1 : 0;
-
-    // Three panels: the rules, sound and look, the progress file. Rows are buttons that step through their values.
-    const float left = 24.0f, wide = CanvasW - 48.0f, noteW = wide - 40.0f;
-    // Landscape: the rules and the progress left of the cut, the look and the Back button right of it (rows a little
-    // slimmer, so that the look's panel fits).
-    const bool  land = m_ui.split();
-    const float h = land ? 44.0f : 48.0f, gap = land ? 4.0f : 6.0f;
-    float       y     = 0.0f;
-    float       inset = 0.0f; // room kept free at the right of a row (the preview of the cards)
-    auto        row   = [&]( const std::string &label )
-    {
-        const bool hit = m_ui.button( { left + 16.0f, y, wide - 32.0f - inset, h }, label, 26.0f );
-        y += h + gap;
-        return hit;
-    };
-    bool changed = false;
-    auto rulesPanel = [&]( float at )
-    {
-        const float rulesNote = m_ui.measureWrapped( m_ui.text( "set.note" ), noteW, 22.0f );
-        y = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 4 * ( h + gap ) + rulesNote },
-                        m_ui.text( "set.group.rules" ) );
-        if ( row( m_ui.text( rules.m_nines ? "set.nines.on" : "set.nines.off" ) ) )
-        {
-            rules.m_nines = !rules.m_nines;
-            changed       = true;
-        }
-        if ( row( m_ui.text( rules.m_secondTenBeatsFirst ? "set.ten.on" : "set.ten.off" ) ) )
-        {
-            rules.m_secondTenBeatsFirst = !rules.m_secondTenBeatsFirst;
-            changed                     = true;
-        }
-        if ( row( m_ui.text( rules.m_specialPoints ? "set.special.on" : "set.special.off" ) ) )
-        {
-            rules.m_specialPoints = !rules.m_specialPoints;
-            changed               = true;
-        }
-        const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1; // the default is 2
-        if ( row( m_ui.text( "set.swines." + std::to_string( swines ) ) ) )
-        {
-            const int next        = ( swines + 1 ) % 3;
-            rules.m_swines        = next > 0;
-            rules.m_swinesCovert  = next == 2;
-            changed               = true;
-        }
-        y += m_ui.drawWrapped( m_ui.text( "set.note" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f + 12.0f;
-    };
-
-    // Unlocks (PLAN 5): table colours with 5 and 15 lessons mastered, the red back with 10.
-    const int   felts     = mastered >= 15 ? 3 : mastered >= 5 ? 2 : 1;
-    // The program's own backs are open from the start.
-    std::vector<int> backs = { 0 };
-    if ( mastered >= 10 )
-        backs.push_back( 1 );
-    for ( int i = 0; i < Ui::OwnBacks; ++i )
-        backs.push_back( 2 + i );
-    const bool  locked    = felts < 3 || mastered < 10;
-    const float lookNote  = locked ? m_ui.measureWrapped( m_ui.text( "felt.locked" ), noteW, 22.0f ) : -gap;
-    auto lookPanel = [&]( float at )
-    {
-        y = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 8 * ( h + gap ) + lookNote },
-                        m_ui.text( "set.group.look" ) );
-        if ( row( m_ui.text( "set.volume." + std::to_string( m_ui.volume() ) ) ) )
-        {
-            m_ui.setVolume( ( m_ui.volume() + 1 ) % Ui::VolumeLevels );
-            set( "volume", m_ui.volume() );
-            m_ui.soundRight(); // to hear the new loudness
-            changed = true;
-        }
-        const int music = m_ui.audio().musicLevel();
-        if ( row( m_ui.text( "set.music." + std::to_string( music ) ) ) )
-        {
-            m_ui.audio().setMusicLevel( ( music + 1 ) % Audio::MusicLevels );
-            set( "music", m_ui.audio().musicLevel() );
-            changed = true;
-        }
-        const bool voices = m_ui.audio().voices();
-        if ( row( m_ui.text( voices ? "set.voices.1" : "set.voices.0" ) ) )
-        {
-            m_ui.audio().setVoices( !voices );
-            set( "voices", voices ? 0 : 1 );
-            changed = true;
-        }
-        const int text = get( "text", 100 );
-        if ( row( m_ui.text( "set.text", { std::to_string( text ) } ) ) )
-        {
-            set( "text", text >= 140 ? 100 : text + 20 );
-            changed = true;
-        }
-        const int index = get( "index", 0 );
-        if ( row( m_ui.text( index ? "set.index.on" : "set.index.off" ) ) )
-        {
-            set( "index", index ? 0 : 1 );
-            changed = true;
-        }
-        // The Spickzettel of the free game (also switched on the table itself).
-        const int crib = get( "free.crib", 0 );
-        if ( row( m_ui.text( crib ? "set.crib.on" : "set.crib.off" ) ) )
-        {
-            set( "free.crib", crib ? 0 : 1 );
-            changed = true;
-        }
-        // The table colour and the back, with the two shown beside them.
-        inset           = 150.0f;
-        const float pre = y;
-        const int   felt  = get( "felt", 0 );
-        if ( row( m_ui.text( "set.felt", { m_ui.text( "felt." + std::to_string( felt ) ) } ) ) )
-        {
-            set( "felt", ( felt + 1 ) % felts );
-            changed = true;
-        }
-        const int back  = get( "back", 0 );
-        if ( row( m_ui.text( "set.back", { m_ui.text( "back." + std::to_string( back ) ) } ) ) )
-        {
-            const auto next = std::find( backs.begin(), backs.end(), back );
-            set( "back", next == backs.end() || next + 1 == backs.end() ? 0 : *( next + 1 ) );
-            changed = true;
-        }
-        if ( changed )
-        {
-            m_ui.setLook( get( "felt", 0 ), get( "back", 0 ), get( "text", 100 ) / 100.0f, get( "index", 0 ) != 0 );
-            save();
-        }
-        inset = 0.0f;
-        {
-            // The preview: a card on a patch of the chosen felt, and the back.
-            const float     cw    = 56.0f;
-            const float     cy    = pre + ( 2 * h + gap - cw * CardRatio ) * 0.5f;
-            const Rectangle patch = { left + wide - 158.0f, pre, 142.0f, 2 * h + gap };
-            DrawRectangleRounded( patch, 0.15f, 8, m_ui.felt() );
-            DrawRectangleRoundedLinesEx( patch, 0.15f, 8, 1.5f, Fade( colours::Light, 0.2f ) );
-            m_ui.drawCard( *doko::parseCard( "CQ" ), { patch.x + 10.0f, cy, cw, cw * CardRatio } );
-            m_ui.drawBack( { patch.x + 76.0f, cy, cw, cw * CardRatio } );
-        }
-        if ( locked )
-            y += m_ui.drawWrapped( m_ui.text( "felt.locked" ), left + 20.0f, y, noteW, 22.0f, colours::Soft ) + 8.0f;
-        else
-            y -= gap;
-        y += 8.0f + 12.0f;
-    };
-
-    // Taking the progress to another device.
-    auto progressPanel = [&]( float at )
-    {
-        y                 = m_ui.panel( { left, at, wide, Ui::panelExtra( true ) + 60.0f },
-                                        m_ui.text( "set.group.progress" ) );
-        const float halfW = ( wide - 32.0f - 12.0f ) * 0.5f;
-        if ( m_ui.button( { left + 16.0f, y, halfW, 60.0f }, m_ui.text( "set.export" ), 26.0f ) )
-        {
-            std::ofstream out( exportPath(), std::ios::binary | std::ios::trunc );
-            out << trainer::saveProgress( m_progress );
-            m_toast      = m_ui.text( "set.exported", { exportPath() } );
-            m_toastUntil = m_now + 4.0;
-        }
-        if ( m_ui.button( { left + 16.0f + halfW + 12.0f, y, halfW, 60.0f }, m_ui.text( "set.import" ), 26.0f ) )
-        {
-            std::ifstream      in( exportPath(), std::ios::binary );
-            std::stringstream  content;
-            content << in.rdbuf();
-            trainer::ProgressT loaded;
-            if ( in && trainer::loadProgress( content.str(), loaded ) )
-            {
-                m_progress = loaded;
-                save();
-                m_toast = m_ui.text( "set.imported" );
-            }
-            else
-                m_toast = m_ui.text( "set.import_failed", { exportPath() } );
-            m_toastUntil = m_now + 4.0;
-        }
-    };
-    if ( !land )
-    {
-        rulesPanel( 96.0f );
-        lookPanel( y );
-        progressPanel( y );
-    }
-    else
-    {
-        rulesPanel( 96.0f );
-        progressPanel( y );
-        lookPanel( m_ui.seam() + 12.0f );
-    }
-    if ( m_ui.button( { 40.0f, 1176.0f, CanvasW - 80.0f, 80.0f }, m_ui.text( "ui.back" ), 38.0f ) )
-        m_screen = ScreenE::HOME;
 }
 
 void App::kladde()
@@ -613,6 +458,7 @@ void App::kladde()
         m_statsBack = ScreenE::KLADDE;
         m_screen    = ScreenE::STATS;
     }
+    areaKeys();
     if ( m_ui.button( { 370.0f, 1160.0f, 310.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = ScreenE::HOME;
 }
@@ -853,6 +699,7 @@ void App::statsScreen()
 
     if ( m_ui.button( { 40.0f, 1160.0f, CanvasW - 80.0f, 86.0f }, m_ui.text( "ui.back" ), 38.0f ) )
         m_screen = m_statsBack;
+    areaKeys();
     // One waiting game is reviewed a frame, after a frame with the waiting line has been shown.
     static int waited = 0;
     if ( m_screen == ScreenE::STATS && pending > 0 && ++waited >= 2 )

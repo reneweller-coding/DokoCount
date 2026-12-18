@@ -572,6 +572,17 @@ void Ui::readInput()
     const bool    pointer = moved.x != 0.0f || moved.y != 0.0f || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ||
                          IsMouseButtonPressed( MOUSE_BUTTON_RIGHT ) || GetMouseWheelMove() != 0.0f ||
                          GetTouchPointCount() > 0;
+    // A press remembers where it was; moving away from there makes it a drag, whose release is no tap.
+    if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+    {
+        m_pressAtPointer = this->pointer();
+        m_dragged        = false;
+    }
+    else if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && !m_dragged )
+    {
+        const Vector2 p = this->pointer();
+        m_dragged       = std::hypot( p.x - m_pressAtPointer.x, p.y - m_pressAtPointer.y ) > 14.0f;
+    }
     if ( pad )
         m_input = InputE::PAD;
     else if ( key )
@@ -635,6 +646,9 @@ void Ui::readPad()
     last.swap( m_targets );
     kinds.swap( m_kinds );
     radii.swap( m_radii );
+    const int preferred = m_preferAt;
+    m_preferAt          = -1;
+    m_preferNext        = false;
     m_padTap  = false;
     int  dx = 0, dy = 0, shoulder = 0;
     bool press = false;
@@ -684,6 +698,7 @@ void Ui::readPad()
         m_padUsed = true;
         m_input   = InputE::PAD;
     }
+    m_shoulder        = shoulder;
     const bool padNow = dx != 0 || dy != 0 || shoulder != 0 || press;
     // Touch or the mouse hide the focus again.
     if ( !padNow && ( m_input == InputE::MOUSE || m_input == InputE::TOUCH ) )
@@ -718,9 +733,11 @@ void Ui::readPad()
         const float fy    = m_focus.y + m_focus.height * 0.5f - ( right ? m_seam : 0.0f );
         // At first: the hand's first card, else the box at the top left.
         const int card    = nextCard( boxes, -1, 1 );
-        m_focusAt         = m_focus.x >= 0 ? nearestFocus( boxes, fx, fy )
-                            : card >= 0    ? card
-                                           : nearestFocus( boxes, 0, 0 );
+        const bool  prefer = preferred >= 0 && preferred < static_cast<int>( last.size() );
+        m_focusAt          = m_focus.x >= 0 ? nearestFocus( boxes, fx, fy )
+                             : prefer       ? preferred
+                             : card >= 0    ? card
+                                            : nearestFocus( boxes, 0, 0 );
     }
     // The first touch of the gamepad only shows the focus; then the D-pad moves it and A taps it.
     if ( padNow && !m_padUsed )
@@ -743,6 +760,53 @@ bool Ui::padBack() const
 bool Ui::padHome() const
 {
     return IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_RIGHT );
+}
+
+bool Ui::padPressed( PadE pad ) const
+{
+    if ( !IsGamepadAvailable( 0 ) )
+        return false;
+    switch ( pad )
+    {
+    case PadE::A: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN );
+    case PadE::B: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
+    case PadE::X: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_LEFT );
+    case PadE::Y: return IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_UP );
+    default: return false;
+    }
+}
+
+void Ui::beginScroll( Rectangle view, float content, float &offset )
+{
+    const float least = std::min( 0.0f, view.height - content );
+    if ( CheckCollisionPointRec( pointer(), view ) )
+    {
+        offset += GetMouseWheelMove() * 90.0f;
+        if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && m_dragged && CheckCollisionPointRec( m_pressAtPointer, view ) )
+            offset += GetMouseDelta().y / std::max( 0.1f, m_scale );
+    }
+    offset        = std::clamp( offset, least, 0.0f );
+    m_inView      = true;
+    m_view        = view;
+    m_viewContent = content;
+    m_viewFirst   = m_targets.size();
+    clip( view );
+}
+
+void Ui::endScroll( float &offset )
+{
+    EndScissorMode();
+    m_inView = false;
+    // The gamepad's focus on a box of the part that does not show fully: scroll it into view.
+    if ( !m_padUsed || m_focusNowFrame != m_frame || m_focusNowIndex < m_viewFirst )
+        return;
+    const Rectangle f = m_focusNow, v = m_view;
+    const float     margin = 14.0f;
+    if ( f.y < v.y + margin )
+        offset += v.y + margin - f.y;
+    else if ( f.y + f.height > v.y + v.height - margin )
+        offset -= f.y + f.height - ( v.y + v.height - margin );
+    offset = std::clamp( offset, std::min( 0.0f, v.height - m_viewContent ), 0.0f );
 }
 
 void Ui::beginCanvas()
@@ -955,16 +1019,31 @@ float Ui::drawWrapped( const std::string &text, float x, float y, float width, f
 bool Ui::tapped( Rectangle box, TargetE kind ) const
 {
     bool pad = false;
+    // Inside a scrolling part: a box out of view is for the gamepad only, the pointer hits only what shows.
+    const bool shows = !m_inView || CheckCollisionPointRec( pointer(), m_view );
+    if ( m_inView && kind == TargetE::BUTTON && !CheckCollisionRecs( box, m_view ) )
+        kind = TargetE::HIDDEN;
     if ( kind != TargetE::NONE )
     {
+        if ( m_preferNext )
+        {
+            m_preferAt   = static_cast<int>( m_targets.size() );
+            m_preferNext = false;
+        }
+        if ( static_cast<int>( m_targets.size() ) == m_focusAt )
+        {
+            m_focusNow      = box;
+            m_focusNowFrame = m_frame;
+            m_focusNowIndex = m_targets.size();
+        }
         pad = m_padTap && static_cast<int>( m_targets.size() ) == m_focusAt;
         m_targets.push_back( box );
         m_kinds.push_back( kind );
         m_radii.push_back( m_nextRadius >= 0.0f ? m_nextRadius : 16.0f );
     }
     m_nextRadius   = -1.0f;
-    const bool hit = pad || ( kind != TargetE::HIDDEN && IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) &&
-                              CheckCollisionPointRec( pointer(), box ) );
+    const bool hit = pad || ( kind != TargetE::HIDDEN && shows && !m_dragged &&
+                              IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( pointer(), box ) );
     if ( hit )
     {
         m_tapFrame = m_frame;
@@ -1181,14 +1260,29 @@ bool Ui::tile( Rectangle box, IconE icon, const std::string &title, const std::s
         y += 36.0f * u;
     }
     const float room = face.width - 2.0f * pad;
-    draw( title, face.x + pad, y, fitted( title, 21.0f * u, room, FontE::SEMIBOLD ), faded( theme::Cream, k ),
+    draw( title, face.x + pad, y, fitted( title, 22.0f * u, room, FontE::SEMIBOLD ), faded( theme::Cream, k ),
           AlignE::LEFT, FontE::SEMIBOLD );
-    y += 25.0f * u;
+    y += 26.0f * u;
     if ( !sub.empty() )
-        draw( sub, face.x + pad, y, fitted( sub, 15.0f * u, room ), faded( theme::Soft, k ) );
+        draw( sub, face.x + pad, y, fitted( sub, 17.0f * u, room ), faded( theme::Soft, k ) );
     if ( progress >= 0.0f )
         progressBar( { face.x + pad, face.y + face.height - pad - 8.0f * u, room, 8.0f * u }, progress );
     m_nextRadius = 22.0f;
+    return enabled && tapped( box );
+}
+
+bool Ui::card( Rectangle box, float radius, GlassE kind, bool enabled ) const
+{
+    const PressT    p    = pressOf( box, enabled );
+    const Rectangle face = { box.x + box.width * ( 1.0f - p.m_scale ) * 0.5f,
+                             box.y + box.height * ( 1.0f - p.m_scale ) * 0.5f, box.width * p.m_scale,
+                             box.height * p.m_scale };
+    glass( face, radius, p.m_hover && kind == GlassE::PLAIN ? GlassE::HIGH : kind );
+    if ( p.m_hover && kind != GlassE::PLAIN )
+        DrawRectangleRounded( face, roundness( face, radius ), 12, Color{ 255, 255, 255, 14 } );
+    if ( p.m_dark > 0.0f )
+        DrawRectangleRounded( face, roundness( face, radius ), 12, faded( BLACK, p.m_dark ) );
+    m_nextRadius = radius;
     return enabled && tapped( box );
 }
 
@@ -1270,6 +1364,42 @@ void Ui::progressBand( Rectangle box, const std::vector<BandE> &parts ) const
     }
 }
 
+int Ui::segmented( Rectangle box, const std::vector<std::string> &options, int current, bool enabled ) const
+{
+    if ( options.empty() )
+        return current;
+    const float k   = enabled ? 1.0f : 0.45f;
+    const int   seg = std::clamp( static_cast<int>( box.height * 0.5f * m_detail / 3.0f ), 6, 24 );
+    DrawRectangleRounded( box, 1.0f, seg, faded( Color{ 0, 0, 0, 56 }, k ) );
+    DrawRectangleRoundedLinesEx( box, 1.0f, seg, 1.0f, faded( theme::Line, k ) );
+    const float pad    = 4.0f;
+    const float w      = ( box.width - 2.0f * pad ) / options.size();
+    const float size   = std::clamp( box.height * 0.4f, 16.0f, 22.0f );
+    int         chosen = current;
+    for ( size_t i = 0; i < options.size(); ++i )
+    {
+        const bool      on = static_cast<int>( i ) == current;
+        const Rectangle s  = { box.x + pad + i * w, box.y + pad, w, box.height - 2.0f * pad };
+        const PressT    p  = pressOf( s, enabled && !on );
+        const Rectangle face = { s.x + s.width * ( 1.0f - p.m_scale ) * 0.5f,
+                                 s.y + s.height * ( 1.0f - p.m_scale ) * 0.5f, s.width * p.m_scale,
+                                 s.height * p.m_scale };
+        if ( on )
+            DrawRectangleRounded( face, 1.0f, seg, faded( Color{ 237, 187, 76, 64 }, k ) );
+        else if ( p.m_hover )
+            DrawRectangleRounded( face, 1.0f, seg, Color{ 255, 255, 255, 30 } );
+        if ( p.m_dark > 0.0f )
+            DrawRectangleRounded( face, 1.0f, seg, faded( BLACK, p.m_dark ) );
+        const float t = fitted( options[ i ], size, s.width - 14.0f, FontE::SEMIBOLD );
+        draw( options[ i ], s.x + s.width * 0.5f, s.y + s.height * 0.5f - t * 0.52f, t,
+              faded( on ? theme::GoldText : theme::Soft, k ), AlignE::CENTRE, FontE::SEMIBOLD );
+        m_nextRadius = s.height * 0.5f;
+        if ( enabled && tapped( s ) )
+            chosen = static_cast<int>( i );
+    }
+    return chosen;
+}
+
 bool Ui::numberKey( Vector2 centre, const std::string &label, IconE icon, bool accent, float diameter,
                     bool enabled ) const
 {
@@ -1337,7 +1467,7 @@ float Ui::keyCap( const std::string &key, float x, float cy, float size ) const
     return w;
 }
 
-float Ui::hintLine( const std::vector<HintT> &hints ) const
+float Ui::hintLine( const std::vector<HintT> &hints, float left ) const
 {
     const bool pad = m_input == InputE::PAD;
     if ( !pad && m_input != InputE::KEYBOARD )
@@ -1373,8 +1503,8 @@ float Ui::hintLine( const std::vector<HintT> &hints ) const
         }
     if ( shown.empty() )
         return 0.0f;
-    DrawRectangleRec( { 0.0f, top, m_fit.m_w, h }, theme::HintBar );
-    float x = ( m_fit.m_w - total ) * 0.5f;
+    DrawRectangleRec( { left, top, m_fit.m_w - left, h }, theme::HintBar );
+    float x = left + ( m_fit.m_w - left - total ) * 0.5f;
     for ( const HintT *e : shown )
     {
         if ( pad )

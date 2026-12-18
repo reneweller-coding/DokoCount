@@ -100,4 +100,45 @@ inline BausteineLayoutT bausteineLayout( const CanvasFitT &fit )
     return l;
 }
 
+/** The named rectangles of the five areas of the home screen (Lernen, Spielen, Mehr; docs/PLAN_1.4.md section 3). */
+struct AreaLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas: the rail at the left (else the bar at the bottom)
+    RectT m_nav;          ///< the rail (96 wide, the whole height) or the bar (the whole width at the bottom)
+    RectT m_view;         ///< the part the page scrolls in: right of the rail and above the hint line, or above the bar
+    RectT m_page;         ///< the page's content at scroll 0: its left edge, top and width (the height is the view's)
+    RectT m_hint;         ///< the hint line (right of the rail; empty in portrait or when it does not show)
+};
+
+constexpr float RailW = 96.0f;  ///< the width of the navigation rail in landscape
+constexpr float BarH  = 112.0f; ///< the height of the navigation bar in portrait
+constexpr float HintH = 40.0f;  ///< the height of the hint line
+
+/** @brief The rectangles of an area of the home screen.
+ *  @param[in] fit the canvas of the frame
+ *  @param[in] hints whether the hint line shows (it shows in landscape only)
+ *  @return the rectangles: in landscape the rail left and the page right of it, in portrait the bar at the bottom
+ */
+inline AreaLayoutT areaLayout( const CanvasFitT &fit, bool hints )
+{
+    AreaLayoutT l;
+    l.m_wide = fit.m_layer == CanvasE::LANDSCAPE;
+    if ( l.m_wide )
+    {
+        const float hint = hints ? HintH : 0.0f;
+        l.m_nav          = { 0.0f, 0.0f, RailW, fit.m_h };
+        l.m_view         = { RailW, 0.0f, fit.m_w - RailW, fit.m_h - hint };
+        l.m_page         = { RailW + 36.0f, 30.0f, fit.m_w - RailW - 72.0f, l.m_view.m_h - 30.0f };
+        l.m_hint         = { RailW, fit.m_h - hint, fit.m_w - RailW, hint };
+    }
+    else
+    {
+        l.m_nav  = { 0.0f, fit.m_h - BarH, fit.m_w, BarH };
+        l.m_view = { 0.0f, 0.0f, fit.m_w, fit.m_h - BarH };
+        l.m_page = { 34.0f, 36.0f, fit.m_w - 68.0f, l.m_view.m_h - 36.0f };
+        l.m_hint = { 0.0f, fit.m_h, fit.m_w, 0.0f };
+    }
+    return l;
+}
+
 } // namespace app
