@@ -12,6 +12,7 @@
 #include "trainer_core/Generators.h"
 
 #include "trainer_core/SuitRun.h"
+#include "trainer_core/Tempo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -92,7 +93,7 @@ MomentT laterRun( const doko::RulesT &rules, doko::Rng &rng, bool voids, int max
     MomentT m;
     // A void in the asked suit itself makes the answer plain (it is trumped): only now and then.
     const bool suitVoid = voids && rng.chance( SuitVoidShare );
-    for ( int tries = 0; tries < MaxGameTries; ++tries )
+    for ( int tries = 0, most = scaled( MaxGameTries, MaxGameTries / 3 ); tries < most; ++tries )
     {
         const doko::Game game  = botGame( rules, rng );
         const int        last  = std::min( maxTricks, static_cast<int>( game.tricks().size() ) - 2 );
@@ -183,7 +184,7 @@ void makeSuitRunTask( TaskT &task, const RungT &rung, doko::Rng &rng )
         m = firstRun( task.m_rules, rng );
     const SuitRunQueryT &q    = m.m_query;
     const int            suit = static_cast<int>( q.m_card.m_suit );
-    const SuitRunT       r    = suitRunChance( q, Deals, rng.next() );
+    const SuitRunT       r    = suitRunChance( q, scaled( Deals, Deals / 2 ), rng.next() ); // fewer when slow (Tempo.h)
     task.m_parties            = { 0, 1, 0, 1 }; // not shown; the lesson knows no parties
 
     // The hand, with what has run of the suit and who has shown to be out of what.

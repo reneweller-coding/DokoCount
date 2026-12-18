@@ -23,7 +23,17 @@ nächsten Lektion oder Wiederholung, freies Spiel, Spiel des Tages, Meine Fehler
 sie anstehen, die sechs Lehrgänge), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und Zählfrage, Spiel des
 Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik** (Wertung, Zählquote,
 Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft,
-Einstellungen).
+Einstellungen, Tempo messen).
+
+**Tagesziel:** Am Fuß von „Weiter lernen“ steht unter „Heute“, was ansteht: die fälligen Wiederholungen, die
+Einstufung oder eine neue Stufe, das Tagesspiel (ab drei geschafften Augen-Lektionen) und eine Runde „Meine Fehler“.
+Erledigtes bekommt einen grünen Haken; ist alles erledigt: „Für heute geschafft – alles Weitere ist Zugabe.“ Offenes
+verfällt ohne Folgen. Regeln in `src/trainer_core/Goal.h`.
+
+**Tempo messen** (Mehr, „Dieses Gerät“): etwa 30 Sekunden Messlauf mit Ring, abbrechbar; je teurer Lektion (S1,
+S4–S7, B8, B9, K9) die Zeit je Aufgabe und je Stufe der starken Figuren die Zeit je Zug, typisch und längste, mit
+Urteil flüssig/spürbar/langsam. Auf langsamen Geräten rechnen diese Lektionen danach mit weniger Stichproben (Faktor
+0,4 bis 1, je Gerät; schnelle Geräte bleiben bei 1). Startwerte und Regeln in `src/trainer_core/Tempo.h`.
 
 ## Steuerung
 

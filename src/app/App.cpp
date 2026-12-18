@@ -73,6 +73,10 @@ App::App( Ui &ui, const OptionsT &options )
         text << in.rdbuf();
         trainer::loadProgress( text.str(), m_progress );
     }
+    // „Tempo messen“: the lesson makers count less on a device measured slow, and the strong bots start with the time
+    // per sample measured (both change nothing on a fast device).
+    trainer::setEffort( m_progress.m_tempo.m_day >= 0 ? m_progress.m_tempo.m_effort : 1.0 );
+    m_free.m_msPerSample = m_progress.m_tempo.m_msPerSample;
     // The free round left last time (it goes on when the free game is opened).
     if ( std::ifstream round{ roundPath(), std::ios::binary } )
     {
@@ -131,6 +135,11 @@ App::App( Ui &ui, const OptionsT &options )
     }
     else if ( m_options.m_screen == "holdspielen" )
         m_area = AreaE::PLAY;
+    else if ( m_options.m_screen == "tempo" || m_options.m_screen == "temporun" || m_options.m_screen == "holdtempo" )
+    {
+        m_area     = AreaE::MORE; // „Tempo messen“: measuring (to its end, or held while it runs), or the last result
+        m_morePage = MorePageE::TEMPO;
+    }
     else if ( m_options.m_screen.rfind( "holdcourse", 0 ) == 0 && m_options.m_screen.size() > 10 )
         m_courseOpen = m_options.m_screen[ 10 ]; // holdcourseA ... holdcourseT: a course's lessons
     else if ( m_options.m_screen.rfind( "holdscroll", 0 ) == 0 && m_options.m_screen.size() > 10 )
@@ -823,7 +832,10 @@ void App::finishTask()
         correct = !s.m_answers.empty() && trainer::isRight( s.m_task.m_questions.back(), s.m_answers.back() );
     }
     else if ( s.m_kind == KindE::REPEAT )
+    {
         m_course.review( s.m_task.m_reviewKey, correct, today() );
+        trainer::noteToday( m_progress, trainer::GoalE::REPEAT, today() );
+    }
     else if ( s.m_kind == KindE::DRILL )
     {
     }
@@ -832,6 +844,7 @@ void App::finishTask()
         // Right on two different days: the position is done. A wrong answer costs nothing; it comes again.
         if ( trainer::mistakeAnswered( m_progress.m_mistakes, trainer::mistakeId( s.m_task ), correct, today() ) )
             s.m_messages.push_back( m_ui.text( "mine.solved" ) );
+        trainer::noteToday( m_progress, trainer::GoalE::MISTAKES, today() );
     }
     else if ( s.m_kind == KindE::DAILY )
     {
@@ -844,6 +857,7 @@ void App::finishTask()
     else if ( s.m_task.m_type == trainer::TaskTypeE::PLACEMENT )
     {
         const int skipped = m_course.place( s.m_task, s.m_answers, s.m_seconds );
+        trainer::noteToday( m_progress, trainer::GoalE::PLACEMENT, today() );
         s.m_messages.push_back( m_ui.text( "msg.placed", { std::to_string( skipped ) } ) );
         // All card values right but too slow: say why nothing was skipped.
         const double each = trainer::placementCardTime( s.m_task, s.m_seconds );
@@ -859,8 +873,11 @@ void App::finishTask()
     }
     else
     {
-        const trainer::FeedbackT f = m_course.submit( s.m_task, s.m_answers, seconds, today() );
-        correct                    = f.m_correct;
+        const bool               first = m_course.state( s.m_task.m_lesson ).m_tasks == 0;
+        const trainer::FeedbackT f     = m_course.submit( s.m_task, s.m_answers, seconds, today() );
+        correct                        = f.m_correct;
+        if ( trainer::stageReached( f, first ) )
+            trainer::noteToday( m_progress, trainer::GoalE::STAGE, today() ); // the day's goal (Goal.h)
         if ( f.m_testStarted )
             s.m_messages.push_back( m_ui.text( "msg.test" ) );
         if ( f.m_passed )

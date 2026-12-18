@@ -797,3 +797,97 @@ Bis zur Veröffentlichung (nach Renes Spielprobe und OK):
 - itch.io-Seite anlegen bzw. füllen (Titelbild `art/itch/cover.png`, Bilder aus `art/itch/shots/`, Pakete).
 - YouTube: Trailer und Gameplay mit Vorschaubildern und dem Text aus `work/video/youtube.json` hochladen.
 - Symbol der Steam-Verknüpfung auf dem Deck (offen aus 1.3.0).
+
+### P8: Tagesziel und Tempo (18.12.2026)
+
+Fertig: I2 und I10 aus Abschnitt 7. Angesehen in 720 × 1280, 1280 × 720 und 1280 × 800: Lernen mit frischem,
+mittlerem (`work/video/profile_base.json`) und reichem Profil (alle Lehrgänge bis auf drei S-Lektionen geschafft,
+drei Stellen unter „Meine Fehler“), das Tagesziel offen, teilweise und ganz erledigt; „Tempo messen“ vor der
+Messung, während der Messung, abgebrochen, mit dem Ergebnis dieses PCs und mit einem nachgestellten langsamen Gerät;
+„Mehr“ ans Ende gerollt mit der Tafel „Dieses Gerät“.
+
+- **Tagesziel** (`trainer::dayGoal`, `src/trainer_core/Goal.h`, Tests in `tests/test_goal.cpp`): am Fuß von „Weiter
+  lernen“ unter einer feinen Linie „HEUTE“ und die Punkte, je mit einem runden Zeichen (offen ein Ring, erledigt
+  Minze mit Haken und der Text in Minze). Die Punkte fließen in Zeilen; vier Punkte brauchen quer und hoch zwei
+  Zeilen, die Karte wächst um eine Zeile. Ist alles erledigt, steht statt der Liste „Für heute geschafft – alles
+  Weitere ist Zugabe.“ Keine Serie, keine Drohung; was offen bleibt, verfällt ohne Folgen. Die Regeln:
+  1. **Wiederholungen:** die fälligen und die heute erledigten, höchstens 10; abgehakt, wenn so viele erledigt sind
+     (eine falsche Antwort zählt mit, die Karte kommt an einem späteren Tag wieder).
+  2. **Einstufung**, solange „Weiter lernen“ zu ihr führt oder wenn sie heute gemacht wurde; sonst **1 neue Stufe**,
+     solange eine Lektion offen ist: abgehakt, sobald heute eine Stufe erreicht wurde (eine Stufe höher, die Prüfung
+     begonnen oder bestanden, eine Lektion zum ersten Mal begonnen; `trainer::stageReached`).
+  3. **Tagesspiel**, sobald `ProbeAfter` (3) Augen-Lektionen geschafft sind (wie bei der Zählprobe), alles geschafft
+     ist oder es heute gespielt wurde; abgehakt nach dem Spiel des Tages.
+  4. **Meine Fehler (n):** die heute noch nicht gefragten und die heute gefragten Stellen, höchstens 5 (eine Runde);
+     abgehakt, wenn so viele gefragt wurden, richtig oder nicht.
+
+  Gezählt wird in `ProgressT::m_today` (Tag, Wiederholungen, Stufen, Stellen, Einstufung; `trainer::noteToday` in
+  `App::finishTask`, im Fortschritt als „today“); ein neuer Tag beginnt bei null.
+- **Empfehlung:** `trainer::nextLesson()` liefert die Schritte 1, 3 und 4 der Empfehlung ohne die Wiederholung (für
+  das Tagesziel); `recommend()` benutzt sie, die Reihenfolge ist dieselbe. Neu `trainer::dueTasks()`: nur fällige
+  Einträge, aus denen eine Aufgabe wird. Der Wert einer Neun, solange ohne Neunen gespielt wird, zählt nicht mehr
+  (vorher blieb „Wiederholen“ dann stehen, und „Weiter“ tat nichts).
+- **Tempo messen** (`src/trainer_core/Tempo.h`, Seite in `src/app/TempoView.cpp`, Tests in `tests/test_tempo.cpp`):
+  unter Mehr die Tafel „Dieses Gerät“ mit dem Eintrag (Zeile: Gesamturteil und Datum der letzten Messung) und
+  darunter, was die Messung bewirkt. Die Seite: links ein Ring (Anteil in %; vorher die Uhr, danach ein Haken), was
+  gerade gemessen wird, „noch etwa n Sekunden“ und „Abbrechen“; danach das Gesamturteil als Marke, das Datum, die
+  Wirkung und „Noch einmal messen“. Rechts (hoch darunter) „Ergebnis“: je Punkt die typische (Median) und die längste
+  Zeit und das Urteil als Marke (Minze flüssig, Gold spürbar, Bernstein langsam); der Punkt, der gerade läuft, gold
+  mit drehendem Bogen; bei den Figuren die Stichproben je Zug bzw. „gekürzt auf n von m Stichproben“ in Bernstein.
+  - **Messlauf** (`trainer::TempoRun`) auf eigenem Thread; je Punkt 2,5 s, mindestens 3 Läufe; die Lektionen S1, S4,
+    S5, S6, S7, B8, B9, K9 (Aufgaben nacheinander, die Stufen reihum, feste Seeds, also auf allen Geräten dieselben
+    Aufgaben), dann je ein Zug der starken Figuren auf den Stufen 2, 3, 4 (Bot-Spiele, alle Plätze auf der Stufe, die
+    Stichproben mit dem Zeitbudget wie am Tisch: `trainer::budgetSamples`, `BotBudgetMs` 400, mindestens 6 – die
+    Regel aus `FreePlay.cpp`, jetzt gemeinsam). Der Lauf rechnet mit voller Genauigkeit (`EffortScope`), damit der
+    Faktor nicht auf seine eigene Messung zurückwirkt. Wer die Seite verlässt, bricht ab; abgebrochen wird nichts
+    gespeichert. In automatischen Läufen schläft jedes Bild 15 ms, damit der Messlauf die Kerne hat.
+  - **Urteil** (Startwerte): eine Aufgabe flüssig bis 400 ms typisch und unter 1,2 s längste, spürbar bis 1,5 s und
+    unter 4 s, sonst langsam; ein Zug flüssig bis 250 ms und unter 600 ms, spürbar bis 600 ms und unter 1,5 s.
+  - **Faktor je Gerät** (`trainer::effortFor`, Test der Zuordnung): 1, solange die langsamste Lektion typisch höchstens
+    1 s braucht; sonst 1 s durch ihre Zeit, abgerundet auf 5 %, nie unter 0,4. Gespeichert in `ProgressT::m_tempo`
+    („tempo“) mit der Zeit je Stichprobe der Stufe Profi; beim Start gesetzt (`trainer::setEffort`), und die Zeit je
+    Stichprobe gibt das Zeitbudget der Figuren schon für den ersten Zug vor (vorher erst ab dem zweiten). Beim Laden
+    eines Fortschritts von einem anderen Gerät bleibt die eigene Messung.
+  - **Wirkung** (`trainer::scaled( Zahl, Untergrenze )`): S1, S4, S5, S6 (Stichproben 40 und 300, 180 bei vielen
+    Karten, 40 Partien), S7 (14 Hände, 40 und 160 Stichproben, 12 Partien), B8 (12 Hände, 100 und 400), B9 (14 Stellen,
+    80 und 300), K9 (4000 Verteilungen, 300 Partien); jede Zahl mit eigener Untergrenze (Stichproben die Hälfte,
+    Suchen ein Drittel). Bei Faktor 1 genau die bisherigen Zahlen; die Aufgaben auf dem PC sind unverändert.
+- **Prüfhaken:** `--screen tempo` (misst und beendet den Lauf, sobald das Ergebnis steht), `temporun` (misst; Bild
+  während des Laufs), `holdtempo` (die Seite mit dem gespeicherten Ergebnis).
+
+Messung auf diesem PC (18.12.2026, Release, 1280 × 800, gut 27 s), Faktor 1,0, Zeit je Stichprobe (Profi) 1,5 ms,
+also 150 von 150 Stichproben im Zeitbudget:
+
+| Punkt | typisch | längste | Läufe | Urteil |
+|---|---|---|---|---|
+| S1 Schmieren oder sparen | 23 ms | 77 ms | 93 | flüssig |
+| S4 Was spiele ich aus? | 55 ms | 134 ms | 42 | flüssig |
+| S5 Gegen das Solo | 71 ms | 312 ms | 26 | flüssig |
+| S6 Abwerfen | 40 ms | 131 ms | 50 | flüssig |
+| S7 Hochzeit | 36 ms | 135 ms | 57 | flüssig |
+| B8 Ansage-Trainer | 76 ms | 170 ms | 29 | flüssig |
+| B9 Ansagen im Spiel | 90 ms | 266 ms | 25 | flüssig |
+| K9 Läuft die Farbe? | 0,3 ms | 1,4 ms | 400 | flüssig |
+| Stufe Mittel (8 Stichproben) | 7 ms | 49 ms | 287 Züge | flüssig |
+| Stufe Stark (60) | 53 ms | 235 ms | 41 Züge | flüssig |
+| Stufe Profi (150) | 245 ms | 414 ms | 15 Züge | flüssig |
+
+Abweichungen vom Auftrag:
+
+- **Tagesspiel erst ab drei Augen-Lektionen** im Ziel: ein ganzes Spiel zu zählen ist für Anfänger kein Tagesziel.
+  „Tagesspiel“ statt „1 Spiel“, damit klar ist, welches Spiel es abhakt (ein freies Spiel tut es nicht).
+- **Die Punkte des Ziels sind keine Knöpfe:** starten tun „Weiter“ und die kleinen Karten; so bleibt es eine Zeile
+  der Karte und kein zweiter Hauptknopf.
+- **Eigene Tafel „Dieses Gerät“** am Ende von Mehr (quer links unten, hoch ganz unten) statt eines fünften Eintrags
+  unter „Weiteres“: die Messung gehört zum Gerät und reist nicht mit dem Fortschritt.
+- **Messzeit je Punkt fest** (2,5 s) statt einer festen Zahl von Läufen: auf jedem Gerät etwa eine halbe Minute.
+- **Zug „flüssig“ bis 250 ms** (zuerst 200 ms): Profi braucht auf diesem PC typisch 245 ms, das Zeitbudget erlaubt
+  400 ms.
+
+Offen für Renes Spielprobe:
+
+- Messung auf Telefon und Deck: die Zahlen, ob der Lauf dort auch etwa eine halbe Minute dauert, ob der Faktor greift
+  und ob die gekürzten Lektionen noch klare Aufgaben finden. Die Schwellen (Urteil, 1 s, 0,4) sind Startwerte.
+- Tagesziel: ob „1 neue Stufe“ (auch für eine neu begonnene Lektion) und „Meine Fehler (n)“ die richtigen Worte sind
+  und ob das Tagesspiel früher dazugehören soll.
+- APK nach P8: 32 074 KB (Android-Build ohne Installation).
