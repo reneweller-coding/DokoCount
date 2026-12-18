@@ -8,14 +8,19 @@ Linux (auch auf dem Steam Deck) und Android.
 
 **Lernen**
 
-- Sechs Lehrgänge mit 52 Lektionen: Augen zählen, Karten mitzählen (mit „Läuft die Farbe?“), Partner finden,
+- „Doppelkopf von null“: ein Einstieg in fünf Lektionen für alle, die das Spiel noch nicht kennen (Karten und
+  Trumpf, Bedienen, wer den Stich bekommt, Re und Kontra, ein erstes Spiel mit offenen Karten und einer Erklärung
+  nach jedem Stich).
+- Sechs weitere Lehrgänge, zusammen 57 Lektionen: Augen zählen, Karten mitzählen (mit „Läuft die Farbe?“), Partner finden,
   Blatt einschätzen (mit Ansage-Trainer und „Ansagen im Spiel“), Spielführung (Schmieren oder sparen, Endspiel,
   Solo oder nicht, Ausspielen, gegen das Solo, Abwerfen, Hochzeit) und Merktechniken.
 - Eine Einstufung zu Beginn lässt dich überspringen, was du schon kannst. Jede Lektion wird erst schwerer, wenn das
   Vorige sitzt, und wieder leichter, wenn es hakt; die Lösungen rechnet ein starker Bot mit vielen möglichen
   Kartenverteilungen nach.
 - „Weiter lernen“ auf der Startseite sagt, was als Nächstes dran ist: Wiederholen, die angefangene oder die nächste
-  Lektion.
+  Lektion; darunter ein ruhiges Tagesziel zum Abhaken, ohne Druck.
+- „Begriffe und Regeln“: von Trumpf bis Karlchen, jeweils mit dem Abschnitt der Turnierregeln und dem Hinweis, wo
+  deine Hausregel abweicht; Erklärungen und der Tipp führen mit einem Fingertipp dorthin.
 - „Meine Fehler“: teure Züge aus deinen eigenen Partien kommen als Aufgaben wieder. Dazu Wiederholen nach
   Karteikasten, Fehlertraining, Zählprobe und das Spiel des Tages.
 
@@ -37,6 +42,8 @@ Linux (auch auf dem Steam Deck) und Android.
 - „Blatt eingeben“: ein Blatt vom echten Tisch nachrechnen lassen (Ansage, Hochzeit, Solo); Abendprotokoll für die
   Zählung am echten Tisch.
 - Musik und Stimmen, getrennt einstellbar; Fortschritt zum Mitnehmen auf ein anderes Gerät.
+- „Tempo messen“ prüft, wie schnell das Gerät rechnet; auf langsamen Telefonen rechnen die aufwendigen Lektionen
+  dann sparsamer, damit nichts hängt.
 
 **Neu in 1.4**
 
