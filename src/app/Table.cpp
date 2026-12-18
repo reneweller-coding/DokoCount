@@ -58,11 +58,24 @@ std::string App::cardName( doko::Card card ) const
 std::string App::argText( const std::string &arg ) const
 {
     if ( arg.rfind( "party.", 0 ) == 0 || arg.rfind( "seat.", 0 ) == 0 || arg.rfind( "suit.", 0 ) == 0 ||
-         arg.rfind( "run.", 0 ) == 0 )
+         arg.rfind( "run.", 0 ) == 0 || arg.rfind( "e.", 0 ) == 0 )
         return m_ui.text( arg );
     if ( arg.rfind( "card.", 0 ) == 0 )
         if ( const std::optional<doko::Card> c = doko::parseCard( arg.substr( 5 ) ) )
             return cardName( *c );
+    // A card with its article ("the.CQ": „die Kreuz-Dame“), for sentences of the Einstieg; "acc.CJ" the same as an
+    // object („den Kreuz-Buben“).
+    if ( arg.rfind( "the.", 0 ) == 0 )
+        if ( const std::optional<doko::Card> c = doko::parseCard( arg.substr( 4 ) ) )
+            return m_ui.text( "rank.the." + std::to_string( static_cast<int>( c->m_rank ) ) ) + " " + cardName( *c );
+    if ( arg.rfind( "acc.", 0 ) == 0 )
+        if ( const std::optional<doko::Card> c = doko::parseCard( arg.substr( 4 ) ) )
+        {
+            const std::string rank = std::to_string( static_cast<int>( c->m_rank ) );
+            return m_ui.text( "rank.acc." + rank ) + " " +
+                   m_ui.text( "card.name", { m_ui.text( "suit." + std::to_string( static_cast<int>( c->m_suit ) ) ),
+                                             m_ui.text( "rank.noun.acc." + rank ) } );
+        }
     return arg;
 }
 

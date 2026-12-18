@@ -87,7 +87,10 @@ int main( int argc, char **argv )
                 std::printf( " (you are %s)\n", task.m_parties[ 0 ] == 0 ? "Re" : "Kontra" );
                 for ( const QuestionT &q : task.m_questions )
                 {
-                    std::printf( "    choices:" );
+                    std::printf( "    %s", q.m_prompt.c_str() );
+                    for ( const std::string &a : q.m_promptArgs )
+                        std::printf( " | %s", a.c_str() );
+                    std::printf( "\n    choices:" );
                     for ( const std::string &c : q.m_choices )
                         std::printf( " %s", c.c_str() );
                     std::printf( "\n    why %s:", q.m_explain.c_str() );

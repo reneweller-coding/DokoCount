@@ -35,7 +35,8 @@ const char *const Badges[] = { "fuchs", "doppelkopf", "karlchen", "schwarz", "se
                                "karten", "partner", "blatt",     "probe",   "tag",    "spiel" };
 
 constexpr int   BadgeCount = static_cast<int>( sizeof( Badges ) / sizeof( Badges[ 0 ] ) ); ///< the badges
-constexpr char  Courses[]  = { 'A', 'K', 'P', 'B', 'S', 'T' }; ///< the courses in the order of the rows
+constexpr char  Courses[]  = { 'E', 'A', 'K', 'P', 'B', 'S', 'T' }; ///< the courses in the order of the rows
+constexpr int   CourseRows = static_cast<int>( sizeof( Courses ) ); ///< the rows of the hit rates
 constexpr float PanelFoot  = 20.0f; ///< the space below a panel's content
 constexpr float PanelPad   = 20.0f; ///< the space at a panel's sides
 
@@ -224,9 +225,9 @@ float App::kladdePage( RectT page, bool wide )
     // mastered. A tap opens the course's lessons.
     {
         const float tileH = wide ? 60.0f : 66.0f, rowH = wide ? tileH + 10.0f : tileH + 46.0f;
-        const float h     = 64.0f + 6 * rowH - 10.0f + PanelFoot;
+        const float h     = 64.0f + CourseRows * rowH - 10.0f + PanelFoot;
         const float in    = m_ui.panel( { x, y, w, h }, m_ui.text( "kladde.lessons" ) ) + 6.0f;
-        for ( int c = 0; c < 6; ++c )
+        for ( int c = 0; c < CourseRows; ++c )
         {
             const char                            course = Courses[ c ];
             std::vector<const trainer::LessonT *> list;

@@ -930,3 +930,29 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
   - Zum Prüfen neu: `--screen intro2`/`intro3` (Seiten der Einführung), `--screen freelist` (Auswertungsliste mit Zügen).
   - Offen: Linux-Bau nicht ausgeführt (`tools/build_linux.sh` baut in `~/build/dokocount`, das mit dem Hauptzweig geteilt
     wäre). Bei Ultrabreit-Fenstern (21 : 9) ist der Maßstab durch die Höhe der höheren Hälfte begrenzt.
+- **Version 1.4 – Einstieg und Nachschlagen** (Renes Auftrag, 18.12.2026; `docs/PLAN_1.4.md` Abschnitt 7, I1 und I3;
+  Einzelheiten in Abschnitt 10, „P8“):
+  - **Lehrgang Einstieg** (Buchstabe E, „Doppelkopf von null“, erste Kachel; nichts setzt ihn voraus). Aufgabentyp
+    `BASICS` (`trainer_core/LessonsBasics.cpp`), E5 als selbst gespieltes Spiel (`PLAY` mit `m_open`, `m_guided`). Jede
+    Stufe beginnt mit ihrer Regel (`intro.E<n>.<Stufe>`), jede Antwort hat einen Satz mit TSR-Abschnitt
+    (`trainer_core/Basics.h`: `trickWhy`, `followWhy`, `queensTell`).
+    - **E1 Die Karten:** Karte finden, Trumpf oder Fehl, welche von zwei Karten höher ist (vier Stufen, Trumpfreihe als
+      Hilfe auf den Stufen 2 und 3). Wahrheit `isTrump`, `beats`, `trumpOrder` (TSR 2.3.3, 2.3.4).
+    - **E2 Bedienen:** was die ausgespielte Karte fordert, dann alle erlaubten Karten markieren (Moment aus einem
+      Bot-Spiel, fünf Karten bzw. das ganze Blatt). Wahrheit `followGroup`, `legalCards` (TSR 5.2.2, 5.2.3).
+    - **E3 Wer bekommt den Stich?:** gebaute Stiche (alle bedienen; gestochen, überstochen, abgeworfen; dieselbe Karte
+      zweimal). Wahrheit `trickWinner` mit der Einstellung der zweiten Dulle (TSR 5.3.3; Hausregel: die zweite sticht).
+    - **E4 Re und Kontra:** die eigene Partei aus dem Blatt, nach ein bis drei Stichen der sichere Partner nach den
+      Kreuz-Damen oder „noch offen“. Wahrheit `Game::partyOf`, `queensTell` (TSR 2.4.4, 5.5.1).
+    - **E5 Ein erstes Spiel:** offene Hände der Figuren (Tischansicht von PlayView), keine Ansagen, die Augen als Marke,
+      erlaubte Karten genannt (Stufe 1) bzw. abgelehnt mit Grund (Stufe 2), ein Satz je Stich; Fragen: dreimal wer
+      den Stich bekommt, am Ende wer gewonnen hat (TSR 7.1.1, 7.1.2), richtig mit 3 von 4. `LessonT::m_window` = 1:
+      ein Spiel je Stufe.
+    - Prüfungen 9 von 10 (E4 8 von 10; E5 ein Spiel), Startwerte. Aufgaben unter 3 ms am PC.
+  - **Anfänger-Pfad:** „Ich kenne Doppelkopf noch nicht“ auf der dritten Seite der Einführung (Wahl `beginner`);
+    `trainer::beginnerPath()`; „Weiter lernen“ führt Anfänger durch den Einstieg und danach ohne Einstufung zu A1,
+    Erfahrenen empfiehlt es ihn nie. Die Einstufung beendet den Pfad.
+  - **Begriffe und Regeln** (`trainer_core/Glossary`, `app/Glossary.cpp`): zwanzig Karten in fünf Gruppen mit
+    TSR-Abschnitt und Stand der Hausregel; Seite unter „Mehr“, Karte als Glastafel über jedem Bildschirm (die Uhr
+    steht). Erklärungen der Antworttafel und der Tipp im freien Spiel zeigen Marken „? Begriff“ für ihre Fachwörter
+    (`findTerms`, ganze Wörter).

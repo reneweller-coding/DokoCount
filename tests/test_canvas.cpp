@@ -602,6 +602,6 @@ TEST_CASE( "canvas: the hand entry's, the log's and the intro's rectangles stay 
         const IntroLayoutT n = introLayout( fit );
         apart( { n.m_back, n.m_visual, n.m_text, n.m_dots, n.m_actions }, n.m_hint );
         CHECK( n.m_text.m_h >= 240.0f );
-        CHECK( n.m_actions.m_h >= 2 * 56.0f + 12.0f );
+        CHECK( n.m_actions.m_h >= 3 * 56.0f + 2 * 12.0f ); // the placement, the Kartenwerte, the Einstieg
     }
 }

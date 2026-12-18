@@ -12,6 +12,7 @@
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
 #include "trainer_core/Explain.h"
+#include "trainer_core/Glossary.h"
 #include "trainer_core/Learner.h"
 #include "trainer_core/Recommend.h"
 
@@ -102,9 +103,10 @@ enum class ConfirmE
 /** The pages of the area „Mehr“ besides the settings. */
 enum class MorePageE
 {
-    MAIN,   ///< the entries and the settings
-    MANUAL, ///< where the manual is
-    CREDITS ///< where the parts of the app come from
+    MAIN,    ///< the entries and the settings
+    MANUAL,  ///< where the manual is
+    CREDITS, ///< where the parts of the app come from
+    GLOSSARY ///< „Begriffe und Regeln“: the glossary's cards in their groups (Glossary.cpp)
 };
 
 /** Where a task stands. */
@@ -186,6 +188,8 @@ struct SessionT
     float                    m_scroll     = 0.0f;         ///< how far the answer panel's text is scrolled
     PhaseE                   m_scrolled   = PhaseE::SHOW; ///< the phase that scroll belongs to (reset on a change)
     int                      m_scrolledAt = -1;           ///< and the question (reset on a change)
+    std::string              m_guide;                     ///< E5: the sentence on the last trick (empty: none)
+    int                      m_guideTrick = -1;           ///< E5: the trick it is about
 };
 
 /** One piece of the text column of a lesson's answer panel (Lesson.cpp). */
@@ -198,7 +202,8 @@ struct PieceT
         TEXT,    ///< a text broken into lines
         CHIP,    ///< a chip (the verdict, a sum)
         CHIPS,   ///< chips in a row, wrapping (m_text holds their texts, one a line)
-        BARS     ///< the bars of a rollout's outcomes
+        BARS,    ///< the bars of a rollout's outcomes
+        TERMS    ///< the glossary's cards of the words above, as chips to tap (m_terms)
     };
     KindE            m_kind   = KindE::TEXT;    ///< what it is
     std::string      m_text;                    ///< its text
@@ -209,6 +214,7 @@ struct PieceT
     ChipE            m_chip   = ChipE::NEUTRAL; ///< CHIP: its look
     IconE            m_icon   = IconE::NONE;    ///< CHIP: its icon
     std::vector<int> m_values;                  ///< BARS: the counts
+    std::vector<std::string> m_terms;           ///< TERMS: the glossary's cards (trainer::glossary() ids)
     float            m_gap    = 10.0f;          ///< the space below it
 };
 
@@ -313,7 +319,7 @@ float drawLines( const Ui &ui, const std::string &text, float x, float y, float 
                  int most, bool draw = true );
 
 /** @brief A course's icon (Home.cpp).
- *  @param[in] course 'A', 'K', 'P', 'B', 'S' or 'T'
+ *  @param[in] course 'E', 'A', 'K', 'P', 'B', 'S' or 'T'
  *  @return the icon
  */
 IconE courseIcon( char course );
@@ -430,8 +436,8 @@ private:
     // otherwise (Ui::beginFrame( CanvasE::LANDSCAPE )), into the rectangles of its layout (Layout.h).
     /** @brief The title picture with the logo; a tap goes on to the course map (or, at the first start, the intro). */
     void title();
-    /** @brief The first start: three pages with their dots (a picture, the title, the text), then the placement or
-     *         the first lesson. */
+    /** @brief The first start: three pages with their dots (a picture, the title, the text), then the placement, the
+     *         first lesson or, for who does not know Doppelkopf yet, the course Einstieg (the choice "beginner"). */
     void intro();
     /** @brief The home screen: the navigation (rail or bar) and the page of the area shown (Home.cpp). */
     void home();
@@ -491,13 +497,45 @@ private:
      *  @return the height of the content
      */
     float playPage( RectT page, bool wide );
-    /** @brief The page „Mehr“: the entries (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft) and the settings in
-     *         four panels (Regeln, Ton und Musik, Anzeige, Fortschritt).
+    /** @brief The page „Mehr“: the entries (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft), „Nachschlagen“ with
+     *         „Begriffe und Regeln“ and the settings in four panels (Regeln, Ton und Musik, Anzeige, Fortschritt).
      *  @param[in] page its content box (scrolled)
      *  @param[in] wide the landscape canvas
      *  @return the height of the content
      */
     float morePage( RectT page, bool wide );
+    /** @brief The page „Begriffe und Regeln“ under „Mehr“ (Glossary.cpp): the glossary's cards in their groups, each
+     *         with its first sentence; a tap opens the card.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float glossaryPage( RectT page, bool wide );
+    /** @brief Draws the glossary's card m_glossaryCard over the dimmed screen and handles it (Glossary.cpp): the word,
+     *         its text, the TSR's sections, the house rule with its state in the settings, the cards of the words it
+     *         uses; „Schließen“, Esc, B or a tap beside it close it. The clock stands while it is open. */
+    void glossaryCard();
+    /** @brief The glossary's cards whose words a text uses (Glossary.cpp).
+     *  @param[in] text the text
+     *  @param[in] most the most cards
+     *  @return their ids, in the order the words come
+     */
+    std::vector<std::string> termsIn( const std::string &text, int most = 4 );
+    /** @brief The height the chips of glossary cards take in a width, wrapping (Glossary.cpp).
+     *  @param[in] terms the cards' ids
+     *  @param[in] width the room
+     *  @param[in] height a chip's height
+     *  @return the height
+     */
+    float termChipsHeight( const std::vector<std::string> &terms, float width, float height ) const;
+    /** @brief Draws the chips of glossary cards in rows („? Dulle“); a tap opens the card (Glossary.cpp).
+     *  @param[in] terms the cards' ids
+     *  @param[in] x the left edge
+     *  @param[in] y the top
+     *  @param[in] width the room
+     *  @param[in] height a chip's height
+     */
+    void termChips( const std::vector<std::string> &terms, float x, float y, float width, float height );
     /** @brief A page of text under „Mehr“ (the manual, the credits).
      *  @param[in] page its content box (scrolled)
      *  @param[in] prefix the text keys' prefix ("manual", "credits"): title, then paragraphs 1, 2 ...
@@ -664,7 +702,8 @@ private:
      */
     bool freeHead( RectT back, RectT title, const std::string &heading, bool big, const std::string &line,
                    Color lineColour );
-    /** @brief The tip and its reason as a glass panel (FreePlay.cpp).
+    /** @brief The tip and its reason as a glass panel (FreePlay.cpp), with chips for the words of the reason that the
+     *         glossary explains.
      *  @param[in] area where it may lie: its left edge, top and width, and the most height it may take
      *  @return the height it took
      */
@@ -919,7 +958,8 @@ private:
     void drawWidget( RectT area );
 
     // Texts.
-    /** @brief A value for a text: keys of names ("party.0", "seat.2", "card.HT") become their names.
+    /** @brief A value for a text: keys of names ("party.0", "seat.2", "card.HT", "e.order") become their names,
+     *         "the.HT" the card with its article („die Herz-Zehn“), "acc.CJ" as an object („den Kreuz-Buben“).
      *  @param[in] arg the value
      *  @return the text
      */
@@ -1033,6 +1073,10 @@ private:
     bool                m_autoDone = false; ///< autoplay: nothing left to play
     bool                m_quit   = false;  ///< close the app
     ConfirmE            m_confirm = ConfirmE::NONE; ///< the confirmation dialog open over the screen
+    std::string         m_glossaryCard;    ///< the glossary's card open over the screen (empty: none; Glossary.cpp)
+    bool                m_glossaryFresh = false; ///< the card opened this frame (the release that opened it is no tap)
+    trainer::TermWordsT m_termWords;       ///< the glossary's words, read from the texts when first needed
+    bool                m_termOpened = false; ///< --screen holdterm: the first card of an explanation was opened
     int                 m_confirmCall = 0; ///< CALL: the announcement asked about (doko::CallE)
     bool                m_confirmFresh = false; ///< the dialog opened this frame (the release that opened it is no tap)
     double              m_pausedFor = 0.0; ///< the seconds the clock stood while a dialog was open

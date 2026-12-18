@@ -995,7 +995,11 @@ float App::freeTipPanel( RectT area )
     const std::string lead   = f.m_tipWhy.m_lead > 0.0 ? tipLead() : std::string();
     const float reasonH = m_ui.measureWrapped( reason, inner, body );
     const float leadH   = lead.empty() ? 0.0f : m_ui.measureWrapped( lead, inner, small ) + 6.0f;
-    const float h       = std::min( area.m_h, pad + head * 1.3f + 8.0f + reasonH + leadH + pad );
+    // The words of the reason to look up (Begriffe und Regeln), as chips at the foot.
+    const std::vector<std::string> terms = termsIn( reason, 3 );
+    const float chipH  = wide ? 36.0f : 44.0f;
+    const float termsH = terms.empty() ? 0.0f : 10.0f + termChipsHeight( terms, inner, chipH );
+    const float h      = std::min( area.m_h, pad + head * 1.3f + 8.0f + reasonH + leadH + termsH + pad );
     m_ui.glass( { area.m_x, area.m_y, area.m_w, h }, 18.0f, GlassE::FLOATING );
     float y = area.m_y + pad;
     m_ui.icon( IconE::BULB, { area.m_x + pad + head * 0.5f, y + head * 0.6f }, head * 1.1f, theme::GoldText );
@@ -1004,7 +1008,9 @@ float App::freeTipPanel( RectT area )
     y += head * 1.3f + 8.0f;
     y += m_ui.drawWrapped( reason, area.m_x + pad, y, inner, body, theme::Cream );
     if ( !lead.empty() )
-        m_ui.drawWrapped( lead, area.m_x + pad, y + 6.0f, inner, small, theme::Soft );
+        y += 6.0f + m_ui.drawWrapped( lead, area.m_x + pad, y + 6.0f, inner, small, theme::Soft );
+    if ( !terms.empty() && y + 10.0f + chipH <= area.m_y + h )
+        termChips( terms, area.m_x + pad, y + 10.0f, inner, chipH );
     return h;
 }
 

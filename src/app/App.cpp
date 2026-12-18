@@ -131,6 +131,14 @@ App::App( Ui &ui, const OptionsT &options )
     }
     else if ( m_options.m_screen == "holdspielen" )
         m_area = AreaE::PLAY;
+    else if ( m_options.m_screen == "holdglossary" || m_options.m_screen.rfind( "gl:", 0 ) == 0 )
+    {
+        // „Begriffe und Regeln“ under „Mehr“; gl:dulle (any card's id) opens a card over it (for pictures).
+        m_area     = AreaE::MORE;
+        m_morePage = MorePageE::GLOSSARY;
+        if ( m_options.m_screen.rfind( "gl:", 0 ) == 0 )
+            m_glossaryCard = m_options.m_screen.substr( 3 );
+    }
     else if ( m_options.m_screen.rfind( "holdcourse", 0 ) == 0 && m_options.m_screen.size() > 10 )
         m_courseOpen = m_options.m_screen[ 10 ]; // holdcourseA ... holdcourseT: a course's lessons
     else if ( m_options.m_screen.rfind( "holdscroll", 0 ) == 0 && m_options.m_screen.size() > 10 )
@@ -200,7 +208,9 @@ bool App::frame()
     const double raw    = !m_options.m_record.empty() ? ++frames / static_cast<double>( m_options.m_fps )
                           : m_options.automatic()     ? ++frames / 60.0
                                                       : GetTime();
-    if ( m_confirm != ConfirmE::NONE && m_rawLast >= 0.0 )
+    // A dialog or a glossary's card over the screen: the clock stands and the screen takes no input.
+    const bool modal = m_confirm != ConfirmE::NONE || !m_glossaryCard.empty();
+    if ( modal && m_rawLast >= 0.0 )
         m_pausedFor += raw - m_rawLast;
     m_rawLast = raw;
     m_now     = raw - m_pausedFor;
@@ -223,6 +233,8 @@ bool App::frame()
     {
         if ( m_confirm != ConfirmE::NONE )
             openConfirm( ConfirmE::NONE );
+        else if ( !m_glossaryCard.empty() )
+            m_glossaryCard.clear();
         else
             goBack();
     }
@@ -232,6 +244,8 @@ bool App::frame()
     {
         if ( m_confirm != ConfirmE::NONE )
             openConfirm( ConfirmE::NONE );
+        else if ( !m_glossaryCard.empty() )
+            m_glossaryCard.clear();
         else if ( m_screen == ScreenE::FREE && freeRunning() )
             openConfirm( ConfirmE::LEAVE_GAME );
         else if ( m_screen == ScreenE::SESSION )
@@ -255,7 +269,7 @@ bool App::frame()
 
     m_ui.beginCanvas();
     m_ui.drawBackground();
-    m_ui.setBlocked( m_confirm != ConfirmE::NONE );
+    m_ui.setBlocked( m_confirm != ConfirmE::NONE || !m_glossaryCard.empty() );
     switch ( m_screen )
     {
     case ScreenE::TITLE: title(); break;
@@ -276,6 +290,8 @@ bool App::frame()
     drawLifted();
     m_ui.setBlocked( false );
     drawTransition();
+    if ( !m_glossaryCard.empty() && m_confirm == ConfirmE::NONE )
+        glossaryCard();
     if ( m_confirm != ConfirmE::NONE )
         confirmDialog();
     if ( m_now < m_toastUntil )
@@ -369,8 +385,8 @@ bool App::sessionAtStake() const
 
 std::string App::focusContext() const
 {
-    std::string c =
-        std::to_string( static_cast<int>( m_screen ) ) + "/" + std::to_string( static_cast<int>( m_confirm ) );
+    std::string c = std::to_string( static_cast<int>( m_screen ) ) + "/" +
+                    std::to_string( static_cast<int>( m_confirm ) ) + "/" + m_glossaryCard;
     switch ( m_screen )
     {
     case ScreenE::HOME:
@@ -592,8 +608,9 @@ void App::startSession( const std::string &lesson )
     if ( l && lesson != "A0" )
         m_progress.m_choices[ "last.lesson" ] = lesson; // „Weiter lernen“ continues the lesson played last
     startTask();
-    if ( l && ( l->m_course == 'T' || l->m_course == 'S' ) )
-        m_session.m_phase = PhaseE::INTRO; // the technique, or the stage's principle (Spielführung), is explained first
+    // The technique, or the stage's principle (Spielführung) or rule (Einstieg), is explained first.
+    if ( l && ( l->m_course == 'T' || l->m_course == 'S' || l->m_course == 'E' ) )
+        m_session.m_phase = PhaseE::INTRO;
 }
 
 void App::startProbe()
@@ -816,6 +833,7 @@ void App::finishTask()
             }
     bool correct = !s.m_task.m_questions.empty() &&
                    right >= s.m_task.m_passShare * static_cast<double>( s.m_task.m_questions.size() ) - 1e-9;
+    bool newStage = false; // the Einstieg explains a new stage before its first task
 
     if ( s.m_kind == KindE::PROBE )
     {
@@ -876,6 +894,7 @@ void App::finishTask()
             s.m_messages.push_back( m_ui.text( "msg.harder" ) );
         if ( f.m_easier )
             s.m_messages.push_back( m_ui.text( "msg.easier" ) );
+        newStage = ( f.m_harder || f.m_easier ) && s.m_lesson.rfind( "E", 0 ) == 0;
         // The step up or down, and the test beginning, show a moment over the stage of the next task.
         const char *notice = f.m_testStarted ? "msg.test" : f.m_failed ? "msg.failed" : f.m_harder ? "msg.harder"
                              : f.m_easier    ? "msg.easier" : nullptr;
@@ -907,7 +926,11 @@ void App::finishTask()
         m_autoAt = m_now + pause( 0.05, 6.0 );
     }
     else
+    {
         startTask();
+        if ( newStage )
+            s.m_phase = PhaseE::INTRO;
+    }
     save();
 }
 

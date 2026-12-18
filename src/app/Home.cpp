@@ -4,10 +4,10 @@
  *  Lernen, Spielen, Kladde, Statistik and Mehr: in landscape a rail at the left (96 wide, the app's icon on top), in
  *  portrait a bar at the bottom; the area shown is gold. L1 and R1 on the gamepad and Ctrl+1 to Ctrl+5 switch it.
  *  Lernen shows the one recommendation („Weiter lernen“, trainer::recommend()), the free game, small cards for what
- *  has something to do today and the six courses as tiles; a tile opens the course's lessons. Spielen holds the free
- *  game with its choices and the game of the day; Mehr the settings in four panels and the evening log, Blatt
- *  eingeben, the manual and the credits; Kladde and Statistik are pages of their own (Notebook.cpp). The pages scroll
- *  (wheel, dragging, the gamepad's focus).
+ *  has something to do today and the seven courses as tiles (the Einstieg first); a tile opens the course's lessons.
+ *  Spielen holds the free game with its choices and the game of the day; Mehr the settings in four panels and the
+ *  evening log, Blatt eingeben, the manual, the credits and „Begriffe und Regeln“ (Glossary.cpp); Kladde and
+ *  Statistik are pages of their own (Notebook.cpp). The pages scroll (wheel, dragging, the gamepad's focus).
  *
  *  @author DokoCount
  */
@@ -27,8 +27,8 @@ namespace app
 namespace
 {
 
-/** The courses in the order of the tiles. */
-constexpr char Courses[] = { 'A', 'K', 'P', 'B', 'S', 'T' };
+/** The courses in the order of the tiles; the Einstieg (Doppelkopf von null) first. */
+constexpr char Courses[] = { 'E', 'A', 'K', 'P', 'B', 'S', 'T' };
 
 /** The counting question's choices of the free game, as saved in "free.ask" (FreePlay.cpp). */
 const char *const AskChoices[] = { "off", "some", "often" };
@@ -58,6 +58,7 @@ IconE courseIcon( char course )
 {
     switch ( course )
     {
+    case 'E': return IconE::FLOWER;
     case 'A': return IconE::EYE;
     case 'K': return IconE::CARDS;
     case 'P': return IconE::USERS;
@@ -217,9 +218,10 @@ void App::home()
     case AreaE::KLADDE: height = kladdePage( page, wide ); break;
     case AreaE::STATS: height = statsPage( page, wide ); break;
     case AreaE::MORE:
-        height = m_morePage == MorePageE::MANUAL    ? textPage( page, "manual" )
-                 : m_morePage == MorePageE::CREDITS ? textPage( page, "credits" )
-                                                    : morePage( page, wide );
+        height = m_morePage == MorePageE::MANUAL     ? textPage( page, "manual" )
+                 : m_morePage == MorePageE::CREDITS  ? textPage( page, "credits" )
+                 : m_morePage == MorePageE::GLOSSARY ? glossaryPage( page, wide )
+                                                     : morePage( page, wide );
         break;
     default: height = m_courseOpen != 0 ? coursePage( page, wide ) : learnPage( page, wide ); break;
     }
@@ -556,29 +558,50 @@ float App::learnPage( RectT page, bool wide )
     else
         y += wide ? 6.0f : 8.0f;
 
-    // The six courses.
+    // The seven courses: in landscape in one row, in portrait the Einstieg as a wide tile over two rows of three.
     m_ui.heading( m_ui.text( "home.courses" ), x, y, wide ? 16.0f : 18.0f );
     y += wide ? 28.0f : 32.0f;
     // In landscape the tiles grow into the room left below them (16:10), up to a limit.
-    const int   perRow = wide ? 6 : 3;
+    const int   count  = static_cast<int>( sizeof( Courses ) );
+    const int   perRow = wide ? count : 3;
     const float gap = 14.0f, h = wide ? std::clamp( top + page.m_h - 24.0f - y, 130.0f, 166.0f ) : 136.0f;
     const float cw  = ( w - gap * ( perRow - 1 ) ) / perRow;
-    for ( int i = 0; i < 6; ++i )
+    const float wideH = 104.0f; // portrait: the Einstieg's tile
+    for ( int i = 0; i < count; ++i )
     {
         const char                 course = Courses[ i ];
         const trainer::CourseCountT n     = trainer::courseCount( m_course, course );
-        const Rectangle box = { x + ( i % perRow ) * ( cw + gap ), y + ( i / perRow ) * ( h + gap ), cw, h };
+        const int       at  = wide ? i : i - 1;
+        const float     row = y + ( wide ? 0.0f : wideH + gap ) + ( at / perRow ) * ( h + gap );
+        const Rectangle box = !wide && i == 0 ? Rectangle{ x, y, w, wideH }
+                                              : Rectangle{ x + ( at % perRow ) * ( cw + gap ), row, cw, h };
         const std::string sub = n.m_started ? m_ui.text( "home.course.of", { std::to_string( n.m_mastered ),
                                                                              std::to_string( n.m_lessons ) } )
                                             : m_ui.text( "home.course.new" );
-        if ( m_ui.tile( box, courseIcon( course ), m_ui.text( std::string( "course." ) + course ), sub,
-                        static_cast<float>( n.m_mastered ) / std::max( 1, n.m_lessons ) ) )
+        const std::string name  = m_ui.text( std::string( "course." ) + course );
+        const float       share = static_cast<float>( n.m_mastered ) / std::max( 1, n.m_lessons );
+        bool              hit   = false;
+        if ( box.width > 2.0f * cw )
+        {
+            // Portrait: the Einstieg across the page, its sign at the left, what it is beside its name.
+            hit = m_ui.card( box, 22.0f );
+            m_ui.icon( courseIcon( course ), { box.x + 46.0f, box.y + 46.0f }, 40.0f, theme::GoldText );
+            const float tx = box.x + 90.0f, room = box.x + box.width - 24.0f - tx;
+            m_ui.draw( name, tx, box.y + 20.0f, 26.0f, theme::Cream, AlignE::LEFT, FontE::SEMIBOLD );
+            m_ui.draw( sub, box.x + box.width - 24.0f, box.y + 24.0f, 20.0f, theme::Soft, AlignE::RIGHT );
+            const std::string about = m_ui.text( "home.course.E.sub" );
+            m_ui.draw( about, tx, box.y + 54.0f, m_ui.fitted( about, 20.0f, room ), theme::Soft );
+            m_ui.progressBar( { tx, box.y + box.height - 24.0f, room, 8.0f }, share );
+        }
+        else
+            hit = m_ui.tile( box, courseIcon( course ), name, sub, share );
+        if ( hit )
         {
             m_courseOpen = course;
             m_pageScroll = 0.0f;
         }
     }
-    y += ( 6 / perRow ) * ( h + gap ) - gap;
+    y += wide ? h : wideH + gap + 2 * ( h + gap ) - gap;
     return y - top;
 }
 
@@ -940,6 +963,26 @@ float App::morePage( RectT page, bool wide )
                 else
                     m_morePage = i == 2 ? MorePageE::MANUAL : MorePageE::CREDITS;
             }
+        }
+    }
+
+    // Begriffe und Regeln (the glossary): a panel of its own.
+    {
+        const float entryH = wide ? 72.0f : 88.0f;
+        panel( 1, m_ui.text( "more.look" ), Ui::panelExtra( true ) + entryH );
+        const Rectangle box = { panelX + 14.0f, ry, panelW - 28.0f, entryH };
+        const bool      hit = m_ui.card( box, 16.0f, GlassE::PLAIN );
+        m_ui.icon( IconE::HELP, { box.x + 30.0f, box.y + entryH * 0.5f }, wide ? 28.0f : 34.0f, theme::GoldText );
+        const float tx = box.x + 62.0f, room = box.width - 62.0f - 44.0f;
+        m_ui.draw( m_ui.text( "more.glossary" ), tx, box.y + entryH * 0.5f - label - 1.0f, label, theme::Cream,
+                   AlignE::LEFT, FontE::SEMIBOLD );
+        drawLines( m_ui, m_ui.text( "more.glossary.sub" ), tx, box.y + entryH * 0.5f + 3.0f, room, sub, theme::Soft,
+                   1 );
+        m_ui.icon( IconE::CHEVRON_RIGHT, { box.x + box.width - 24.0f, box.y + entryH * 0.5f }, 24.0f, theme::Soft );
+        if ( hit )
+        {
+            m_pageScroll = 0.0f;
+            m_morePage   = MorePageE::GLOSSARY;
         }
     }
 

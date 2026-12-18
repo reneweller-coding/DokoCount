@@ -42,7 +42,8 @@ enum class TaskTypeE : std::uint8_t
     PARTY_BETS,     ///< a game watched, bets on each player's party after every trick (P4)
     HAND_JUDGE,     ///< a hand to judge: read it, its tricks, its chances, announce or not (B1 to B8)
     SUIT_RUN,       ///< a plain-suit card led: how likely it goes through (K9)
-    CARD_PLAY       ///< Spielführung: which card to add, the endgame, solo or not (S1 to S3)
+    CARD_PLAY,      ///< Spielführung: which card to add, the endgame, solo or not (S1 to S3)
+    BASICS          ///< Doppelkopf von null: the cards, trump and plain, following suit, the parties (E1 to E4)
 };
 
 /** What a step shows. */
@@ -85,6 +86,7 @@ struct TableViewT
     int                                    m_type   = 0;     ///< the kind of game (doko::GameTypeE)
     int                                    m_solo   = -1;    ///< the soloist, -1 in a normal game
     int                                    m_wedding = -1;   ///< the Hochzeiter while the wedding is open, else -1
+    bool                                   m_noParties = false; ///< only the seats' names, no parties (E2)
 };
 
 /** One thing shown. */
@@ -144,6 +146,8 @@ struct TaskT
     std::uint64_t          m_dealSeed    = 0;                     ///< PLAY: the deal
     std::vector<int>       m_histogram;                           ///< HAND_JUDGE: the outcomes of the rollouts
     std::string            m_reviewKey;                           ///< a repetition task: the item it repeats
+    bool                   m_open        = false;                 ///< PLAY (E5): the other hands lie open
+    bool                   m_guided      = false;                 ///< PLAY (E5): no announcements, each trick explained
 };
 
 /** @brief Whether an answer is right as the question grades it.

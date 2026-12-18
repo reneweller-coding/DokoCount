@@ -4,11 +4,17 @@
  *         without raylib, so the tests can check them.
  *
  *  The recommendation is one thing, in this order:
- *  1. the placement (Einstufung), when it has not been taken and no lesson has been started either;
- *  2. the repetition, when items are due;
- *  3. the lesson the player has started and not mastered, the one played last first;
- *  4. the next unlocked lesson not started yet, in the order of the course map;
- *  5. with everything mastered: the game of the day while it is open today, else a free game.
+ *  1. the course Einstieg („Doppelkopf von null“, E1 to E5) until it is through, for a beginner: who said in the
+ *     intro that he does not know the game yet, or who began with the course and nothing else (beginnerPath());
+ *  2. the placement (Einstufung), when it has not been taken and no lesson outside the Einstieg has been started
+ *     either, and the player is no beginner (a beginner goes on with the Kartenwerte);
+ *  3. the repetition, when items are due;
+ *  4. the lesson the player has started and not mastered, the one played last first (lessons of the Einstieg only
+ *     when played last);
+ *  5. the next unlocked lesson not started yet, in the order of the course map, without the Einstieg;
+ *  6. with everything mastered: the game of the day while it is open today, else a free game.
+ *
+ *  Nothing needs the Einstieg: an experienced player never gets it recommended and may leave it untouched.
  *
  *  @author DokoCount
  */
@@ -43,6 +49,14 @@ struct NextT
 constexpr int RepeatMost = 10; ///< the most tasks of one repetition (trainer::reviewTasks)
 constexpr int ProbeEvery = 14; ///< the Zählprobe is suggested again this many days after the last one (a start value)
 constexpr int ProbeAfter = 3;  ///< and only once this many lessons of the Augen course are mastered (a start value)
+
+/** @brief Whether the player is on the beginner's path: he said in the intro that he does not know Doppelkopf yet
+ *         (the choice "beginner"), or he has played lessons of the Einstieg and nothing else, the placement neither.
+ *  @param[in] course the course on the progress
+ *  @param[in] progress the progress
+ *  @return true then
+ */
+bool beginnerPath( const Course &course, const ProgressT &progress );
 
 /** @brief The one recommendation of „Weiter lernen“.
  *  @param[in] course the course on the progress (unlocked, mastered, states, due items)
@@ -90,7 +104,7 @@ struct CourseCountT
 
 /** @brief How far a course has come.
  *  @param[in] course the course
- *  @param[in] letter the course: 'A', 'K', 'P', 'B', 'S' or 'T'
+ *  @param[in] letter the course: 'E', 'A', 'K', 'P', 'B', 'S' or 'T'
  *  @return the counts
  */
 CourseCountT courseCount( const Course &course, char letter );

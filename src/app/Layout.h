@@ -879,7 +879,7 @@ struct IntroLayoutT
     RectT m_visual;       ///< the picture of the page: cards, or a ring with a sign
     RectT m_text;         ///< the title and the text
     RectT m_dots;         ///< the dots of the pages
-    RectT m_actions;      ///< the actions: room for two pills, the main one on top
+    RectT m_actions;      ///< the actions: room for three pills, the main one on top
     RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
 };
 
@@ -901,7 +901,7 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
                                               { 1.0f, 1.15f }, 48.0f );
         l.m_visual                 = c[ 0 ];
         RectT side                 = c[ 1 ];
-        l.m_actions                = takeBottom( side, 2.0f * 60.0f + 12.0f, 18.0f );
+        l.m_actions                = takeBottom( side, 3.0f * 60.0f + 2.0f * 12.0f, 18.0f );
         l.m_dots                   = takeBottom( side, 16.0f, 18.0f );
         l.m_text                   = side;
     }
@@ -910,7 +910,7 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
         l.m_hint    = { 0.0f, h, w, 0.0f };
         l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
         l.m_visual  = { 20.0f, 96.0f, w - 40.0f, 400.0f };
-        l.m_actions = { 40.0f, h - 24.0f - 2.0f * 80.0f - 14.0f, w - 80.0f, 2.0f * 80.0f + 14.0f };
+        l.m_actions = { 40.0f, h - 24.0f - 3.0f * 80.0f - 2.0f * 14.0f, w - 80.0f, 3.0f * 80.0f + 2.0f * 14.0f };
         l.m_dots    = { 40.0f, l.m_actions.m_y - 18.0f - 16.0f, w - 80.0f, 16.0f };
         l.m_text    = { 40.0f, 516.0f, w - 80.0f, l.m_dots.m_y - 18.0f - 516.0f };
     }

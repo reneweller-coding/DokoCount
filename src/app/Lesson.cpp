@@ -13,6 +13,7 @@
 #include "app/App.h"
 #include "app/Layout.h"
 
+#include "trainer_core/Basics.h"
 #include "trainer_core/Play.h"
 
 #include "doko_core/Bot.h"
@@ -351,7 +352,7 @@ void App::session()
                       ( hold == "holdask" && s.m_phase == PhaseE::ASK ) ||
                       ( hold == "holdintro" && s.m_phase == PhaseE::INTRO ) ||
                       ( hold == "holdshow" && s.m_phase == PhaseE::SHOW ) ||
-                      ( ( hold == "holddone" || hold == "holdwrong" || hold == "holdrecount" ) &&
+                      ( ( hold == "holddone" || hold == "holdwrong" || hold == "holdrecount" || hold == "holdterm" ) &&
                         ( s.m_phase == PhaseE::FEEDBACK || s.m_phase == PhaseE::RECOUNT ) );
     const bool autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
     if ( s.m_phase == PhaseE::INTRO )
@@ -459,8 +460,9 @@ void App::lessonIntro( const LessonLayoutT &l, bool autoNow )
         const int mean = doko::DeckPoints / s.m_task.m_rules.trickCount();
         args           = { std::to_string( mean ), std::to_string( mean + 5 ), "5" };
     }
-    // Spielführung: the principle of the stage the session starts at; the techniques: the technique.
-    const bool        stage = s.m_lesson.rfind( "S", 0 ) == 0;
+    // Spielführung: the principle of the stage the session starts at, the Einstieg its rule; the techniques: the
+    // technique.
+    const bool        stage = s.m_lesson.rfind( "S", 0 ) == 0 || s.m_lesson.rfind( "E", 0 ) == 0;
     const std::string key   = stage ? "intro." + s.m_lesson + "." + std::to_string( s.m_task.m_rung )
                                     : "tech." + s.m_lesson + ".intro";
     const Rectangle   box   = rectOf( l.m_intro );
@@ -675,7 +677,7 @@ int App::drawStage( const LessonLayoutT &l )
         for ( const std::string &p : parts )
             x += m_ui.chip( x, foot.m_y, p, IconE::NONE, ChipE::GOLDEN, AlignE::LEFT, h ) + 10.0f;
     }
-    if ( t.m_showTable && ( t.m_lesson == "K1" || t.m_lesson == "B1" ) )
+    if ( t.m_showTable && ( t.m_lesson == "K1" || t.m_lesson == "B1" || t.m_lesson == "E1" ) )
     {
         const std::vector<doko::Card> order = doko::trumpOrder( doko::GameTypeE::NORMAL, t.m_rules );
         const float                   cw = std::min( wide ? 46.0f : 44.0f, area.m_w / order.size() - 6.0f );
@@ -781,6 +783,13 @@ int App::drawStage( const LessonLayoutT &l )
     if ( grid )
     {
         handAtFoot();
+        // A situation's table above the cards to mark (E2: the trick so far, the cards of the hand below it).
+        if ( step.m_kind == trainer::StepKindE::SITUATION )
+        {
+            const float view = drawPlayView( step, area );
+            if ( view > 0.0f )
+                takeTop( area, view, 14.0f );
+        }
         stageGrid( area, *q );
         return result;
     }
@@ -1011,6 +1020,8 @@ float App::pieceHeight( const PieceT &piece, float width, float size ) const
         }
         return lines * ( size + 8.0f ) - 8.0f + piece.m_gap;
     }
+    case PieceT::KindE::TERMS:
+        return termChipsHeight( piece.m_terms, width, size ) + piece.m_gap;
     case PieceT::KindE::HEADING:
     case PieceT::KindE::CHIP:
     case PieceT::KindE::BARS: return size + piece.m_gap;
@@ -1080,6 +1091,7 @@ float App::drawColumn( RectT area, std::vector<PieceT> pieces )
             }
             break;
         }
+        case PieceT::KindE::TERMS: termChips( p.m_terms, area.m_x, y, area.m_w, p.m_size ); break;
         case PieceT::KindE::BARS:
         {
             // The rollout's outcomes as bars, growing; the number of tricks under each.
@@ -1142,6 +1154,7 @@ std::string App::watchText() const
         return m_ui.text( "lesson.watch.story" );
     switch ( t.m_type )
     {
+    case trainer::TaskTypeE::BASICS: return m_ui.text( "lesson.watch.queens" ); // E4: the tricks before the partner
     case trainer::TaskTypeE::RUNNING_SUM: return m_ui.text( "lesson.watch.count" );
     case trainer::TaskTypeE::SIDE_SUM: return m_ui.text( "lesson.watch.side" );
     case trainer::TaskTypeE::WATCH_GAME:
@@ -1174,13 +1187,17 @@ bool App::panelShow( RectT panel, bool turn )
     if ( wh > 0.0f )
         drawWidget( takeBottom( in, wh, 18.0f ) );
     std::vector<PieceT> pieces;
+    // The Einstieg's tricks (E4) are only looked at, not counted.
+    const bool look = t.m_type == trainer::TaskTypeE::BASICS;
     if ( turn )
     {
-        pieces.push_back( headingPiece( m_ui.text( "lesson.heading.watch" ), k.m_heading ) );
+        pieces.push_back( headingPiece( m_ui.text( look ? "lesson.heading.look" : "lesson.heading.watch" ),
+                                        k.m_heading ) );
         pieces.push_back( textPiece( watchText(), k.m_body + 2.0f, theme::Cream, FontE::MEDIUM, k.m_body - 2.0f,
                           14.0f ) );
-        pieces.push_back( textPiece( m_ui.text( t.m_tempoMs > 0 ? "lesson.runs" : "lesson.tap_flip" ), k.m_small,
-                                     theme::Soft, FontE::TEXT, k.m_small - 2.0f, 18.0f ) );
+        pieces.push_back( textPiece( m_ui.text( look ? "lesson.tap_next"
+                                                     : t.m_tempoMs > 0 ? "lesson.runs" : "lesson.tap_flip" ),
+                                     k.m_small, theme::Soft, FontE::TEXT, k.m_small - 2.0f, 18.0f ) );
         // Whose tricks count, once that is known: the seats as gold chips.
         const bool known = s.m_revealed && ( t.m_type == trainer::TaskTypeE::SIDE_SUM ||
                                              t.m_type == trainer::TaskTypeE::WATCH_GAME );
@@ -1215,7 +1232,7 @@ bool App::panelShow( RectT panel, bool turn )
     }
     drawColumn( in, pieces );
     const std::string label = !turn ? m_ui.text( "ui.continue" )
-                                    : m_ui.text( t.m_tempoMs > 0 ? "lesson.next_trick" : "lesson.flip" );
+                                    : m_ui.text( t.m_tempoMs > 0 || look ? "lesson.next_trick" : "lesson.flip" );
     m_ui.preferFocus();
     return m_ui.pill( rectOf( foot ), label, PillE::PRIMARY, turn ? IconE::REFRESH : IconE::PLAYER_PLAY );
 }
@@ -1440,7 +1457,25 @@ bool App::panelFeedback( RectT panel, bool &recount )
                           theme::Soft ) );
     }
     if ( !s.m_explain.empty() )
+    {
         pieces.push_back( textPiece( s.m_explain, k.m_body, theme::Cream, FontE::TEXT, 0.0f, 14.0f ) );
+        // The words of the explanation to look up: a chip each opens its glossary card.
+        PieceT terms;
+        terms.m_kind  = PieceT::KindE::TERMS;
+        terms.m_terms = termsIn( s.m_explain );
+        terms.m_size  = wide ? 44.0f : 52.0f;
+        terms.m_gap   = 14.0f;
+        if ( !terms.m_terms.empty() )
+        {
+            pieces.push_back( terms );
+            // --screen holdterm: the first card opened, as from a tap (for pictures).
+            if ( m_options.m_screen == "holdterm" && !m_termOpened )
+            {
+                m_glossaryCard = terms.m_terms.front();
+                m_termOpened   = true;
+            }
+        }
+    }
     // The probe on 240 (stage 9, Kassensturz): both counts side by side.
     if ( q.m_prompt == "q.watch" && s.m_question > 0 && t.m_questions[ s.m_question - 1 ].m_prompt == "q.watch" &&
          t.m_aids > 0 && s.m_answers.size() >= 2 )
@@ -1486,9 +1521,13 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     const doko::PartyView view( g, 0 );
     // --screen holdask and holdplay hold the autoplay at a question and at the player's card (the gamepad's pictures).
     const std::string &hold = m_options.m_screen;
+    // --screen holdguide holds the first game (E5) at the player's card once a trick has been explained.
     const bool held = ( hold == "holdask" && s.m_phase == PhaseE::ASK ) ||
-                      ( hold == "holdplay" && s.m_phase == PhaseE::PLAY );
+                      ( hold == "holdplay" && s.m_phase == PhaseE::PLAY ) ||
+                      ( hold == "holdguide" && s.m_phase == PhaseE::PLAY && !s.m_guide.empty() );
     autoNow = autoNow && !held;
+    // --screen holddone and holdterm keep a right answer's feedback too (for pictures).
+    const bool keep = hold == "holddone" || hold == "holdterm";
     if ( s.m_phase == PhaseE::ASK && autoNow )
     {
         m_autoAt                    = m_now + pause( 0.03, 1.5 );
@@ -1505,11 +1544,20 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     RectT      area        = l.m_stage;
     std::vector<std::pair<std::string, ChipE>> chips;
     const int tricks = g.rules().trickCount();
-    chips.push_back( { m_ui.text( "lesson.trick_of", { std::to_string( std::min( g.trickIndex() + 1, tricks ) ),
-                                                       std::to_string( tricks ) } ),
+    // The first game (E5) numbers the trick on the table: the one just finished while it lies there.
+    const bool lying = t.m_guided && ( showingLast || ( !playing && g.current().m_played == 0 ) ) &&
+                       !g.tricks().empty();
+    chips.push_back( { m_ui.text( "lesson.trick_of",
+                                  { std::to_string( std::min( g.trickIndex() + ( lying ? 0 : 1 ), tricks ) ),
+                                    std::to_string( tricks ) } ),
                        ChipE::NEUTRAL } );
+    // The first game (E5): the Augen of both parties stand there, nobody has to count them.
+    if ( t.m_guided )
+        chips.push_back( { m_ui.text( "e5.points", { std::to_string( g.pointsOf( doko::PartyE::RE ) ),
+                                                     std::to_string( g.pointsOf( doko::PartyE::KONTRA ) ) } ),
+                           ChipE::GOLDEN } );
     // Aids (stage 7): both parties' points, then only the last trick.
-    if ( t.m_aids >= 2 )
+    else if ( t.m_aids >= 2 )
     {
         const std::string we   = std::to_string( g.pointsOf( g.partyOf( 0 ) ) );
         const std::string they = std::to_string( g.pointsOf( doko::other( g.partyOf( 0 ) ) ) );
@@ -1523,6 +1571,23 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     stageChips( area, chips );
     const float widest = wide ? 118.0f : 106.0f, narrowest = wide ? 100.0f : 90.0f;
     const RectT handArea = takeBottom( area, widest * CardRatio + 12.0f + 26.0f, 6.0f );
+    // The first game (E5): the others' hands lie open above the trick, with their parties.
+    if ( t.m_open )
+    {
+        trainer::StepT open;
+        open.m_view.m_shown  = true;
+        open.m_view.m_leader = g.current().m_leader;
+        for ( int seat = 1; seat < doko::PlayerCount; ++seat )
+            open.m_view.m_hands[ seat ] = trainer::sortHand( g.hand( seat ), g.type() );
+        const float table = drawPlayView( open, area );
+        if ( table > 0.0f )
+            takeTop( area, table, 10.0f );
+    }
+    // E5: while who takes the trick just finished is still to be asked or answered, its winning card does not glow.
+    const bool askWinner = t.m_guided && s.m_phase != PhaseE::FEEDBACK &&
+                           s.m_question < static_cast<int>( t.m_questions.size() ) &&
+                           t.m_questions[ s.m_question ].m_compute == "trick_winner" &&
+                           t.m_questions[ s.m_question ].m_afterStep == g.trickIndex() - 1;
     std::array<int, doko::PlayerCount> parties;
     // The parties as far as the player knows them; not while a question is open (it may ask for them).
     for ( int seat = 0; seat < doko::PlayerCount; ++seat )
@@ -1539,18 +1604,29 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     else if ( showingLast || lastStays )
     {
         const doko::TrickT &last = showingLast ? *s.m_lastTrick : g.tricks().back();
-        stageTrick( area, { last.m_cards.begin(), last.m_cards.end() }, last.m_leader, 4, last.m_winner, false,
-                    parties.data(), turn, false );
+        stageTrick( area, { last.m_cards.begin(), last.m_cards.end() }, last.m_leader, 4,
+                    askWinner ? -1 : last.m_winner, false, parties.data(), turn, false );
     }
     else
         stageTrick( area, { g.current().m_cards.begin(), g.current().m_cards.end() }, g.current().m_leader,
                     g.current().m_played, -1, false, parties.data(), turn, false );
     const bool                    mine  = playing && g.toPlay() == 0 && !showingLast && !g.isOver();
     const std::vector<doko::Card> legal = mine ? g.legal() : std::vector<doko::Card>();
+    // E5 without its help: every card may be tapped, and a card that may not be played says why.
+    const bool                    guess = t.m_guided && t.m_aids == 0 && mine;
     std::vector<bool>            &raised = s.m_widget.m_raised;
     raised.resize( g.hand( 0 ).size(), false );
     const FanT fan = fanLayout( static_cast<int>( g.hand( 0 ).size() ), handArea, widest, narrowest );
-    const int  hit = freeHand( g.hand( 0 ), fan, legal, raised, g, nullptr, playing && s.m_widget.m_markMode );
+    const int  hit = freeHand( g.hand( 0 ), fan, guess ? g.hand( 0 ) : legal, raised, g, nullptr,
+                               playing && s.m_widget.m_markMode );
+    // A sentence of the Einstieg with its values.
+    auto whyText = [&]( const trainer::WhyT &why )
+    {
+        std::vector<std::string> args;
+        for ( const std::string &a : why.m_args )
+            args.push_back( argText( a ) );
+        return m_ui.text( why.m_key, args );
+    };
 
     // The panel.
     const Rectangle panel = rectOf( l.m_panel );
@@ -1568,7 +1644,7 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
         bool       recount = false;
         const bool go      = panelFeedback( l.m_panel, recount );
         lessonHints( l, false, false );
-        const bool quick = s.m_lastRight && m_now - s.m_shownAt > ( fast() ? 0.03 : 0.7 );
+        const bool quick = s.m_lastRight && !keep && m_now - s.m_shownAt > ( fast() ? 0.03 : 0.7 );
         if ( quick || go || autoNow )
         {
             m_autoAt = m_now + pause( 0.03, 1.6 );
@@ -1583,7 +1659,7 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     // Playing: whose turn, when the next question comes, the announcement, the marks of „Umstecken“.
     RectT in = inset( l.m_panel, k.m_pad, k.m_pad );
     const std::string callName = m_ui.text( "party." + std::to_string( static_cast<int>( g.partyOf( 0 ) ) ) );
-    const bool        call     = g.mayCall( 0, doko::CallE::PARTY );
+    const bool        call     = !t.m_guided && g.mayCall( 0, doko::CallE::PARTY ); // E5: no announcements
     if ( call )
     {
         const RectT foot = takeBottom( in, k.m_pill, 12.0f );
@@ -1603,6 +1679,22 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
                                      k.m_body - 2.0f ) );
     pieces.push_back( textPiece( m_ui.text( "lesson.play.party", { callName } ), k.m_body, theme::Cream, FontE::TEXT,
                                  k.m_small ) );
+    if ( t.m_guided )
+    {
+        // E5: which cards may be played (the first stage), and why the last trick went where it went.
+        if ( mine && t.m_aids > 0 )
+        {
+            const doko::Card *led = g.current().m_played > 0 ? &g.current().m_cards[ 0 ] : nullptr;
+            pieces.push_back( textPiece( whyText( trainer::followWhy( g.hand( 0 ), led, g.type() ) ), k.m_body,
+                                         theme::GoldText, FontE::TEXT, k.m_small ) );
+        }
+        if ( !s.m_guide.empty() && s.m_guideTrick == g.trickIndex() - 1 )
+        {
+            pieces.push_back( headingPiece( m_ui.text( "e5.last." + std::to_string( g.tricks().back().m_winner ) ),
+                                            k.m_heading, theme::Mute ) );
+            pieces.push_back( textPiece( s.m_guide, k.m_small, theme::Cream, FontE::TEXT, k.m_small - 2.0f ) );
+        }
+    }
     if ( s.m_question < static_cast<int>( t.m_questions.size() ) )
         pieces.push_back( textPiece( m_ui.text( "lesson.play.next",
                                                 { std::to_string( t.m_questions[ s.m_question ].m_afterStep + 1 ) } ),
@@ -1615,7 +1707,7 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
          t.m_questions[ s.m_question ].m_afterStep < g.trickIndex() )
     {
         trainer::QuestionT &q = t.m_questions[ s.m_question ];
-        q.m_answer            = trainer::computeAnswer( q, g );
+        trainer::computeQuestion( q, g );
         s.m_phase             = PhaseE::ASK;
         s.m_entry.clear();
         s.m_mask    = 0;
@@ -1649,6 +1741,14 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
                 play = true;
                 raised.erase( raised.begin() + hit );
             }
+            else if ( guess )
+            {
+                // Not allowed: the group that must be followed, a moment over the stage.
+                const int group = doko::followGroup( g.current().m_cards[ 0 ], g.type() );
+                s.m_notice      = m_ui.text( "e5.not_allowed", { m_ui.text( "suit." + std::to_string( group ) ) } );
+                s.m_noticeAt    = m_now;
+                m_ui.soundWrong();
+            }
         }
         if ( !play )
             return;
@@ -1659,7 +1759,8 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     else if ( m_now >= s.m_botAt || fast() )
     {
         doko::Rng rng( t.m_dealSeed + static_cast<std::uint64_t>( g.trickIndex() * 4 + g.current().m_played ) );
-        doko::botCalls( g, doko::BotStyleT(), rng );
+        if ( !t.m_guided ) // the first game (E5) is played without announcements
+            doko::botCalls( g, doko::BotStyleT(), rng );
         g.play( doko::botCard( g, doko::BotStyleT(), rng ) );
         m_ui.soundCard();
     }
@@ -1670,6 +1771,17 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     {
         s.m_lastTrick = g.tricks().back();
         s.m_lastUntil = m_now + ( fast() ? 0.0 : 1.1 );
+        if ( t.m_guided )
+        {
+            // E5: a sentence on the trick, unless who takes it is asked now (then the answer explains it).
+            const int  index = g.trickIndex() - 1;
+            const bool asked = s.m_question < static_cast<int>( t.m_questions.size() ) &&
+                               t.m_questions[ s.m_question ].m_compute == "trick_winner" &&
+                               t.m_questions[ s.m_question ].m_afterStep == index;
+            s.m_guide      = asked ? std::string()
+                                   : whyText( trainer::trickWhy( s.m_lastTrick->m_cards, g.type(), g.rules() ) );
+            s.m_guideTrick = index;
+        }
         widgetTrick( trainer::StepT{ trainer::StepKindE::TRICK,
                                      { s.m_lastTrick->m_cards.begin(), s.m_lastTrick->m_cards.end() },
                                      s.m_lastTrick->m_leader, s.m_lastTrick->m_winner } );

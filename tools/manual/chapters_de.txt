@@ -24,10 +24,11 @@ Das Fenster passt sich an: Ist es breiter als hoch (Computer, Steam Deck, Tablet
 
 ## Der erste Start
 
-Nach dem Titelbild („Los geht's“) erklären beim ersten Start drei Seiten das Wichtigste: worum es geht, wie die Fragen beantwortet werden und wo du anfängst. Danach hast du zwei Möglichkeiten.
+Nach dem Titelbild („Los geht's“) erklären beim ersten Start drei Seiten das Wichtigste: worum es geht, wie die Fragen beantwortet werden und wo du anfängst. Danach hast du drei Möglichkeiten.
 
 - **Zur Einstufung:** Sie dauert etwa zwei Minuten und lässt dich Stufen überspringen, die du schon kannst. Du siehst Karten und gibst ihre Augen ein, dann Stiche. Stimmen die Kartenwerte, aber du brauchst noch lange pro Karte, beginnst du einfach bei den Kartenwerten. Die Einstufung kannst du jederzeit wiederholen (Lehrgang Augen, Lektion A0).
 - **Mit Kartenwerten beginnen:** Ass 11, Zehn 10, König 4, Dame 3, Bube 2, Neun 0. Die Zahlen sitzen schneller, als man denkt.
+- **Ich kenne Doppelkopf noch nicht:** Du beginnst mit dem Lehrgang **Einstieg** („Doppelkopf von null“): die Karten, Trumpf und Fehl, Bedienen, wer den Stich bekommt, Re und Kontra und ein erstes Spiel mit offenen Karten. „Weiter lernen“ führt dich durch alle fünf Lektionen und danach gleich zu den Kartenwerten; die Einstufung brauchst du dann nicht.
 
 [shot intro | Willkommen: die erste von drei Erklärseiten.] [shot placement | Die Einstufung fragt nach den Augen einer Karte.]
 
@@ -41,17 +42,18 @@ Oben begrüßt dich die App und nennt deinen Titel und deinen Ort am Tisch. Der 
 
 Die große Karte **Weiter lernen** sagt, was als Nächstes dran ist, und startet es mit **Weiter**. Sie wählt in dieser Reihenfolge:
 
-- die **Einstufung**, solange du noch nichts gespielt hast;
+- die Lektionen des **Einstiegs**, wenn du beim ersten Start „Ich kenne Doppelkopf noch nicht“ gewählt oder mit dem Einstieg angefangen hast, bis er geschafft ist;
+- die **Einstufung**, solange du noch nichts außer dem Einstieg gespielt hast (nach dem Einstieg geht es ohne sie mit den Kartenwerten weiter);
 - **Wiederholen**, wenn heute Aufgaben fällig sind (höchstens zehn);
 - die angefangene Lektion, zuerst die zuletzt gespielte;
-- die nächste offene Lektion, die du noch nicht begonnen hast;
+- die nächste offene Lektion, die du noch nicht begonnen hast (der Einstieg kommt hier nicht vor: Wer Doppelkopf kennt, kann ihn auslassen);
 - wenn alles geschafft ist: das Spiel des Tages oder eine Runde freies Spiel.
 
 Daneben liegt die Karte **Freies Spiel** mit den drei Figuren, die am Tisch auf dich warten, der Gegnerstufe und deiner Wertung; „Spielen“ bzw. „Weiterspielen“ öffnet den Tisch. Darunter erscheinen kleine Karten nur für das, was etwas zu tun hat: das **Spiel des Tages**, solange es noch offen ist, **Meine Fehler**, wenn Stellen aus deinen Partien warten, die **Zählprobe**, wenn sie fällig ist, und das **Fehlertraining**, wenn sich eine Fehlerart häuft.
 
 [shot home | Lernen im Hochformat: „Weiter lernen“, das freie Spiel, die kleinen Karten und die Lehrgänge; unten die Leiste.]
 
-Ganz unten stehen die sechs **Lehrgänge** als Kacheln: Augen, Karten, Partner, Blatt, Spiel und Techniken, jede mit „n von m“ geschafften Lektionen (oder „neu“) und einem Balken. Ein Tipp auf eine Kachel öffnet ihre Lektionen. Jede Lektion zeigt in einem Ring, auf welcher Stufe du bist (ein Haken heißt geschafft, ein Schloss gesperrt), und eine Marke: neu, läuft, Prüfung läuft, geschafft oder gesperrt. Gesperrte Lektionen sagen, nach welcher Lektion sie sich öffnen. Zurück führt wieder zu Lernen.
+Ganz unten stehen die sieben **Lehrgänge** als Kacheln: Einstieg (im Hochformat als breite Kachel über den anderen), Augen, Karten, Partner, Blatt, Spiel und Techniken, jede mit „n von m“ geschafften Lektionen (oder „neu“) und einem Balken. Ein Tipp auf eine Kachel öffnet ihre Lektionen. Jede Lektion zeigt in einem Ring, auf welcher Stufe du bist (ein Haken heißt geschafft, ein Schloss gesperrt), und eine Marke: neu, läuft, Prüfung läuft, geschafft oder gesperrt. Gesperrte Lektionen sagen, nach welcher Lektion sie sich öffnen. Zurück führt wieder zu Lernen.
 
 [shot course_q | Die Lektionen eines Lehrgangs: Ring der Stufe, Marke und eine Zeile, worum es geht.]
 
@@ -63,7 +65,7 @@ Hier startest du das **freie Spiel**: Gegnerstufe (Anfänger, Einfach, Mittel, S
 
 ## Kladde, Statistik und Mehr
 
-**Kladde** ist dein Heft mit der Trefferquote je Lektion, dem Überblick und den Abzeichen; **Statistik** sammelt alles über deine freien Spiele. **Mehr** enthält das Abendprotokoll, „Blatt eingeben“, eine Kurzfassung dieses Handbuchs, die Herkunft der Bestandteile und alle Einstellungen. Jeder dieser Bereiche hat weiter unten sein eigenes Kapitel.
+**Kladde** ist dein Heft mit der Trefferquote je Lektion, dem Überblick und den Abzeichen; **Statistik** sammelt alles über deine freien Spiele. **Mehr** enthält das Abendprotokoll, „Blatt eingeben“, eine Kurzfassung dieses Handbuchs, die Herkunft der Bestandteile, die **Begriffe und Regeln** zum Nachschlagen und alle Einstellungen. Jeder dieser Bereiche hat weiter unten sein eigenes Kapitel.
 
 # Eine Lektion
 
@@ -92,6 +94,8 @@ Darunter liegt links (im Hochformat oben) die **Bühne** mit den Karten, dem Sti
 
 Eine richtige Antwort bekommt eine Marke in Minze, eine falsche eine in Bernstein mit der richtigen Antwort, deiner Antwort und, wo es geht, der vermutlichen Ursache: ein vergessener Stich, ein Stich der anderen Seite, ein Ass als Zehn gezählt oder ein Fehler beim Zehnerübergang. Bei Summen über mehrere Stiche zeigt **Nachzählen** die Stiche noch einmal mit ihrem Wert und der laufenden Summe.
 
+Benutzt die Erklärung Fachwörter wie Dulle, Trumpf, Fehl oder Bedienen, stehen darunter kleine Marken mit einem Fragezeichen. Ein Tipp darauf öffnet die Karte des Begriffs aus „Begriffe und Regeln“ über der Lektion; „Schließen“, Esc, B oder ein Tipp daneben führt zurück, und die Lektion steht so lange still.
+
 ## Schwerer und leichter
 
 Jede Lektion hat Stufen. Machst du neun von zehn Aufgaben richtig, wird die nächste Stufe etwas schwerer. Weniger als sieben von zehn oder zwei Fehler in Folge machen sie wieder leichter, und die zuletzt weggefallene Hilfe kommt zurück. Auf der Prüfstufe beginnt die Prüfung der Lektion; bestehst du sie, ist die Lektion geschafft und die nächste offen. Nur bei den Kartenwerten zählt in der Prüfung auch das Tempo mit; sonst gibt es nirgends eine Zeitgrenze.
@@ -105,6 +109,18 @@ Eine Lektion kannst du jederzeit verlassen. Hast du schon etwas getan, fragt die
 # Die Lehrgänge
 
 Die Lehrgänge bauen aufeinander auf. Du musst nicht alles der Reihe nach machen, aber die Reihenfolge auf der Startseite ist die bewährte, und „Weiter lernen“ folgt ihr.
+
+## Einstieg (E1 bis E5): Doppelkopf von null
+
+Für alle, die das Spiel noch nicht kennen. Nichts sonst setzt den Einstieg voraus; wer Doppelkopf kann, lässt ihn einfach aus. Jede Stufe beginnt mit einer kurzen Erklärung der Regel, und nach jeder Antwort sagt ein Satz, warum sie stimmt, mit dem Abschnitt der Turnierregeln (TSR). Es gelten die Regeln aus den Einstellungen, also ohne Neunen und mit der Hausregel, nach der die zweite Dulle die erste sticht.
+
+- **Die Karten** (E1): Farben und Bilder erkennen („Tippe die Pik-Dame an“), dann Trumpf oder Fehl, dann welche von zwei Karten höher ist; anfangs steht die Reihe der Trümpfe unter den Karten.
+- **Bedienen** (E2): Was eine ausgespielte Karte fordert (eine Herz-Dame fordert Trumpf, nicht Herz), dann markierst du alle Karten deines Blatts, die du legen darfst; oben siehst du, was schon im Stich liegt.
+- **Wer bekommt den Stich?** (E3): Vier Karten in der Reihenfolge, in der sie gespielt wurden; du tippst die an, die den Stich macht. Erst bedienen alle, dann wird gestochen oder abgeworfen, zuletzt liegt dieselbe Karte zweimal im Stich (die zuerst gespielte gewinnt, bei zwei Dullen nach der Hausregel die zweite).
+- **Re und Kontra** (E4): Deine Partei aus deinem Blatt (mit Kreuz-Dame Re), dann nach ein bis drei Stichen: Wer spielt sicher mit dir? Oder ist es noch offen?
+- **Ein erstes Spiel** (E5): Du spielst ein ganzes Spiel, die Karten der drei Figuren liegen offen. Bist du dran, sagt die Tafel, welche Karten du legen darfst (auf der zweiten Stufe nicht mehr; eine falsche Karte wird dann mit einem Hinweis abgelehnt), und nach jedem Stich ein Satz, warum er an wen ging. Gefragt wird nur dreimal, wer den Stich bekommt, und am Ende, wer gewonnen hat; die Augen stehen oben, angesagt wird nicht. Hier ist eine Stufe ein Spiel: zwei Spiele, dann die Prüfung mit einem dritten.
+
+[shot einstieg | Bedienen: Was fordert die ausgespielte Karte? Unter der Erklärung die Marke zum Begriff.] [shot opengame_q | Das erste Spiel: oben die offenen Karten der Figuren, rechts was du legen darfst und warum der letzte Stich wohin ging.]
 
 ## Augen (A0 bis A10)
 
@@ -186,7 +202,7 @@ Rechts liegen deine Werkzeuge: die **Ansage** als goldener Knopf (Re oder Kontra
 
 ## Tipp mit Begründung
 
-**Tipp** hebt die Karte an, die der starke Computergegner an deiner Stelle spielen würde, und sagt unter den Werkzeugen in einer Zeile, warum: mit den Grundsätzen der Lektionen S1, S4, S5 und S6 (schmieren, sparen, knapp übernehmen, Fuchs nicht hergeben, Fehl-Ass mit Laufchance, Trumpf ziehen, frei machen, Lusche). Der Grund nutzt nur, was du wissen kannst: Kennst du die Parteien noch nicht, nennt er keinen, der davon abhängt. Passt keiner, steht dort „Bringt hier im Schnitt am meisten.“ Darunter steht, wie viele Spielpunkte die Karte im Schnitt mehr bringt als die zweitbeste.
+**Tipp** hebt die Karte an, die der starke Computergegner an deiner Stelle spielen würde, und sagt unter den Werkzeugen in einer Zeile, warum: mit den Grundsätzen der Lektionen S1, S4, S5 und S6 (schmieren, sparen, knapp übernehmen, Fuchs nicht hergeben, Fehl-Ass mit Laufchance, Trumpf ziehen, frei machen, Lusche). Der Grund nutzt nur, was du wissen kannst: Kennst du die Parteien noch nicht, nennt er keinen, der davon abhängt. Passt keiner, steht dort „Bringt hier im Schnitt am meisten.“ Darunter steht, wie viele Spielpunkte die Karte im Schnitt mehr bringt als die zweitbeste. Benutzt der Grund Fachwörter (Trumpf, Stich, Fuchs …), öffnen die Marken mit dem Fragezeichen darunter ihre Karte aus „Begriffe und Regeln“; das Spiel wartet so lange.
 
 [shot freetip_q | Der Tipp: eine Karte, ein Grund und der Abstand zur zweitbesten.]
 
@@ -308,9 +324,17 @@ Du tippst ein Blatt vom echten Tisch ein (jede Karte bis zu zweimal, die Zahl au
 
 # Mehr und Einstellungen
 
-Unter **Mehr** stehen oben die Einträge unter „Weiteres“: Abendprotokoll, Blatt eingeben, das Handbuch (eine Kurzfassung mit dem Hinweis auf dieses PDF) und die Herkunft der Bestandteile. Darunter folgen die Einstellungen in vier Tafeln: Regeln, Ton und Musik, Anzeige, Fortschritt. Jede Einstellung ist eine Wahlleiste: Du tippst den Wert an, der gelten soll; der gewählte ist golden.
+Unter **Mehr** stehen oben die Einträge unter „Weiteres“: Abendprotokoll, Blatt eingeben, das Handbuch (eine Kurzfassung mit dem Hinweis auf dieses PDF) und die Herkunft der Bestandteile; unter „Nachschlagen“ (im Querformat oben rechts) die **Begriffe und Regeln**. Darunter folgen die Einstellungen in vier Tafeln: Regeln, Ton und Musik, Anzeige, Fortschritt. Jede Einstellung ist eine Wahlleiste: Du tippst den Wert an, der gelten soll; der gewählte ist golden.
 
 [shot settings_q | Mehr im Querformat: Weiteres und Regeln links, Ton und Musik und Anzeige rechts.] [shot settings | Mehr im Hochformat; die Seite rollt bis zum Fortschritt.]
+
+## Begriffe und Regeln
+
+Zwanzig Begriffe des Doppelkopfs zum Nachschlagen, in fünf Gruppen: **Karten** (Trumpf, Fehl, Dulle, Augen, Volle, Lusche, Schweine), **Spielen** (Bedienen, Stich, Schmieren), **Parteien und Ansagen** (Re und Kontra, Ansage und Absage), **Spielarten** (Vorbehalt, Hochzeit, Solo, Pflichtsolo) und **Wertung und Sonderpunkte** (Spielwert und Wertung, Doppelkopf, Fuchs, Karlchen). Ein Tipp öffnet die Karte: zwei bis vier Sätze, darunter der Abschnitt der Turnierregeln (oder, bei Wörtern wie Volle und Schmieren, dass sie aus der Spielpraxis stammen) und, wo die Hausregeln der App abweichen, die Hausregel mit der Angabe, ob sie bei dir eingeschaltet ist. „Siehe auch“ führt zu den Begriffen, die die Karte selbst benutzt.
+
+Dieselben Karten erreichst du aus jeder Erklärung einer Lektion und aus dem Tipp im freien Spiel über die Marken mit dem Fragezeichen.
+
+[shot glossary_q | Begriffe und Regeln: die Begriffe in ihren Gruppen.] [shot glcard | Eine Karte, geöffnet aus der Erklärung einer Lektion.]
 
 ## Regeln
 

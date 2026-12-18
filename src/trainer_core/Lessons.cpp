@@ -1,5 +1,6 @@
 /** @file Lessons.cpp
- *  @brief The lessons, the shared pieces of the task makers, and the makers of A0 to A5 and K1.
+ *  @brief The lessons, the shared pieces of the task makers, and the makers of A0 to A5 and K1 (E1 to E5 in
+ *         LessonsBasics.cpp).
  *  @author DokoCount
  */
 #include "trainer_core/Generators.h"
@@ -435,6 +436,44 @@ const std::vector<LessonT> &lessons()
     using T = TaskTypeE;
     // PLAN 4, 4a, 4b and 4c; the tests' numbers are the plan's starting values.
     static const std::vector<LessonT> all = {
+        // Doppelkopf von null (docs/PLAN_1.4.md section 7, I1): for who does not know the game yet. Nothing else
+        // needs it; m_variant says which kind of question (LessonsBasics.cpp).
+        // E1: the cards' names, trump or plain with the trumps' order shown, the higher card with it, both mixed.
+        { "E1",
+          T::BASICS,
+          { { 1, 0, 0, 0, false, 1 }, { 1, 0, 1, 0, false, 2 }, { 1, 0, 1, 0, false, 3 }, { 1, 0, 0, 0, false, 4 } },
+          { 3, 10, 9, 0.0 },
+          {},
+          'E',
+          12 },
+        // E2: what a card led asks for, then the cards that may be played: five of the hand, the whole hand.
+        { "E2",
+          T::BASICS,
+          { { 1, 0, 0, 0, false, 5 }, { 5, 0, 0, 0, false, 6 }, { 12, 0, 0, 0, false, 6 } },
+          { 2, 10, 9, 0.0 },
+          { "E1" },
+          'E',
+          12 },
+        // E3: who takes the trick: all follow, trumped or thrown off, mixed with the same card twice.
+        { "E3",
+          T::BASICS,
+          { { 1, 0, 0, 0, false, 7 }, { 1, 0, 0, 0, false, 8 }, { 1, 0, 0, 0, false, 9 } },
+          { 2, 10, 9, 0.0 },
+          { "E2" },
+          'E',
+          12 },
+        // E4: the own party from the hand, the partner after one to three tricks, both mixed.
+        { "E4",
+          T::BASICS,
+          { { 1, 0, 0, 0, false, 10 }, { 3, 0, 0, 0, false, 11 }, { 3, 0, 0, 0, false, 12 } },
+          { 2, 10, 8, 0.0 },
+          { "E3" },
+          'E',
+          12 },
+        // E5: a first game with open cards, with the cards that may be played said, then without; one game a step.
+        { "E5", T::PLAY, { { -1, 0, 1, 0, false, 20 }, { -1, 0, 0, 0, false, 20 } }, { 1, 1, 1, 0.0 }, { "E4" }, 'E', 3,
+          false, "", "", 1 },
+
         // The Augen course.
         { "A0", T::PLACEMENT, { RungT() }, { 0, 1, 0, 0.0 }, {}, 'A', 1 },
         { "A1", T::CARD_VALUE, { { 1, 0, 2 }, { 1, 0, 1 }, { 1, 0, 0 }, { 2, 0, 0 } }, { 3, 20, 19, 1.5 }, {}, 'A', 12 },
@@ -716,8 +755,14 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     case TaskTypeE::WHO_TAKES:
     case TaskTypeE::GROUP_COUNT: makeDeckTask( task, r, rng ); break;
     case TaskTypeE::PLACEMENT: makePlacement( task, rng ); break;
-    case TaskTypeE::DECISION:
-    case TaskTypeE::PLAY: detail::makeCountTask( task, r, rng ); break;
+    case TaskTypeE::DECISION: detail::makeCountTask( task, r, rng ); break;
+    case TaskTypeE::PLAY:
+        if ( lesson.m_course == 'E' )
+            detail::makeOpenGame( task, r, rng );
+        else
+            detail::makeCountTask( task, r, rng );
+        break;
+    case TaskTypeE::BASICS: detail::makeBasicsTask( task, r, rng ); break;
     case TaskTypeE::CARD_TRACK: detail::makeCardTrackTask( task, r, rng ); break;
     case TaskTypeE::PARTY_SIGNS:
     case TaskTypeE::PARTY_BETS: detail::makePartyTask( task, r, rng ); break;

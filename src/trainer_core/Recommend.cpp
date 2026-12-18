@@ -16,20 +16,63 @@ bool inProgress( const Course &course, const std::string &id )
     return id != "A0" && course.unlocked( id ) && !course.mastered( id ) && course.state( id ).m_tasks > 0;
 }
 
+bool beginnerPath( const Course &course, const ProgressT &progress )
+{
+    const auto said = progress.m_choices.find( "beginner" );
+    if ( said != progress.m_choices.end() && said->second == "1" )
+        return true;
+    bool einstieg = false;
+    for ( const auto &[ id, s ] : progress.m_lessons )
+        if ( s.m_tasks > 0 || s.m_mastered )
+        {
+            if ( id.rfind( "E", 0 ) != 0 )
+                return false; // another lesson or the placement: no beginner (any more)
+            einstieg = true;
+        }
+    return einstieg && !course.mastered( "A0" );
+}
+
 NextT recommend( const Course &course, const ProgressT &progress, int today, const std::string &lastLesson )
 {
-    NextT next;
-    // 1. The placement, as long as nothing has been played yet (who started with A1 is not sent back to it).
+    NextT      next;
+    auto       einstieg = []( const std::string &id ) { return id.rfind( "E", 0 ) == 0; };
+    const bool beginner = beginnerPath( course, progress );
+    // 1. The Einstieg for a beginner, until it is through: the lesson played last, one started, the next one.
+    if ( beginner )
+    {
+        if ( einstieg( lastLesson ) && inProgress( course, lastLesson ) )
+        {
+            next.m_kind   = NextE::LESSON;
+            next.m_lesson = lastLesson;
+            return next;
+        }
+        for ( const LessonT &l : lessons() )
+            if ( l.m_course == 'E' && inProgress( course, l.m_id ) )
+            {
+                next.m_kind   = NextE::LESSON;
+                next.m_lesson = l.m_id;
+                return next;
+            }
+        for ( const LessonT &l : lessons() )
+            if ( l.m_course == 'E' && course.unlocked( l.m_id ) && !course.mastered( l.m_id ) )
+            {
+                next.m_kind   = NextE::NEW_LESSON;
+                next.m_lesson = l.m_id;
+                return next;
+            }
+    }
+    // 2. The placement, as long as nothing outside the Einstieg has been played (who started with A1 is not sent
+    // back to it); a beginner goes on with the Kartenwerte instead.
     bool anyPlayed = false;
     for ( const auto &[ id, s ] : progress.m_lessons )
-        anyPlayed = anyPlayed || ( id != "A0" && ( s.m_tasks > 0 || s.m_mastered ) );
-    if ( !course.mastered( "A0" ) && !anyPlayed )
+        anyPlayed = anyPlayed || ( id != "A0" && !einstieg( id ) && ( s.m_tasks > 0 || s.m_mastered ) );
+    if ( !course.mastered( "A0" ) && !anyPlayed && !beginner )
     {
         next.m_kind   = NextE::PLACEMENT;
         next.m_lesson = "A0";
         return next;
     }
-    // 2. The repetition.
+    // 3. The repetition.
     const int due = static_cast<int>( course.due( today ).size() );
     if ( due > 0 )
     {
@@ -37,7 +80,8 @@ NextT recommend( const Course &course, const ProgressT &progress, int today, con
         next.m_count = std::min( due, RepeatMost );
         return next;
     }
-    // 3. The lesson started and not mastered: the one played last, else the first on the course map.
+    // 4. The lesson started and not mastered: the one played last, else the first on the course map (not one of the
+    // Einstieg: who only looked into it is not sent back there).
     if ( !lastLesson.empty() && inProgress( course, lastLesson ) )
     {
         next.m_kind   = NextE::LESSON;
@@ -45,21 +89,21 @@ NextT recommend( const Course &course, const ProgressT &progress, int today, con
         return next;
     }
     for ( const LessonT &l : lessons() )
-        if ( inProgress( course, l.m_id ) )
+        if ( l.m_course != 'E' && inProgress( course, l.m_id ) )
         {
             next.m_kind   = NextE::LESSON;
             next.m_lesson = l.m_id;
             return next;
         }
-    // 4. The next lesson not started.
+    // 5. The next lesson not started, without the Einstieg.
     for ( const LessonT &l : lessons() )
-        if ( l.m_id != "A0" && course.unlocked( l.m_id ) && !course.mastered( l.m_id ) )
+        if ( l.m_id != "A0" && l.m_course != 'E' && course.unlocked( l.m_id ) && !course.mastered( l.m_id ) )
         {
             next.m_kind   = NextE::NEW_LESSON;
             next.m_lesson = l.m_id;
             return next;
         }
-    // 5. Everything mastered.
+    // 6. Everything mastered (the Einstieg need not be).
     next.m_kind = progress.m_dailyDone != today ? NextE::DAILY : NextE::FREE;
     return next;
 }
