@@ -1229,6 +1229,7 @@ free.chip_by = {0} · {1}
 free.cards_left = {0} Karten
 free.card_left = 1 Karte
 free.your_turn = Du bist dran
+hand.again = Nochmal antippen: Karte spielen
 free.their_turn = {0} ist dran
 free.with = du spielst mit {0}
 free.alone = du spielst allein

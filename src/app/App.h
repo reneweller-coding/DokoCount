@@ -677,8 +677,9 @@ private:
     bool freeDeal( const FanT &fan, const RectT *seats );
     /** @brief Draws the player's hand of the free game as a fan (Table.cpp): the cards that may be played bright,
      *         the others dimmed, the one under the mouse or the gamepad's cursor raised with a gold rim. A card is
-     *         played by a tap, by dragging it up out of the fan (let go over the table), by its key (1 to 9, 0, Q, W
-     *         choose it, the same key or Enter plays it) or by A; a long press shows it enlarged and plays nothing.
+     *         played by a click, by a finger's second tap (the first picks it: it rises whole, the fan opens round
+     *         it), by dragging it up out of the fan (let go over the table), by its key (1 to 9, 0, Q, W choose it,
+     *         the same key or Enter plays it) or by A; a long press shows it enlarged and plays nothing.
      *  @param[in] cards the hand
      *  @param[in] fan where its cards lie (fanLayout(), as many cards as the hand)
      *  @param[in] legal the cards that may be played now (empty: none to play, all bright)
@@ -1084,6 +1085,7 @@ private:
     double              m_rawLast = -1.0;  ///< the clock before the pauses, last frame
     std::string         m_focusContext;    ///< where the screen stood for the focus (a change places it anew)
     std::optional<doko::Card> m_grab;      ///< the card of the hand held by the pointer (dragged up to play it)
+    std::optional<doko::Card> m_picked;    ///< the card of the hand picked by a first tap (a second one plays it)
     std::optional<doko::Card> m_lifted;    ///< a card drawn over the screen this frame (dragged, or a long press)
     Rectangle           m_liftedBox = {};  ///< and where
 

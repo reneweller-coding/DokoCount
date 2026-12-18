@@ -46,10 +46,11 @@ Linux (auch auf dem Steam Deck) und Android.
   Bühne und Antworttafel, Auswertung mit Liste und Stelle nebeneinander); das Hochformat am Telefon ist neu gesetzt.
 - Navigation in fünf Bereichen (Lernen, Spielen, Kladde, Statistik, Mehr) mit „Weiter lernen“ als Empfehlung statt
   vieler gleicher Knöpfe.
-- Volle Bedienung mit jeder Art für sich: Touch (Karte nach oben ziehen, lange halten zum Ansehen, Wischen mit
-  Schwung, Android-Zurück), Maus und Tastatur (Rechtsklick zurück, Ziffern, Tasten für Karten, Tipp und Spickzettel,
-  Strg+1–5) und Gamepad (feste Belegung, L1/R1, Hinweiszeile mit den Knöpfen). Ein laufendes Spiel oder eine
-  angefangene Lektion wird nur nach Nachfrage verlassen.
+- Volle Bedienung mit jeder Art für sich: Touch (Karte antippen hebt sie, ein zweiter Tipp spielt sie; nach oben
+  ziehen spielt sofort, lange halten zeigt sie groß; Wischen mit Schwung, Android-Zurück), Maus und Tastatur
+  (Rechtsklick zurück, Ziffern, Tasten für Karten, Tipp und Spickzettel, Strg+1–5) und Gamepad (feste Belegung,
+  L1/R1, Hinweiszeile mit den Knöpfen). Ein laufendes Spiel oder eine angefangene Lektion wird nur nach Nachfrage
+  verlassen.
 
 ## 1.3.0 (nicht veröffentlicht)
 

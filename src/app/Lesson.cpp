@@ -1484,10 +1484,13 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     const bool            wide = l.m_wide;
     const LookT           k    = lookOf( wide );
     const doko::PartyView view( g, 0 );
-    // --screen holdask and holdplay hold the autoplay at a question and at the player's card (the gamepad's pictures).
+    // --screen holdask and holdplay hold the autoplay at a question and at the player's card (the gamepad's pictures);
+    // holdcall at the player's card when he may say Re or Kontra (the deals go on until one lets him).
     const std::string &hold = m_options.m_screen;
     const bool held = ( hold == "holdask" && s.m_phase == PhaseE::ASK ) ||
-                      ( hold == "holdplay" && s.m_phase == PhaseE::PLAY );
+                      ( hold == "holdplay" && s.m_phase == PhaseE::PLAY ) ||
+                      ( hold == "holdcall" && s.m_phase == PhaseE::PLAY && !g.isOver() && g.toPlay() == 0 &&
+                        g.mayCall( 0, doko::CallE::PARTY ) );
     autoNow = autoNow && !held;
     if ( s.m_phase == PhaseE::ASK && autoNow )
     {
@@ -1518,10 +1521,25 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     else if ( t.m_aids == 1 && !g.tricks().empty() )
         chips.push_back( { m_ui.text( "ui.last_trick", { std::to_string( g.tricks().back().points() ) } ),
                            ChipE::NEUTRAL } );
+    // The announcements as at the table (who made the last of each party); not while a question is open (they tell
+    // the parties).
+    for ( const doko::PartyE p : { doko::PartyE::RE, doko::PartyE::KONTRA } )
+    {
+        if ( !playing || g.calls( p ) == doko::CallE::NONE )
+            continue;
+        int who = -1;
+        for ( const doko::CallEventT &e : g.callEvents() )
+            who = e.m_party == p ? e.m_player : who;
+        const std::string what = m_ui.text( "party.call." + std::to_string( static_cast<int>( p ) ) + "." +
+                                            std::to_string( static_cast<int>( g.calls( p ) ) ) );
+        const std::string by = who < 0 ? "" : m_ui.text( "seat." + std::to_string( who ) );
+        chips.push_back( { who < 0 ? what : m_ui.text( "free.chip_by", { what, by } ),
+                           p == doko::PartyE::RE ? ChipE::GOLDEN : ChipE::NEUTRAL } );
+    }
     if ( s.m_noticeAt >= 0.0 && m_now - s.m_noticeAt < 3.5 && !s.m_notice.empty() )
         chips.push_back( { s.m_notice, ChipE::GOLDEN } );
     stageChips( area, chips );
-    const float widest = wide ? 118.0f : 106.0f, narrowest = wide ? 100.0f : 90.0f;
+    const float widest = l.m_handWidest, narrowest = l.m_handNarrowest;
     const RectT handArea = takeBottom( area, widest * CardRatio + 12.0f + 26.0f, 6.0f );
     std::array<int, doko::PlayerCount> parties;
     // The parties as far as the player knows them; not while a question is open (it may ask for them).
@@ -1586,7 +1604,10 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     const bool        call     = g.mayCall( 0, doko::CallE::PARTY );
     if ( call )
     {
+        // The main action, but not for Enter (as at the free game's table): Enter plays the card chosen, it must not
+        // announce by mistake.
         const RectT foot = takeBottom( in, k.m_pill, 12.0f );
+        m_ui.notPrimary();
         if ( m_ui.pill( rectOf( foot ), m_ui.text( "ui.call", { callName } ), PillE::PRIMARY, IconE::MICROPHONE ) )
             g.call( 0, doko::CallE::PARTY );
     }
@@ -1596,7 +1617,7 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     std::vector<PieceT> pieces;
     pieces.push_back( headingPiece( m_ui.text( "lesson.heading.play" ), k.m_heading ) );
     if ( !g.isOver() )
-        pieces.push_back( textPiece( mine ? m_ui.text( "lesson.play.mine" )
+        pieces.push_back( textPiece( mine ? m_ui.text( m_picked ? "hand.again" : "lesson.play.mine" )
                                           : m_ui.text( "lesson.play.theirs",
                                                        { m_ui.text( "seat." + std::to_string( g.toPlay() ) ) } ),
                                      k.m_body + 2.0f, mine ? theme::TitleGold : theme::Cream, FontE::SEMIBOLD,
@@ -1658,9 +1679,7 @@ void App::playFrame( const LessonLayoutT &l, bool autoNow )
     }
     else if ( m_now >= s.m_botAt || fast() )
     {
-        doko::Rng rng( t.m_dealSeed + static_cast<std::uint64_t>( g.trickIndex() * 4 + g.current().m_played ) );
-        doko::botCalls( g, doko::BotStyleT(), rng );
-        g.play( doko::botCard( g, doko::BotStyleT(), rng ) );
+        trainer::botTurn( t, g );
         m_ui.soundCard();
     }
     else

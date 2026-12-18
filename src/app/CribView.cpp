@@ -72,10 +72,18 @@ float App::freeCrib( RectT area )
         save();
     }
     const trainer::CribT crib = trainer::cribSheet( g, 0 );
-    // In portrait everything a tenth larger (the phone).
-    const float k = m_ui.layer() == CanvasE::LANDSCAPE ? 1.0f : 1.1f;
-    const float textSize = TextSize * k, labelSize = LabelSize * k, lineH = LineH * k, badgeR = BadgeR * k,
-                smallR = SmallR * k;
+    // In portrait everything a tenth larger (the phone); where the panel is short, back to the landscape sizes.
+    float k = 0.0f, textSize = 0.0f, labelSize = 0.0f, lineH = 0.0f, badgeR = 0.0f, smallR = 0.0f;
+    auto  scale = [&]( float to )
+    {
+        k         = to;
+        textSize  = TextSize * k;
+        labelSize = LabelSize * k;
+        lineH     = LineH * k;
+        badgeR    = BadgeR * k;
+        smallR    = SmallR * k;
+    };
+    scale( m_ui.layer() == CanvasE::LANDSCAPE ? 1.0f : 1.1f );
 
     // The seats of the others that have shown to be out of a group.
     auto outOf = [&]( int group )
@@ -178,13 +186,14 @@ float App::freeCrib( RectT area )
     // wide one the labels in a column at the left; the entries flow into new lines when the width is used up.
     const float pad = 16.0f, inner = area.m_w - 2.0f * pad;
     const bool  narrow = inner < 400.0f;
-    const float labelW = narrow ? 0.0f : 96.0f * k;
+    bool        titled = true;
     auto        layout = [&]( float top, bool draw )
     {
-        float y = top;
-        if ( draw )
+        const float labelW = narrow ? 0.0f : 96.0f * k;
+        float       y      = top;
+        if ( draw && titled )
             m_ui.heading( m_ui.text( "crib.title" ), area.m_x + pad, y, 16.0f * k, theme::GoldText );
-        y += 28.0f * k;
+        y += titled ? 28.0f * k : 0.0f;
         for ( int row = 0; row < 3; ++row )
         {
             if ( row > 0 )
@@ -219,7 +228,13 @@ float App::freeCrib( RectT area )
         }
         return y - top;
     };
-    const float h = std::min( area.m_h, layout( 0.0f, false ) + 2.0f * pad - 4.0f );
+    // Where it would be cut off (portrait, below a tip of several lines): first without its heading (the tool
+    // „Zettel“ says what it is), then smaller down to the landscape sizes (no text below 16).
+    auto need = [&]() { return layout( 0.0f, false ) + 2.0f * pad - 4.0f; };
+    titled    = need() <= area.m_h;
+    while ( need() > area.m_h && k > 1.0f )
+        scale( std::max( 1.0f, k - 0.025f ) );
+    const float h = std::min( area.m_h, need() );
     m_ui.glass( { area.m_x, area.m_y, area.m_w, h }, 18.0f, GlassE::FLOATING );
     m_ui.clip( { area.m_x, area.m_y, area.m_w, h } );
     layout( area.m_y + pad - 2.0f, true );

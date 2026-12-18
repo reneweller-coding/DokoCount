@@ -43,7 +43,9 @@ Spiel, eine angefangene Lektion und das Beenden von der Startseite fragen vor de
 | Eingabe | Wirkung |
 |---|---|
 | Tippen, Linksklick | Karten, Knöpfe, Stiche, Rasterfelder (knapp daneben trifft den nächsten) |
-| Karte nach oben ziehen / lange halten (Touch) | spielen / groß ansehen, ohne zu spielen |
+| Karte der Hand antippen, nochmal antippen (Touch) | Karte heben (sie liegt dann ganz frei), spielen |
+| Karte nach oben ziehen / lange halten (Touch) | sofort spielen / groß ansehen, ohne zu spielen |
+| Wischen zur Seite (erster Start) | Seite vor oder zurück |
 | Wischen, Mausrad | Listen rollen (mit Schwung, federn an den Enden; ein Tipp hält an) |
 | Rechtsklick, Esc, Zurück-Taste (Android), Pfeil oben links | einen Schritt zurück |
 | Pfeiltasten, Tab, Umschalt+Tab | goldenen Rahmen bewegen |

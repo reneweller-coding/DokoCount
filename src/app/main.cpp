@@ -6,7 +6,8 @@
  *  --lesson A1 (start straight in a lesson; also probe, daily, mine, repeat, drill:carry and the other keys of drill.*
  *  in the texts), --screen
  *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freepractice|freelist|freetip|
- *  minehand|mineask|minedone|holdask|holdplay|holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
+ *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
+ *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
  *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
  *  first feedback, a wrong answer, „Nachzählen“, its result), kladdeend|statsend (Kladde, Statistik scrolled to the

@@ -220,28 +220,36 @@ float App::kladdePage( RectT page, bool wide )
     m_ui.draw( m_ui.text( "kladde.sub" ), x, top + ( wide ? 50.0f : 58.0f ), k.m_sub, theme::Soft );
     float y = top + ( wide ? 96.0f : 110.0f );
 
-    // The lessons: a row per course, a tile per lesson; its tint and its bar the share right, gold rimmed when
-    // mastered. A tap opens the course's lessons.
+    // The lessons: a row per course, a tile per lesson (in portrait six to a row, Layout.h: courseTiles()); its tint
+    // and its bar the share right, gold rimmed when mastered. A tap opens the course's lessons.
     {
-        const float tileH = wide ? 60.0f : 66.0f, rowH = wide ? tileH + 10.0f : tileH + 46.0f;
-        const float h     = 64.0f + 6 * rowH - 10.0f + PanelFoot;
-        const float in    = m_ui.panel( { x, y, w, h }, m_ui.text( "kladde.lessons" ) ) + 6.0f;
+        std::vector<const trainer::LessonT *> lists[ 6 ];
+        const float tilesX = wide ? x + 196.0f : x + PanelPad;
+        const float tilesW = wide ? w - 196.0f - PanelPad : w - 2.0f * PanelPad;
+        float       rowsH  = 0.0f;
         for ( int c = 0; c < 6; ++c )
         {
-            const char                            course = Courses[ c ];
-            std::vector<const trainer::LessonT *> list;
-            int                                   done = 0;
             for ( const trainer::LessonT &l : trainer::lessons() )
-                if ( l.m_course == course )
-                {
-                    list.push_back( &l );
-                    done += m_course.mastered( l.m_id ) ? 1 : 0;
-                }
-            const float       ry    = in + c * rowH;
+                if ( l.m_course == Courses[ c ] )
+                    lists[ c ].push_back( &l );
+            const float tilesH = courseTiles( static_cast<int>( lists[ c ].size() ), 0.0f, 0.0f, tilesW, wide ).m_h;
+            rowsH += wide ? tilesH + 10.0f : 38.0f + tilesH + 8.0f;
+        }
+        const float h  = 64.0f + rowsH - 10.0f + PanelFoot;
+        float       ry = m_ui.panel( { x, y, w, h }, m_ui.text( "kladde.lessons" ) ) + 6.0f;
+        for ( int c = 0; c < 6; ++c )
+        {
+            const char                                   course = Courses[ c ];
+            const std::vector<const trainer::LessonT *> &list   = lists[ c ];
+            int                                          done   = 0;
+            for ( const trainer::LessonT *l : list )
+                done += m_course.mastered( l->m_id ) ? 1 : 0;
+            const float tileTop = wide ? ry : ry + 38.0f;
+            const CourseTilesT tiles = courseTiles( static_cast<int>( list.size() ), tilesX, tileTop, tilesW, wide );
+            const float tileH = tiles.m_tiles.empty() ? 0.0f : tiles.m_tiles[ 0 ].m_h;
             const std::string name  = m_ui.text( std::string( "course." ) + course );
             const std::string count = m_ui.text( "kladde.course_done",
                                                  { std::to_string( done ), std::to_string( list.size() ) } );
-            RectT             tiles;
             if ( wide )
             {
                 m_ui.icon( courseIcon( course ), { x + PanelPad + 16.0f, ry + tileH * 0.5f }, 28.0f,
@@ -249,22 +257,19 @@ float App::kladdePage( RectT page, bool wide )
                 m_ui.draw( name, x + 66.0f, ry + 7.0f, m_ui.fitted( name, k.m_label, 118.0f, FontE::SEMIBOLD ),
                            theme::Cream, AlignE::LEFT, FontE::SEMIBOLD );
                 m_ui.draw( count, x + 66.0f, ry + 33.0f, m_ui.fitted( count, k.m_small, 122.0f ), theme::Soft );
-                tiles = { x + 196.0f, ry, w - 196.0f - PanelPad, tileH };
             }
             else
             {
                 m_ui.icon( courseIcon( course ), { x + PanelPad + 14.0f, ry + 16.0f }, 28.0f, theme::GoldText );
                 m_ui.draw( name, x + 62.0f, ry + 2.0f, k.m_label, theme::Cream, AlignE::LEFT, FontE::SEMIBOLD );
                 m_ui.draw( count, x + w - PanelPad, ry + 5.0f, k.m_small, theme::Soft, AlignE::RIGHT );
-                tiles = { x + PanelPad, ry + 38.0f, w - 2.0f * PanelPad, tileH };
             }
-            const std::vector<RectT> boxes =
-                tileRow( static_cast<int>( list.size() ), tiles, wide ? 78.0f : 64.0f, wide ? 8.0f : 6.0f );
+            ry += wide ? tiles.m_h + 10.0f : 38.0f + tiles.m_h + 8.0f;
             for ( size_t i = 0; i < list.size(); ++i )
             {
                 const std::string          &id    = list[ i ]->m_id;
                 const trainer::LessonStateT s     = m_course.state( id );
-                const Rectangle             b     = rectOf( boxes[ i ] );
+                const Rectangle             b     = rectOf( tiles.m_tiles[ i ] );
                 const float                 share = s.m_tasks > 0 ? static_cast<float>( s.m_right ) / s.m_tasks : 0.0f;
                 const bool                  hit   = m_ui.card( b, 12.0f, GlassE::PLAIN );
                 if ( s.m_tasks > 0 )
@@ -278,9 +283,9 @@ float App::kladdePage( RectT page, bool wide )
                            idInk, AlignE::CENTRE, FontE::SEMIBOLD );
                 const float py = b.y + 8.0f + idSize;
                 if ( s.m_tasks > 0 )
-                    m_ui.draw( std::to_string( static_cast<int>( 100.0f * share + 0.5f ) ) + ( wide ? " %" : "" ),
-                               b.x + b.width * 0.5f, py, m_ui.fitted( wide ? "100 %" : "100", pctSize, b.width - 6.0f ),
-                               theme::Soft, AlignE::CENTRE, FontE::MEDIUM );
+                    m_ui.draw( std::to_string( static_cast<int>( 100.0f * share + 0.5f ) ) + " %", b.x + b.width * 0.5f,
+                               py, m_ui.fitted( "100 %", pctSize, b.width - 6.0f ), theme::Soft, AlignE::CENTRE,
+                               FontE::MEDIUM );
                 else if ( !m_course.unlocked( id ) )
                     m_ui.icon( IconE::LOCK, { b.x + b.width * 0.5f, py + pctSize * 0.6f }, pctSize + 4.0f,
                                theme::Mute );

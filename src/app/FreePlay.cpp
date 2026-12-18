@@ -762,7 +762,9 @@ void App::freeTable()
             with = view.isPartner( p ) ? seatName( p ) : with;
         std::string line = mine ? m_ui.text( "free.your_turn" )
                                 : m_ui.text( "free.their_turn", { seatName( g.toPlay() ) } );
-        if ( !with.empty() )
+        if ( mine && m_picked )
+            line = m_ui.text( "hand.again" ); // a card picked by a first tap
+        else if ( !with.empty() )
             line += " · " + m_ui.text( "free.with", { with } );
         else if ( r.m_setup.m_kind == doko::ReserveE::SOLO && r.m_setup.m_soloist == 0 )
             line += " · " + m_ui.text( "free.alone" );

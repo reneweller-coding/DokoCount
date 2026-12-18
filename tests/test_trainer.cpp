@@ -1360,3 +1360,69 @@ TEST_CASE( "Meine Fehler keeps clearly costly cards, asks them again and drops t
     CHECK( due.front() == list[ 1 ].m_id );
     CHECK( due.back() == list[ 0 ].m_id );
 }
+
+/** @brief Test: in the games the player plays himself (A7, K8, P5, T3 and the Zählprobe's played tasks; the game of the
+ *         day is watched) he may say Re or Kontra as the session offers it (Lesson.cpp: the pill while
+ *         Game::mayCall()), played as the session plays (botTurn()): before his first and his second card exactly
+ *         while his party has said nothing (TSR 6.2.2, 6.4.7), not at his third card while the other party has said
+ *         nothing either. Deals where the partner speaks first exist: the first task of a plain autoplay of A7 (seed
+ *         1) is one, so the pill did not show there (docs/PLAN_1.4.md, section 10 after P7). */
+TEST_CASE( "play tasks: the player may announce up to his second card while his party has said nothing" )
+{
+    for ( const doko::RulesT &rules : { doko::RulesT(), doko::RulesT::tournament() } )
+    {
+        std::vector<TaskT> tasks;
+        for ( const char *id : { "A7", "K8", "P5", "T3" } )
+        {
+            const LessonT *lesson = findLesson( id );
+            REQUIRE( lesson != nullptr );
+            for ( std::uint64_t seed = 1; seed <= 30; ++seed )
+                tasks.push_back( makeTask( *lesson, 0, false, rules, seed ) );
+        }
+        for ( const TaskT &t : makeProbe( rules, 5 ) )
+            if ( t.m_play )
+                tasks.push_back( t );
+        CHECK_FALSE( makeDailyGame( rules, 100 ).m_play );
+        int offered = 0, spoken = 0;
+        for ( const TaskT &task : tasks )
+        {
+            REQUIRE( task.m_play );
+            doko::Game game = startPlay( task );
+            int        turn = 0; // the player's cards so far
+            while ( !game.isOver() )
+            {
+                if ( game.toPlay() != 0 )
+                {
+                    botTurn( task, game );
+                    continue;
+                }
+                const doko::PartyE own    = game.partyOf( 0 );
+                const bool         silent = game.calls( own ) == doko::CallE::NONE;
+                const bool         may    = game.mayCall( 0, doko::CallE::PARTY );
+                CAPTURE( task.m_lesson );
+                CAPTURE( task.m_seed );
+                CAPTURE( turn );
+                if ( turn < 2 )
+                    CHECK( may == silent );
+                else if ( turn == 2 && game.calls( doko::other( own ) ) == doko::CallE::NONE )
+                    CHECK_FALSE( may );
+                if ( turn == 0 )
+                {
+                    offered += may ? 1 : 0;
+                    spoken += silent ? 0 : 1;
+                }
+                game.play( game.legal().front() );
+                ++turn;
+            }
+        }
+        CHECK( offered > static_cast<int>( tasks.size() ) / 2 );
+        CHECK( spoken > 0 );
+    }
+    // The first task of A7 in a plain autoplay: the partner says Re before the player's first card.
+    const TaskT task = makeTask( *findLesson( "A7" ), 0, false, doko::RulesT(), 1 );
+    doko::Game  game = startPlay( task );
+    while ( game.toPlay() != 0 )
+        botTurn( task, game );
+    CHECK( game.calls( game.partyOf( 0 ) ) != doko::CallE::NONE );
+    CHECK_FALSE( game.mayCall( 0, doko::CallE::PARTY ) );
+}
