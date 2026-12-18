@@ -14,6 +14,7 @@ namespace
 {
 
 constexpr float MaxSideGap = 300.0f; ///< up and down skip boxes further to the side than this (canvas units)
+constexpr float SideStep   = 2000.0f; ///< left and right go to another row only when the start's row has no box ahead
 
 /** @brief The gap between two spans on a line (0 when they overlap).
  *  @param[in] a0 the first span's start
@@ -70,7 +71,8 @@ int bestAhead( const std::vector<FocusBoxT> &boxes, int from, int dx, int dy, in
         // Up and down do not jump far to the side (in the split view: not from the right half to the left one).
         if ( dy != 0 && gap > MaxSideGap )
             continue;
-        const float d = along + 2.0f * gap + 0.2f * across;
+        // Left and right stay in the row when there is a box in it (a row of cards above a row of tiles).
+        const float d = along + 2.0f * gap + 0.2f * across + ( dx != 0 && gap > 0.0f ? SideStep : 0.0f );
         if ( best < 0 || d < score )
         {
             best  = static_cast<int>( i );

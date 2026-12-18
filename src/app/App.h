@@ -1,6 +1,7 @@
 /** @file App.h
- *  @brief The screens of the trainer: the first start, the course map, a session (watching, playing, answering),
- *         its result, the notebook (Kladde), the evening log, the settings.
+ *  @brief The screens of the trainer: the first start, the home screen with its five areas (Lernen, Spielen, Kladde,
+ *         Statistik, Mehr with the settings), a session (watching, playing, answering), its result, the notebook
+ *         (Kladde), the evening log.
  *  @author DokoCount
  */
 #pragma once
@@ -11,6 +12,7 @@
 #include "trainer_core/Course.h"
 #include "trainer_core/Explain.h"
 #include "trainer_core/Learner.h"
+#include "trainer_core/Recommend.h"
 
 #include "doko_core/Game.h"
 #include "doko_core/Round.h"
@@ -52,8 +54,7 @@ enum class ScreenE
 {
     TITLE,    ///< the title picture at every start (Screens.cpp)
     INTRO,    ///< the first start
-    HOME,     ///< the course map
-    SETTINGS, ///< the settings
+    HOME,     ///< the home screen: the area of m_area (Lernen, Spielen, Mehr with the settings; Home.cpp)
     SESSION,  ///< a session's tasks
     RESULT,   ///< a session's result
     KLADDE,   ///< the notebook: statistics, badges
@@ -63,6 +64,25 @@ enum class ScreenE
     STATS,    ///< the free games, by the rules they were played with
     HANDENTRY, ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
     BAUSTEINE  ///< the sample of the building blocks of 1.4 (--screen bausteine; not in the menus, Bausteine.cpp)
+};
+
+/** The five areas of the home screen, in the order of the rail (docs/PLAN_1.4.md section 3). */
+enum class AreaE
+{
+    LEARN,  ///< Lernen: the recommendation, the small cards, the courses (and a course's lessons)
+    PLAY,   ///< Spielen: the free game and its choices, the game of the day
+    KLADDE, ///< Kladde: the notebook (ScreenE::KLADDE)
+    STATS,  ///< Statistik: the free games' statistics (ScreenE::STATS)
+    MORE,   ///< Mehr: the settings, the evening log, Blatt eingeben, the manual, the credits
+    COUNT   ///< the number of areas
+};
+
+/** The pages of the area „Mehr“ besides the settings. */
+enum class MorePageE
+{
+    MAIN,   ///< the entries and the settings
+    MANUAL, ///< where the manual is
+    CREDITS ///< where the parts of the app come from
 };
 
 /** Where a task stands. */
@@ -288,10 +308,88 @@ private:
     void title();
     /** @brief The first start: three pages, then the placement or the first lesson. */
     void intro();
-    /** @brief The course map. */
+    /** @brief The home screen: the navigation (rail or bar) and the page of the area shown (Home.cpp). */
     void home();
-    /** @brief The settings screen. */
-    void settings();
+    /** @brief Goes to an area: the pages of Lernen, Spielen and Mehr, or the screens Kladde and Statistik.
+     *  @param[in] area the area
+     */
+    void goArea( AreaE area );
+    /** @brief The area the screen shown belongs to (Kladde and Statistik are screens of their own).
+     *  @return the area
+     */
+    AreaE areaShown() const;
+    /** @brief The keys that switch the area: L1 and R1 on the gamepad, Ctrl+1 to Ctrl+5 (on the home screen, the
+     *         Kladde and the statistics). */
+    void areaKeys();
+    /** @brief Draws the rail (landscape) or the bar (portrait) of the five areas; a tap goes there.
+     *  @param[in] nav where it lies
+     *  @param[in] wide the rail at the left (else the bar at the bottom)
+     */
+    void drawNav( RectT nav, bool wide );
+    /** @brief The page „Lernen“: greeting, „Weiter lernen“, the free game, the small cards, the courses' tiles.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float learnPage( RectT page, bool wide );
+    /** @brief The card „Weiter lernen“: the one recommendation with its ring and the main action.
+     *  @param[in] box where
+     *  @param[in] wide the landscape canvas
+     *  @param[in] next the recommendation
+     */
+    void heroCard( Rectangle box, bool wide, const trainer::NextT &next );
+    /** @brief The height the card „Weiter lernen“ needs.
+     *  @param[in] width its width
+     *  @param[in] wide the landscape canvas
+     *  @param[in] next the recommendation
+     *  @return the height
+     */
+    float heroHeight( float width, bool wide, const trainer::NextT &next ) const;
+    /** @brief The title and the line below of the recommendation.
+     *  @param[in] next the recommendation
+     *  @return the title and the line
+     */
+    std::pair<std::string, std::string> heroText( const trainer::NextT &next ) const;
+    /** @brief Starts what „Weiter lernen“ recommends.
+     *  @param[in] next the recommendation
+     */
+    void startNext( const trainer::NextT &next );
+    /** @brief The card of the free game: the medallions of the three figures at the table, the level, the rating.
+     *  @param[in] box where
+     *  @param[in] wide the landscape canvas
+     */
+    void freeCard( Rectangle box, bool wide );
+    /** @brief The page of a course's lessons (m_courseOpen): a row per lesson with its stages and its state.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float coursePage( RectT page, bool wide );
+    /** @brief The page „Spielen“: the free game with its choices, the game of the day, „Meine Fehler“.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float playPage( RectT page, bool wide );
+    /** @brief The page „Mehr“: the entries (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft) and the settings in
+     *         four panels (Regeln, Ton und Musik, Anzeige, Fortschritt).
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float morePage( RectT page, bool wide );
+    /** @brief A page of text under „Mehr“ (the manual, the credits).
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] prefix the text keys' prefix ("manual", "credits"): title, then paragraphs 1, 2 ...
+     *  @return the height of the content
+     */
+    float textPage( RectT page, const std::string &prefix );
+    /** @brief A saved choice of m_progress.m_choices as a number.
+     *  @param[in] key the key
+     *  @param[in] fallback the value when it is not there
+     *  @return the value
+     */
+    int chosen( const char *key, int fallback ) const;
     /** @brief A session's screen. */
     void session();
     /** @brief The result of a session. */
@@ -605,7 +703,12 @@ private:
     trainer::ProgressT  m_progress;        ///< the player's progress
     trainer::Course     m_course;          ///< the course on it
     ScreenE             m_screen = ScreenE::HOME; ///< the screen shown
-    char                m_tab    = 'A';    ///< the course shown on the map
+    AreaE               m_area   = AreaE::LEARN; ///< the home screen's area (Kladde and Statistik return to it)
+    char                m_courseOpen = 0;  ///< the course whose lessons the area „Lernen“ lists (0: none)
+    MorePageE           m_morePage = MorePageE::MAIN; ///< the page of the area „Mehr“
+    float               m_pageScroll = 0.0f; ///< how far the page of the home screen is scrolled
+    float               m_pageHeight = 0.0f; ///< the height of that page's content (last frame)
+    Texture2D           m_appIcon = {};    ///< the app's icon at the top of the rail, loaded when first shown
     int                 m_introPage = 0;   ///< the page of the first start
     ScreenE             m_afterTitle = ScreenE::HOME; ///< where the title picture leads
     Texture2D           m_titleArt = {};   ///< the title picture, loaded while the title screen is shown
@@ -613,7 +716,6 @@ private:
     SessionT            m_session;         ///< the session running
     std::uint64_t       m_seed   = 1;      ///< the next task's seed
     double              m_now    = 0.0;    ///< the time of this frame
-    float               m_scroll = 0.0f;   ///< the course map's scroll
     std::string         m_logOwn;          ///< the evening log: the count being typed
     std::string         m_logActual;       ///< the evening log: the result being typed
     bool                m_logActualField = false; ///< the evening log: typing into the result

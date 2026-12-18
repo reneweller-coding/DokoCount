@@ -305,3 +305,73 @@ Offen:
 - Tastatur und Rechtsklick (P6) sind noch nicht belegt; `Ui::input()` erkennt die Tastatur aber schon.
 - Die Titel der alten Bildschirme sind noch Barlow; sie wechseln mit ihrer Umstellung.
 - APK nach P1: 30,9 MB (vorher 29 MB; Schriften, Zeichen-Atlas).
+
+### P2 Navigation und Startseite (18.12.2026)
+
+Fertig: Die Startseite (`ScreenE::HOME`, neu in `src/app/Home.cpp`) hat fünf Bereiche – Lernen, Spielen, Kladde,
+Statistik, Mehr – quer als Leiste links (96 breit, App-Zeichen oben, Mehr unten), hoch als Leiste unten; der Bereich
+ist gold markiert. L1/R1 und Strg+1 bis 5 wechseln ihn (auch aus Kladde und Statistik heraus). Titel, Startseite,
+Lektionsliste, Spielen und Mehr zeichnen auf der Querformat-Leinwand. Angesehen in 720 × 1280, 1280 × 720,
+1280 × 800, 1920 × 1080 und 2560 × 1080, mit neuem, halbem und ganz geschafftem Fortschritt.
+
+- **Lernen:** Begrüßung nach Tageszeit, Rang (Titel · Ort), Marken für Serie und Abzeichen (nur wenn über 0);
+  „Weiter lernen“ mit Ring und Hauptaktion „Weiter“; Karte „Freies Spiel“ mit den drei Medaillons, Stufe und
+  Wertung („Weiterspielen“, sobald eine Runde liegt); kleine Karten nur für das, was etwas zu tun hat; die sechs
+  Lehrgänge als Kacheln („n von m“ bzw. „neu“, Balken). Eine Kachel öffnet die Lektionen des Lehrgangs: je Lektion
+  eine Tafel mit Ring (Stufe, Haken, Schloss), Marke (neu, läuft, Prüfung läuft, geschafft, gesperrt), Name und
+  einer Zeile; gesperrte nennen, wonach sie sich öffnen. Zurück (Knopf, B, Esc) führt zu Lernen.
+- **Empfehlung** (`trainer::recommend`, `src/trainer_core/Recommend.h`, Tests in `tests/test_recommend.cpp`):
+  1. Einstufung, solange sie fehlt und noch keine Lektion gespielt wurde; 2. Wiederholen, wenn etwas fällig ist
+  (höchstens 10 Aufgaben, wie `reviewTasks`); 3. die angefangene, nicht geschaffte Lektion, zuerst die zuletzt
+  gespielte (`m_choices["last.lesson"]`, gesetzt in `startSession`); 4. die nächste offene, noch nicht begonnene
+  Lektion in der Reihenfolge der Lehrgänge; 5. alles geschafft: Spiel des Tages, wenn heute offen, sonst freies
+  Spiel. `trainer::todo` liefert die kleinen Karten, `trainer::courseCount` die Kacheln.
+- **Spielen:** freies Spiel mit Gegnerstufe, Spielart (freie Runde / Turnier) und Zählfrage als Wahlleisten und der
+  Hauptaktion; Spiel des Tages; „Meine Fehler“. Der Vorbehalt bietet dieselben Schalter weiter an.
+- **Mehr:** „Weiteres“ (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft – die beiden letzten als Textseiten),
+  dann die Einstellungen in vier Tafeln: Regeln, Ton und Musik, Anzeige, Fortschritt. Jede Zeile 64 hoch (hoch 80),
+  Werte als Wahlleiste (`Ui::segmented`); Tischdecke und Kartenrücken als Knopf mit dem Wert, der weiterschaltet,
+  darunter die Vorschau. Alle bisherigen Einstellungen samt Export/Import sind da; der alte Bildschirm
+  `settings()` ist entfernt, `--screen settings` öffnet Mehr.
+- **Titel:** Bild links (quer) bzw. oben (hoch), das in den Filz ausläuft, Logo, Zeile, Hauptaktion „Los geht's“,
+  Hinweiszeile. Alt+Enter startet nicht mehr zugleich.
+- **Bausteine dazu:** `Ui::beginScroll`/`endScroll` (Mausrad, Ziehen, der Fokus des Pads rollt mit; Boxen außer Sicht
+  nur fürs Pad), `Ui::segmented`, `Ui::card` (Glas zum Antippen), `Ui::preferFocus` (wo der Fokus beginnt: auf
+  „Weiter“), `Ui::shoulder`, `Ui::padPressed`, `hintLine( …, links )`; `areaLayout()` in `Layout.h`.
+- **Prüfhaken:** `--screen holdspielen`, `holdmehr`, `holdmanual`, `holdcredits`, `holdcourseA` … `holdcourseT`,
+  `holdscrollA` … `holdscrollT` und `holdscrollM` (ans Ende gerollt). `holdhome`, `settings`, `title`, `--lesson`,
+  `--screen free…`, `kladde`, `stats`, `log`, `handentry` laufen wie zuvor; der Autoplay-Lehrgang startet weiter
+  von der Startseite (Bereich Lernen). `tools/manual/shots.txt` und `tools/video/make_video.py` brauchten keine
+  Änderung (Namen gleich; „home“ und „settings“ zeigen nun Lernen und Mehr).
+
+Abweichungen vom Plan:
+
+- **Leiste hoch 112 statt 76:** Die Hochformat-Leinwand ist 720 breit, der Entwurf 405 (× 1,78); 76 Einheiten wären
+  am Telefon unter 48 dp. Schrift dort entsprechend größer (Wörter 20, Nebentext 21 bis 22).
+- **Hinweiszeile nur quer** (hoch läge sie über der Leiste; am Telefon gibt es weder Pad noch Tastatur). Für die
+  Tastatur zeigt sie nur, was schon geht: Strg+1–5 und Esc; Enter und Pfeile bewegen den Fokus erst mit P6.
+  Y öffnet auf Lernen das freie Spiel (wie im Entwurf).
+- **Einstufung** wird nur empfohlen, solange noch nichts gespielt wurde (wer mit A1 begann, soll nicht zurück).
+- **Keine Doppelung:** Was „Weiter lernen“ schon anbietet (Wiederholen, Spiel des Tages), fehlt unter den kleinen
+  Karten.
+- **Zählprobe „fällig“** ist neu festgelegt: ab 3 geschafften Augen-Lektionen und 14 Tage nach der letzten
+  (`ProbeAfter`, `ProbeEvery`, Startwerte).
+- **Spielen:** Die Spielart zu wechseln beginnt sofort eine neue Liste und gibt neu (wie im Vorbehalt); während
+  eines laufenden Spiels sind Spielart und Gegnerstufe gesperrt („erst nach dem Spiel“).
+- **Fokus:** Links/rechts bleiben in ihrer Reihe, solange dort etwas liegt (`Focus.cpp`, gilt für alle
+  Bildschirme; Test ergänzt). Ein Loslassen nach Ziehen (über 14 Einheiten) zählt nirgends mehr als Tippen.
+- **Kacheln:** Schrift der Kachel 22/17 statt 21/15 (nie unter 16); quer wachsen die Lehrgangskacheln in den Platz
+  darunter (130 bis 166 hoch, z. B. auf 1280 × 800).
+- **Layout:** `Layout.h` liefert den Rahmen der Bereiche (`areaLayout`: Leiste, rollbarer Bereich, Seite,
+  Hinweiszeile); die Seiten teilen ihn mit `columns()` selbst auf, weil ihre Höhe vom Inhalt abhängt (Karten, die
+  wegfallen; Schriftgröße).
+- **Name in der Begrüßung** (Abschnitt 3) ist nicht gebaut; die Begrüßung nennt keinen Namen.
+
+Offen für Renes Spielprobe (Deck, PC, Telefon):
+
+- Reihenfolge der Empfehlung, Abstand der Zählprobe, welche kleinen Karten erscheinen.
+- B auf „Lernen“ beendet das Programm wie bisher auf der Startseite (ohne Nachfrage; die Nachfrage kommt mit P6).
+- Auf Fenstern breiter als 16:9 (2560 × 1080) steht die Leinwand mittig: die Leiste liegt dann nicht am Fensterrand.
+- Kladde und Statistik sind noch die alten Bildschirme (P5); ihr Zurück führt in den Bereich, aus dem man kam.
+- Handbuch und Herkunft sind kurze Texte; das Handbuch selbst (Bilder, Kapitel) wird erst mit P7 neu gemacht.
+- APK nach P2: 30 578 KB (Android-Build ohne Installation).

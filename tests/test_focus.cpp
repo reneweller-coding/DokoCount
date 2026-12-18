@@ -108,3 +108,19 @@ TEST_CASE( "focus: found again after the boxes moved" )
     CHECK( nearestFocus( boxes, 500, 900 ) == 2 );
     CHECK( nearestFocus( {}, 0, 0 ) == -1 );
 }
+
+/** @brief Test: focus: left and right stay in their row. */
+TEST_CASE( "focus: left and right stay in their row" )
+{
+    // Three wide cards in a row, six tiles below them: right from the middle card is the right card, not the nearer
+    // tile below; from the last card of the row it goes down to the tiles only when nothing is ahead.
+    const std::vector<FocusBoxT> boxes = { box( 0, 300, 360, 70 ),    box( 375, 300, 360, 70 ),
+                                           box( 750, 300, 360, 70 ),  box( 0, 415, 170, 130 ),
+                                           box( 185, 415, 170, 130 ), box( 370, 415, 170, 130 ),
+                                           box( 555, 415, 170, 130 ), box( 740, 415, 170, 130 ),
+                                           box( 925, 415, 170, 130 ) };
+    CHECK( nextFocus( boxes, 1, 1, 0 ) == 2 );
+    CHECK( nextFocus( boxes, 1, -1, 0 ) == 0 );
+    CHECK( nextFocus( boxes, 2, 1, 0 ) == 8 );
+    CHECK( nextFocus( boxes, 4, 1, 0 ) == 5 );
+}

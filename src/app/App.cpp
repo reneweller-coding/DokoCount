@@ -1,5 +1,5 @@
 /** @file App.cpp
- *  @brief The course map, the flow of a session, its result and the badges.
+ *  @brief The frame of the app, the flow of a session, its result and the badges.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -121,8 +121,24 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::KLADDE;
     else if ( m_options.m_screen == "log" )
         m_screen = ScreenE::LOG;
-    else if ( m_options.m_screen == "settings" )
-        m_screen = ScreenE::SETTINGS;
+    else if ( m_options.m_screen == "settings" || m_options.m_screen == "holdmehr" )
+        m_area = AreaE::MORE;
+    else if ( m_options.m_screen == "holdmanual" || m_options.m_screen == "holdcredits" )
+    {
+        m_area     = AreaE::MORE;
+        m_morePage = m_options.m_screen == "holdmanual" ? MorePageE::MANUAL : MorePageE::CREDITS;
+    }
+    else if ( m_options.m_screen == "holdspielen" )
+        m_area = AreaE::PLAY;
+    else if ( m_options.m_screen.rfind( "holdcourse", 0 ) == 0 && m_options.m_screen.size() > 10 )
+        m_courseOpen = m_options.m_screen[ 10 ]; // holdcourseA ... holdcourseT: a course's lessons
+    else if ( m_options.m_screen.rfind( "holdscroll", 0 ) == 0 && m_options.m_screen.size() > 10 )
+    {
+        // holdscrollA ...: a course's lessons scrolled to the end; holdscrollM: the page „Mehr“ scrolled.
+        m_courseOpen = m_options.m_screen[ 10 ] == 'M' ? 0 : m_options.m_screen[ 10 ];
+        m_area       = m_options.m_screen[ 10 ] == 'M' ? AreaE::MORE : AreaE::LEARN;
+        m_pageScroll = -100000.0f;
+    }
     else if ( m_options.m_screen == "stats" )
         m_screen = ScreenE::STATS;
     else if ( m_options.m_screen == "handentry" )
@@ -182,10 +198,21 @@ bool App::frame()
 #endif
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
-        if ( m_screen == ScreenE::HOME || m_screen == ScreenE::TITLE )
+        // Back: out of a course's lessons or a page of „Mehr“, then from an area to „Lernen“, from there it quits.
+        if ( m_screen == ScreenE::TITLE )
             m_quit = true;
-        else
+        else if ( m_screen != ScreenE::HOME )
             m_screen = ScreenE::HOME;
+        else if ( m_courseOpen != 0 || m_morePage != MorePageE::MAIN )
+        {
+            m_courseOpen = 0;
+            m_morePage   = MorePageE::MAIN;
+            m_pageScroll = 0.0f;
+        }
+        else if ( m_area != AreaE::LEARN )
+            goArea( AreaE::LEARN );
+        else
+            m_quit = true;
     }
     // Start on the gamepad: home from anywhere, but it never quits.
     if ( m_ui.padHome() )
@@ -209,7 +236,6 @@ bool App::frame()
     case ScreenE::TITLE: title(); break;
     case ScreenE::INTRO: intro(); break;
     case ScreenE::HOME: home(); break;
-    case ScreenE::SETTINGS: settings(); break;
     case ScreenE::SESSION: session(); break;
     case ScreenE::RESULT: result(); break;
     case ScreenE::KLADDE: kladde(); break;
@@ -240,15 +266,19 @@ bool App::frame()
 
 CanvasE App::canvasOf() const
 {
-    return m_screen == ScreenE::BAUSTEINE ? CanvasE::LANDSCAPE : CanvasE::SPLIT;
+    switch ( m_screen )
+    {
+    case ScreenE::HOME:
+    case ScreenE::TITLE:
+    case ScreenE::BAUSTEINE: return CanvasE::LANDSCAPE;
+    default: return CanvasE::SPLIT;
+    }
 }
 
 float App::seamOf() const
 {
     switch ( m_screen )
     {
-    case ScreenE::HOME: return 640.0f;
-    case ScreenE::SETTINGS: return 600.0f;
     case ScreenE::KLADDE: return 650.0f;
     case ScreenE::STATS: return 668.0f;
     case ScreenE::LOG: return 547.0f;
@@ -339,188 +369,8 @@ std::string App::status( const std::string &id ) const
     if ( s.m_tasks == 0 )
         return m_ui.text( "status.new" );
     const trainer::LessonT *lesson = trainer::findLesson( id );
-    return m_ui.text( "status.rung", { std::to_string( s.m_rung + 1 ), std::to_string( lesson->m_rungs.size() ) } );
-}
-
-void App::home()
-{
-    const int series = trainer::streak( m_progress.m_days, today() );
-    m_ui.draw( m_ui.text( "app.title" ), 30.0f, 22.0f, 56.0f, colours::Gold );
-    m_ui.draw( m_ui.text( "place." + std::to_string( place() ) ) + " · " + m_ui.text( trainer::titleKey( m_progress ) ), 30.0f,
-               86.0f, 26.0f, colours::Light );
-    m_ui.draw( m_ui.text( "home.series", { std::to_string( series ) } ), CanvasW - 30.0f, 34.0f, 26.0f, colours::Soft,
-               AlignE::RIGHT );
-    m_ui.draw( m_ui.text( "home.badges" ) + ": " + std::to_string( m_progress.m_badges.size() ), CanvasW - 30.0f, 70.0f,
-               26.0f, colours::Soft, AlignE::RIGHT );
-
-    // The courses as tabs.
-    const char tabs[] = { 'A', 'K', 'P', 'B', 'S', 'T' };
-    const int  count  = static_cast<int>( sizeof( tabs ) );
-    const float tabW  = ( CanvasW - 40.0f - ( count - 1 ) * 6.0f ) / count;
-    for ( int i = 0; i < count; ++i )
-    {
-        const Rectangle   box   = { 20.0f + i * ( tabW + 6.0f ), 130.0f, tabW, 64.0f };
-        const bool        on    = m_tab == tabs[ i ];
-        const std::string label = m_ui.text( std::string( "course." ) + tabs[ i ] );
-        // The longer names a little smaller, so that six tabs fit.
-        const float size = std::min( 28.0f, 28.0f * ( tabW - 12.0f ) / std::max( 1.0f, m_ui.width( label, 28.0f ) ) );
-        if ( m_ui.button( box, label, size, true, on ? colours::Gold : Fade( colours::Paper, 0.8f ) ) )
-        {
-            m_tab    = tabs[ i ];
-            m_scroll = 0.0f;
-        }
-        // The course's progress as a thin bar along the tab's foot.
-        int all = 0, mastered = 0;
-        for ( const trainer::LessonT &l : trainer::lessons() )
-            if ( l.m_course == tabs[ i ] )
-            {
-                ++all;
-                mastered += m_course.mastered( l.m_id ) ? 1 : 0;
-            }
-        const Rectangle bar = { box.x + 14.0f, box.y + box.height - 13.0f, box.width - 28.0f, 4.0f };
-        DrawRectangleRounded( bar, 1.0f, 4, Fade( colours::Ink, 0.15f ) );
-        if ( mastered > 0 )
-            DrawRectangleRounded( { bar.x, bar.y, bar.width * mastered / std::max( 1, all ), bar.height }, 1.0f, 4,
-                                  on ? Color{ 40, 110, 60, 255 } : Color{ 60, 140, 80, 255 } );
-    }
-
-    // The lessons of the course, scrollable.
-    std::vector<const trainer::LessonT *> list;
-    for ( const trainer::LessonT &l : trainer::lessons() )
-        if ( l.m_course == m_tab )
-            list.push_back( &l );
-    // Landscape: the menu (header, tabs, the buttons) left of the cut, the lessons right of it.
-    const bool  wide = m_ui.split();
-    const float top = wide ? m_ui.seam() + 16.0f : 214.0f, bottom = wide ? CanvasH - 16.0f : 930.0f, rowH = 104.0f;
-    const float content = list.size() * rowH;
-    m_scroll            = std::clamp( m_scroll + GetMouseWheelMove() * 60.0f, std::min( 0.0f, bottom - top - content ), 0.0f );
-    if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( m_ui.pointer(), { 0, top, CanvasW, bottom - top } ) )
-        m_scroll = std::clamp( m_scroll + GetMouseDelta().y / std::max( 0.1f, m_ui.scale() ),
-                               std::min( 0.0f, bottom - top - content ), 0.0f );
-    const bool dragging = std::abs( GetMouseDelta().y ) > 2.0f;
-    m_ui.clip( { 0.0f, top, CanvasW, bottom - top } );
-    std::string next; // the lesson the autoplay takes
-    float       y = top + m_scroll;
-    for ( const trainer::LessonT *l : list )
-    {
-        const std::string &id   = l->m_id;
-        const bool         open = m_course.unlocked( id );
-        const bool         done = m_course.mastered( id );
-        const Rectangle    row  = { 30.0f, y, CanvasW - 60.0f, rowH - 12.0f };
-        const Color        dark = { 40, 120, 60, 255 };
-        DrawRectangleRounded( { row.x + 2, row.y + 4, row.width, row.height }, 0.2f, 8,
-                              Fade( BLACK, open ? 0.22f : 0.08f ) );
-        DrawRectangleRounded( row, 0.2f, 8, open ? colours::Paper : Fade( colours::Paper, 0.25f ) );
-        if ( done )
-            DrawRectangleRounded( { row.x, row.y, 10.0f, row.height }, 1.0f, 4, colours::Gold );
-        const Color ink = open ? colours::Ink : Fade( colours::Ink, 0.55f );
-        m_ui.draw( m_ui.text( "lesson." + id ), row.x + 24, row.y + 10, 36.0f, ink );
-        // The line about the lesson shrinks a little where it would run into the stages' pips.
-        const std::string about = m_ui.text( "lesson." + id + ".about" );
-        const float       room  = row.width - 48.0f - ( open ? 26.0f + 20.0f * l->m_rungs.size() + 8.0f : 0.0f );
-        const float       aboutSize =
-            std::max( 18.0f, std::min( 23.0f, 23.0f * room / std::max( 1.0f, m_ui.width( about, 23.0f ) ) ) );
-        m_ui.draw( about, row.x + 24, row.y + 56 + ( 23.0f - aboutSize ) * 0.5f, aboutSize, Fade( ink, 0.72f ) );
-        m_ui.draw( status( id ), row.x + row.width - 16, row.y + 12, 24.0f, done ? dark : Fade( ink, 0.8f ), AlignE::RIGHT );
-        // The stages as pips under the status: filled the rungs climbed, a ring the one now, a diamond the stage
-        // test (gold when passed, outlined gold while it runs).
-        if ( open )
-        {
-            const trainer::LessonStateT s     = m_course.state( id );
-            const int                   rungs = static_cast<int>( l->m_rungs.size() );
-            const float                 cy    = row.y + 68.0f;
-            float                       cx    = row.x + row.width - 26.0f;
-            if ( done )
-                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, colours::Gold );
-            else if ( s.m_testing )
-            {
-                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, colours::Gold );
-                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 13.0f, colours::Paper );
-            }
-            else
-                m_ui.drawPip( PipE::DIAMONDS, { cx, cy }, 24.0f, Fade( colours::Ink, 0.15f ) );
-            cx -= 26.0f;
-            for ( int r = rungs - 1; r >= 0; --r, cx -= 20.0f )
-            {
-                const bool climbed = done || r < s.m_rung;
-                const bool now     = !done && r == s.m_rung && s.m_tasks > 0;
-                if ( climbed )
-                    DrawCircleV( { cx, cy }, 6.5f, dark );
-                else if ( now )
-                {
-                    DrawCircleV( { cx, cy }, 6.5f, Fade( dark, 0.25f ) );
-                    DrawRing( { cx, cy }, 5.0f, 7.0f, 0.0f, 360.0f, 24, dark );
-                }
-                else
-                    DrawRing( { cx, cy }, 5.0f, 6.5f, 0.0f, 360.0f, 24, Fade( colours::Ink, 0.22f ) );
-            }
-        }
-        // A row out of view is for the gamepad only; when its focus goes there, the list scrolls to show it.
-        const bool inView = row.y >= top - 1 && row.y + row.height <= bottom + 1;
-        // Out of view the box stays at the list's edge, so that the focus finds it on the list's side of the cut.
-        Rectangle focusBox = row;
-        if ( !inView && wide )
-            focusBox.y = row.y < top ? top - row.height * 0.5f : bottom - row.height * 0.5f;
-        if ( open && !dragging && m_ui.tapped( focusBox, inView ? TargetE::BUTTON : TargetE::HIDDEN ) )
-            startSession( id );
-        if ( open && !dragging && !inView && m_ui.focused() )
-            m_scroll = std::clamp( m_scroll + ( row.y < top ? top - row.y + 8.0f : bottom - row.y - row.height - 8.0f ),
-                                   std::min( 0.0f, bottom - top - content ), 0.0f );
-        y += rowH;
-    }
-    EndScissorMode();
-    for ( const trainer::LessonT &l : trainer::lessons() )
-        if ( next.empty() && m_course.unlocked( l.m_id ) && !m_course.mastered( l.m_id ) )
-            next = l.m_id;
-
-    // The other screens: three rows.
-    const bool        dailyDone = m_progress.m_dailyDone == today();
-    const int         due       = static_cast<int>( m_course.due( today() ).size() );
-    const std::string drill     = trainer::drillKind( m_progress );
-    const float       w3 = 213.0f, gap = 10.0f, x0 = 30.0f;
-    const float       bh = wide ? 92.0f : 76.0f;
-    const float       ry[ 3 ] = { wide ? 226.0f : 944.0f, wide ? 332.0f : 1033.0f, wide ? 438.0f : 1122.0f };
-    if ( m_ui.button( { x0, ry[ 0 ], w3, bh }, m_ui.text( "home.free" ), 28.0f, true, colours::Gold ) )
-        startFreeGame();
-    if ( m_ui.button( { x0 + w3 + gap, ry[ 0 ], w3, bh }, m_ui.text( dailyDone ? "home.daily.done" : "home.daily" ),
-                      24.0f ) )
-        startDaily();
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 0 ], w3, bh }, m_ui.text( "home.probe" ), 28.0f ) )
-        startProbe();
-    // The second row: what comes back. Long labels are written smaller so that they stay on their button.
-    auto fit = [&]( const std::string &label, float size )
-    { return std::min( size, size * ( w3 - 18.0f ) / std::max( 1.0f, m_ui.width( label, size ) ) ); };
-    const int         mine       = static_cast<int>( trainer::dueMistakes( m_progress.m_mistakes, today() ).size() );
-    const std::string repeatText = m_ui.text( "home.repeat", { std::to_string( due ) } );
-    const std::string drillText =
-        drill.empty() ? m_ui.text( "home.drill.none" ) : m_ui.text( "home.drill", { m_ui.text( "drill." + drill ) } );
-    const std::string mineText = m_ui.text( "home.mine", { std::to_string( mine ) } );
-    if ( m_ui.button( { x0, ry[ 1 ], w3, bh }, repeatText, fit( repeatText, 24.0f ), due > 0 ) )
-        startRepeat();
-    if ( m_ui.button( { x0 + w3 + gap, ry[ 1 ], w3, bh }, drillText, fit( drillText, 24.0f ), !drill.empty() ) )
-        startDrill( drill );
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 1 ], w3, bh }, mineText, fit( mineText, 24.0f ), mine > 0 ) )
-        startMistakes();
-    if ( m_ui.button( { x0, ry[ 2 ], w3, bh }, m_ui.text( "home.kladde" ), 28.0f ) )
-        m_screen = ScreenE::KLADDE;
-    if ( m_ui.button( { x0 + w3 + gap, ry[ 2 ], w3, bh }, m_ui.text( "home.log" ), 24.0f ) )
-        m_screen = ScreenE::LOG;
-    if ( m_ui.button( { x0 + 2 * ( w3 + gap ), ry[ 2 ], w3, bh }, m_ui.text( "ui.settings" ), 24.0f ) )
-        m_screen = ScreenE::SETTINGS;
-
-    // --screen holdhome keeps the autoplay on the course map (the gamepad's pictures).
-    if ( m_options.m_autoplay && m_now > m_autoAt && m_options.m_screen != "holdhome" )
-    {
-        if ( next.empty() )
-            m_autoDone = true;
-        else
-        {
-            const trainer::LessonT *l = trainer::findLesson( next );
-            m_tab                     = l->m_course;
-            startSession( next );
-        }
-        m_autoAt = m_now + pause( 0.05, 3.0 );
-    }
+    const int rungs = static_cast<int>( lesson->m_rungs.size() );
+    return m_ui.text( "status.rung", { std::to_string( std::min( s.m_rung + 1, rungs ) ), std::to_string( rungs ) } );
 }
 
 void App::startSession( const std::string &lesson )
@@ -531,6 +381,8 @@ void App::startSession( const std::string &lesson )
     m_session.m_total         = l ? l->m_session : 1;
     m_session.m_errorsBefore  = m_progress.m_errors;
     m_screen                  = ScreenE::SESSION;
+    if ( l && lesson != "A0" )
+        m_progress.m_choices[ "last.lesson" ] = lesson; // „Weiter lernen“ continues the lesson played last
     startTask();
     if ( l && ( l->m_course == 'T' || l->m_course == 'S' ) )
         m_session.m_phase = PhaseE::INTRO; // the technique, or the stage's principle (Spielführung), is explained first
