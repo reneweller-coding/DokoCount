@@ -1,18 +1,25 @@
 /** @file Ui.h
  *  @brief What the screens share: the virtual canvas, texts, the font, card pictures, buttons and sounds.
  *
- *  Everything is drawn on a canvas of 720 x 1280 (a texture at twice that size) that is then shown in the window:
- *  in portrait as a whole, with bars at the sides; in landscape (every screen) split in two at a seam (700 at the
- *  table): the top part on the left, the rest on the right, so that text is as large as at the table. Touch and
- *  mouse are mapped back onto the canvas. A gamepad moves a focus between everything that can be tapped (D-pad or
- *  left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder buttons go along the hand (Steam
- *  Deck). The focus shows once the gamepad is used and hides again on touch or mouse.
+ *  Everything is drawn on a canvas (Canvas.h) that is then shown in the window. The screens of 1.3 draw on 720 x
+ *  1280: in portrait as a whole, with bars at the sides; in landscape split in two at a seam (700 at the table): the
+ *  top part on the left, the rest on the right. Screens of the look of 1.4 opt into the landscape canvas
+ *  (beginFrame( CanvasE::LANDSCAPE )): 1280 x 720 to 800 on a wide window, 720 x 1280 otherwise, without a seam.
+ *  The canvas texture has about twice the window's pixels and is reduced when shown (smooth edges and text). The
+ *  felt with its lamp light is drawn over the whole window, so it fills the bars and the halves join without an
+ *  edge. Touch and mouse are mapped back onto the canvas. A gamepad moves a focus between everything that can be
+ *  tapped (D-pad or left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder buttons go along the
+ *  hand (Steam Deck). The focus shows once the gamepad is used (on the Steam Deck from the start) and hides again on
+ *  touch or mouse. Ui remembers the kind of input used last (input()); hover effects and the hint line follow it.
  *
  *  @author DokoCount
  */
 #pragma once
 
 #include "app/Audio.h"
+#include "app/Canvas.h"
+#include "app/IconAtlas.h"
+#include "app/Theme.h"
 
 #include "doko_core/Card.h"
 
@@ -25,27 +32,101 @@
 namespace app
 {
 
-constexpr float CanvasW = 720.0f;  ///< the canvas' width
-constexpr float CanvasH = 1280.0f; ///< the canvas' height
+constexpr float CanvasW   = PortraitW;     ///< the width of the canvas of the old screens (SPLIT, PORTRAIT)
+constexpr float CanvasH   = PortraitH;     ///< the height of the canvas of the old screens (SPLIT, PORTRAIT)
 constexpr float CardRatio = 91.0f / 59.0f; ///< height over width of a Doppelkopf card
 constexpr float SplitAt   = 700.0f;        ///< in the split landscape view: where the canvas is cut
-constexpr float Detail    = 2.0f;          ///< the canvas texture's pixels per canvas unit
 
-/** The colours of the app. */
+/** The colours of the screens of 1.3, now names for the palette of Theme.h. */
 namespace colours
 {
-constexpr Color Felt      = { 22, 92, 58, 255 };    ///< the table
-constexpr Color FeltDark  = { 15, 66, 42, 255 };    ///< the bars and panels
-constexpr Color Paper     = { 247, 242, 229, 255 }; ///< buttons
-constexpr Color Ink       = { 34, 30, 28, 255 };    ///< text on paper
-constexpr Color Light     = { 236, 240, 230, 255 }; ///< text on the felt
-constexpr Color Soft      = { 186, 210, 192, 255 }; ///< secondary text on the felt
-constexpr Color Gold      = { 232, 190, 90, 255 };  ///< highlights
-constexpr Color Good      = { 120, 200, 120, 255 }; ///< right
-constexpr Color Bad       = { 236, 120, 100, 255 }; ///< wrong
-constexpr Color Amber     = { 240, 172, 82, 255 };  ///< a gentle "not quite" in the lessons' feedback
-constexpr Color Panel     = { 0, 0, 0, 52 };        ///< the translucent ground of a panel on the felt
+constexpr Color Felt     = theme::FeltMid;  ///< the table
+constexpr Color FeltDark = theme::FeltDeep; ///< medals and badges on the table
+constexpr Color Paper    = theme::Paper;    ///< fields, rows and slips of paper
+constexpr Color Ink      = theme::Ink;      ///< text on paper
+constexpr Color Light    = theme::Cream;    ///< text on the felt
+constexpr Color Soft     = theme::Soft;     ///< secondary text on the felt
+constexpr Color Gold     = theme::Gold;     ///< highlights; a button of this colour is the main action
+constexpr Color Good     = theme::Mint;     ///< right
+constexpr Color Bad      = theme::Amber;    ///< wrong (amber, not red: no punishment)
+constexpr Color Amber    = theme::Amber;    ///< a gentle "not quite" in the lessons' feedback
+constexpr Color Panel    = theme::Glass;    ///< the translucent ground of a panel on the felt
 } // namespace colours
+
+/** The font of a text (docs/PLAN_1.4.md section 3). */
+enum class FontE
+{
+    TEXT,     ///< Barlow Regular: running text (the default)
+    MEDIUM,   ///< Barlow Medium: list entries, numbers on keys
+    SEMIBOLD, ///< Barlow SemiBold: buttons, names, small headings
+    TITLE     ///< Fraunces SemiBold: titles and headings
+};
+
+/** The rank of a pill button. */
+enum class PillE
+{
+    PRIMARY,  ///< the main action: gold, dark text, a soft shadow; at most one a screen
+    SECONDARY ///< glass with a fine light rim, cream text
+};
+
+/** The look of a chip. */
+enum class ChipE
+{
+    NEUTRAL, ///< glass, cream text
+    GOLDEN,  ///< gold tint: streaks, announcements (GOLD is a colour of raylib)
+    MINT,    ///< right
+    AMBER    ///< not quite
+};
+
+/** The ground of a glass panel. */
+enum class GlassE
+{
+    PLAIN,   ///< white at 6.5 % with a fine rim
+    HIGH,    ///< white at 11 % (raised, e.g. an answer field's frame)
+    GOLDEN,  ///< a gold tint fading to glass from the top left (the recommendation)
+    FLOATING ///< plain glass with a soft shadow beneath (over cards or the table)
+};
+
+/** A part of the segmented progress band of a lesson. */
+enum class BandE
+{
+    OPEN,    ///< still to come
+    RIGHT,   ///< answered right (mint)
+    CLOSE,   ///< answered not quite (amber)
+    CURRENT  ///< the task now (gold)
+};
+
+/** The kind of input used last; hover effects, the focus ring and the hint line follow it. */
+enum class InputE
+{
+    TOUCH,    ///< a finger (Android)
+    MOUSE,    ///< the mouse
+    KEYBOARD, ///< a key
+    PAD       ///< a gamepad (from the start on the Steam Deck)
+};
+
+/** A gamepad button in the hint line. */
+enum class PadE
+{
+    A,     ///< the lower face button (green)
+    B,     ///< the right face button (red)
+    X,     ///< the left face button (blue)
+    Y,     ///< the upper face button (yellow)
+    L1,    ///< the left shoulder button
+    R1,    ///< the right shoulder button
+    L2,    ///< the left trigger
+    R2,    ///< the right trigger
+    START, ///< the Start (Menu) button
+    SELECT ///< the Select (View) button
+};
+
+/** An entry of the hint line: the gamepad's glyphs or the key caps, then a word. */
+struct HintT
+{
+    std::vector<PadE>        m_pads; ///< the gamepad's buttons (shown after a gamepad was used)
+    std::vector<std::string> m_keys; ///< the keys' caps, e.g. "Enter" (shown after the keyboard was used)
+    std::string              m_word; ///< what they do
+};
 
 /** The four suits, for drawn pips (celebrations, emblems). */
 enum class PipE
@@ -91,6 +172,38 @@ public:
      *  @param[in] seam where the canvas is cut in the split view (300 to 980); nothing may cross it
      */
     void beginFrame( bool split, float seam = SplitAt );
+
+    /** @brief Fits the new canvas to the window and reads the input; call at the start of each frame of a screen
+     *         that is drawn for the landscape canvas.
+     *  @param[in] wanted LANDSCAPE: 1280 x 720 to 800 on a wide window, 720 x 1280 otherwise; PORTRAIT: always
+     *             720 x 1280 (SPLIT counts as LANDSCAPE)
+     */
+    void beginFrame( CanvasE wanted );
+
+    /** @brief The canvas of this frame.
+     *  @return SPLIT, PORTRAIT or LANDSCAPE
+     */
+    CanvasE layer() const { return m_fit.m_layer; }
+
+    /** @brief The canvas of this frame with its size and place in the window.
+     *  @return the fit
+     */
+    const CanvasFitT &fit() const { return m_fit; }
+
+    /** @brief The width of this frame's canvas.
+     *  @return 720 or 1280
+     */
+    float canvasWidth() const { return m_fit.m_w; }
+
+    /** @brief The height of this frame's canvas.
+     *  @return 1280, or 720 to 800 in landscape
+     */
+    float canvasHeight() const { return m_fit.m_h; }
+
+    /** @brief The kind of input used last.
+     *  @return touch, mouse, keyboard or gamepad
+     */
+    InputE input() const { return m_input; }
 
     /** @brief Starts drawing onto the canvas. */
     void beginCanvas();
@@ -166,8 +279,11 @@ public:
      *  @param[in] size its height
      *  @param[in] colour its colour
      *  @param[in] align how x is meant
+     *  @param[in] font the font (Barlow Regular unless said)
+     *  @param[in] spacing extra space between letters, in canvas units (small headings in capitals)
      */
-    void draw( const std::string &text, float x, float y, float size, Color colour, AlignE align = AlignE::LEFT ) const;
+    void draw( const std::string &text, float x, float y, float size, Color colour, AlignE align = AlignE::LEFT,
+               FontE font = FontE::TEXT, float spacing = 0.0f ) const;
 
     /** @brief Draws a text broken into lines inside a width.
      *  @param[in] text the text
@@ -177,33 +293,215 @@ public:
      *  @param[in] size the height of a line
      *  @param[in] colour the colour
      *  @param[in] align how x is meant
+     *  @param[in] font the font
      *  @return the height used
      */
     float drawWrapped( const std::string &text, float x, float y, float width, float size, Color colour,
-                       AlignE align = AlignE::LEFT ) const;
+                       AlignE align = AlignE::LEFT, FontE font = FontE::TEXT ) const;
 
     /** @brief The width of a text.
      *  @param[in] text the text
      *  @param[in] size its height
+     *  @param[in] font the font
+     *  @param[in] spacing extra space between letters
      *  @return the width on the canvas
      */
-    float width( const std::string &text, float size ) const;
+    float width( const std::string &text, float size, FontE font = FontE::TEXT, float spacing = 0.0f ) const;
 
     /** @brief The height drawWrapped() would use, without drawing.
      *  @param[in] text the text
      *  @param[in] width the width
      *  @param[in] size the height of a line
+     *  @param[in] font the font
      *  @return the height
      */
-    float measureWrapped( const std::string &text, float width, float size ) const;
+    float measureWrapped( const std::string &text, float width, float size, FontE font = FontE::TEXT ) const;
 
-    /** @brief Draws the felt: the table colour with a fine grain and a soft vignette (each half on its own in the
-     *         split view, so nothing straddles the cut).
+    /** @brief The largest size up to a wish at which a text fits a width (shrink to fit).
+     *  @param[in] text the text
+     *  @param[in] size the size wished for
+     *  @param[in] room the width there is
+     *  @param[in] font the font
+     *  @return the size, at most size
+     */
+    float fitted( const std::string &text, float size, float room, FontE font = FontE::TEXT ) const;
+
+    /** @brief A small heading in capitals with wide letters (section headings: "FARBEN", "LEHRGÄNGE").
+     *  @param[in] text the heading (written as it is; the text files hold it in capitals)
+     *  @param[in] x the left edge
+     *  @param[in] y the top
+     *  @param[in] size its height (13 to 16)
+     *  @param[in] colour its colour (theme::Mute, or theme::GoldText over a recommendation)
+     */
+    void heading( const std::string &text, float x, float y, float size = 15.0f, Color colour = theme::Mute ) const;
+
+    /** @brief Draws an icon of the atlas, tinted.
+     *  @param[in] icon the icon (nothing for IconE::NONE)
+     *  @param[in] centre where its middle goes
+     *  @param[in] size its width and height
+     *  @param[in] tint its colour
+     */
+    void icon( IconE icon, Vector2 centre, float size, Color tint ) const;
+
+    /** @brief Draws a soft shadow under a rounded box (the precomputed nine-patch texture).
+     *  @param[in] box the box that casts it
+     *  @param[in] radius the box's corner radius
+     *  @param[in] blur how far the shadow spreads beyond the edge
+     *  @param[in] alpha how dark, 0 to 1
+     *  @param[in] dy how far it falls below the box
+     *  @param[in] colour its colour (black; a colour for a glow)
+     */
+    void shadow( Rectangle box, float radius, float blur = 18.0f, float alpha = 0.28f, float dy = 6.0f,
+                 Color colour = BLACK ) const;
+
+    /** @brief Fills a rounded box with a gradient (smooth corners, any radius up to a pill).
+     *  @param[in] box the box
+     *  @param[in] radius the corner radius (clamped to half the shorter side)
+     *  @param[in] from the colour at the top (or top left)
+     *  @param[in] to the colour at the bottom (or bottom right)
+     *  @param[in] diagonal from the top left to the bottom right instead of top to bottom
+     */
+    void fillRounded( Rectangle box, float radius, Color from, Color to, bool diagonal = false ) const;
+
+    /** @brief Draws a glass panel: translucent, corners of 22, a fine light rim; the felt shows through.
+     *  @param[in] box where
+     *  @param[in] radius the corner radius
+     *  @param[in] kind its ground
+     */
+    void glass( Rectangle box, float radius = 22.0f, GlassE kind = GlassE::PLAIN ) const;
+
+    /** @brief A pill button (fully round ends) with an optional leading icon: drawn, true when tapped this frame.
+     *  @param[in] box where (56 high in landscape, 64 in portrait)
+     *  @param[in] label its text
+     *  @param[in] rank PRIMARY (gold, at most one a screen) or SECONDARY (glass)
+     *  @param[in] icon the icon before the text, or IconE::NONE
+     *  @param[in] enabled whether it reacts
+     *  @param[in] size the text's height (0: from the height, 22 at 56)
+     *  @return true when tapped
+     */
+    bool pill( Rectangle box, const std::string &label, PillE rank = PillE::SECONDARY, IconE icon = IconE::NONE,
+               bool enabled = true, float size = 0.0f ) const;
+
+    /** @brief A round tool button of glass with an icon and a small word below (Tipp, Zettel, Zurücknehmen).
+     *  @param[in] centre the circle's middle
+     *  @param[in] icon the icon
+     *  @param[in] word the word below (empty for none)
+     *  @param[in] on switched on (a gold tint: the crib sheet shown)
+     *  @param[in] diameter the circle's size (56 to 60)
+     *  @param[in] enabled whether it reacts
+     *  @return true when tapped
+     */
+    bool toolButton( Vector2 centre, IconE icon, const std::string &word, bool on = false, float diameter = 60.0f,
+                     bool enabled = true ) const;
+
+    /** @brief A tile: glass with a gold icon, a title, a line below and a progress bar (courses, lessons).
+     *  @param[in] box where
+     *  @param[in] icon the icon (IconE::NONE: none)
+     *  @param[in] title its title
+     *  @param[in] sub the line below (empty for none)
+     *  @param[in] progress the bar's share, 0 to 1 (below 0: no bar)
+     *  @param[in] enabled whether it reacts (locked tiles are faint)
+     *  @return true when tapped
+     */
+    bool tile( Rectangle box, IconE icon, const std::string &title, const std::string &sub, float progress = -1.0f,
+               bool enabled = true ) const;
+
+    /** @brief The width chip() takes.
+     *  @param[in] text the text
+     *  @param[in] icon the icon or IconE::NONE
+     *  @param[in] height the chip's height
+     *  @return the width
+     */
+    float chipWidth( const std::string &text, IconE icon = IconE::NONE, float height = 34.0f ) const;
+
+    /** @brief A chip: a small pill with an optional icon that shows a state ("Re angesagt", a streak, a badge).
+     *  @param[in] x the left edge (the right edge for AlignE::RIGHT, the middle for CENTRE)
+     *  @param[in] y the top
+     *  @param[in] text the text
+     *  @param[in] icon the icon or IconE::NONE
+     *  @param[in] kind its colours
+     *  @param[in] align how x is meant
+     *  @param[in] height its height (34; 28 in tight places)
+     *  @return its width
+     */
+    float chip( float x, float y, const std::string &text, IconE icon = IconE::NONE, ChipE kind = ChipE::NEUTRAL,
+                AlignE align = AlignE::LEFT, float height = 34.0f ) const;
+
+    /** @brief A progress ring with a text in the middle ("3/5").
+     *  @param[in] centre the middle
+     *  @param[in] radius the outer radius (46 at 92 across)
+     *  @param[in] share how much of it is gold, 0 to 1
+     *  @param[in] label the text in the middle
+     */
+    void progressRing( Vector2 centre, float radius, float share, const std::string &label ) const;
+
+    /** @brief A progress bar: a rounded track with a gold part.
+     *  @param[in] box where (8 high in tiles)
+     *  @param[in] share the filled part, 0 to 1
+     *  @param[in] colour the filled part's colour
+     */
+    void progressBar( Rectangle box, float share, Color colour = theme::Gold ) const;
+
+    /** @brief The segmented progress band of a lesson: one short bar per task.
+     *  @param[in] box where (8 high)
+     *  @param[in] parts the tasks
+     */
+    void progressBand( Rectangle box, const std::vector<BandE> &parts ) const;
+
+    /** @brief A round number key of glass (the keypad): drawn, true when tapped.
+     *  @param[in] centre the middle
+     *  @param[in] label the digit (empty when an icon is given)
+     *  @param[in] icon an icon instead of a digit, or IconE::NONE
+     *  @param[in] accent a gold tint (a key that does something special)
+     *  @param[in] diameter its size (76)
+     *  @param[in] enabled whether it reacts
+     *  @return true when tapped
+     */
+    bool numberKey( Vector2 centre, const std::string &label, IconE icon = IconE::NONE, bool accent = false,
+                    float diameter = 76.0f, bool enabled = true ) const;
+
+    /** @brief The short soft glow of the feedback round a box: mint for right, amber for not quite; it swells and
+     *         fades within 0.6 s.
+     *  @param[in] box the box answered with
+     *  @param[in] radius its corner radius
+     *  @param[in] right right or not quite
+     *  @param[in] age the seconds since the answer
+     */
+    void feedbackGlow( Rectangle box, float radius, bool right, float age ) const;
+
+    /** @brief The hint line at the bottom of the canvas (40 high, dark): the gamepad's glyphs after a gamepad was
+     *         used, the key caps after the keyboard was used, nothing after touch or the mouse.
+     *  @param[in] hints the entries, left to right
+     *  @return the height it takes (0 when nothing is shown)
+     */
+    float hintLine( const std::vector<HintT> &hints ) const;
+
+    /** @brief Draws the glyph of a gamepad button: a coloured round letter, a lozenge for shoulder buttons.
+     *  @param[in] pad the button
+     *  @param[in] x its left edge
+     *  @param[in] cy its vertical middle
+     *  @param[in] size its height (26)
+     *  @return its width
+     */
+    float padGlyph( PadE pad, float x, float cy, float size = 26.0f ) const;
+
+    /** @brief Draws a key cap of the keyboard with its name.
+     *  @param[in] key the name ("Enter", "Esc", "1")
+     *  @param[in] x its left edge
+     *  @param[in] cy its vertical middle
+     *  @param[in] size its height (26)
+     *  @return its width
+     */
+    float keyCap( const std::string &key, float x, float cy, float size = 26.0f ) const;
+
+    /** @brief Draws the felt: the lamp light from the top middle to the dark rim, with a fine grain; the same
+     *         texture lies under the whole window, so the canvas (and both halves of the split view) join it without
+     *         an edge.
      *  @param[in] alpha how opaque (below 1 for the fade between screens)
      */
     void drawBackground( float alpha = 1.0f ) const;
 
-    /** @brief Draws a panel: a rounded, translucent ground with an optional heading.
+    /** @brief Draws a panel: glass (GlassE::PLAIN) with an optional heading in the title font.
      *  @param[in] box where
      *  @param[in] heading its heading (empty for none)
      *  @return where its content starts (below the heading)
@@ -230,12 +528,13 @@ public:
      */
     bool tappedNow( Rectangle &box ) const;
 
-    /** @brief A button: drawn, and true when tapped this frame.
+    /** @brief A button of the screens of 1.3, drawn as a pill of 1.4: a gold fill (colours::Gold) makes it the
+     *         primary pill, any other the secondary (glass); the fill's alpha fades it. The text shrinks to fit.
      *  @param[in] box where
      *  @param[in] label its text
      *  @param[in] size the text's height
      *  @param[in] enabled whether it reacts
-     *  @param[in] fill its colour
+     *  @param[in] fill its colour (gold or not, and how opaque)
      *  @return true when tapped
      */
     bool button( Rectangle box, const std::string &label, float size = 40.0f, bool enabled = true,
@@ -324,7 +623,7 @@ public:
      */
     void setLook( int felt, int back, float textScale, bool bigIndex );
 
-    /** @brief The table's colour.
+    /** @brief The table's colour (the middle shade of the table cloth).
      *  @return it
      */
     Color felt() const;
@@ -339,11 +638,74 @@ private:
      *  @param[in] text the text
      *  @param[in] width the width
      *  @param[in] size the text's height
+     *  @param[in] font the font
      *  @return the lines
      */
-    std::vector<std::string> wrap( const std::string &text, float width, float size ) const;
+    std::vector<std::string> wrap( const std::string &text, float width, float size, FontE font ) const;
 
-    Font                             m_font     = {};     ///< Barlow with the German letters
+    /** @brief The atlas of a font for a size: the smallest of the sizes made (36, 54, 80, 120, 180 pixels) that is at
+     *         least the size's pixels in the canvas texture; made the first time it is needed.
+     *  @param[in] font the font
+     *  @param[in] size the text's height in canvas units
+     *  @return the atlas
+     */
+    const Font &fontFor( FontE font, float size ) const;
+
+    /** How a button looks this frame: pressed, hovered. */
+    struct PressT
+    {
+        float m_scale = 1.0f;  ///< 0.97 while pressed and 120 ms after a tap
+        float m_dark  = 0.0f;  ///< how much darker, 0 to 1
+        bool  m_hover = false; ///< the mouse is over it (only after the mouse was used)
+    };
+
+    /** @brief How a button looks this frame.
+     *  @param[in] box the button
+     *  @param[in] enabled whether it reacts
+     *  @return its state
+     */
+    PressT pressOf( Rectangle box, bool enabled ) const;
+
+    /** @brief Draws a pill (pill(), button()).
+     *  @param[in] box where
+     *  @param[in] label its text
+     *  @param[in] rank primary or secondary
+     *  @param[in] icon the icon before the text, or IconE::NONE
+     *  @param[in] enabled whether it reacts
+     *  @param[in] size the text's height (0: from the height)
+     *  @param[in] alpha how opaque the whole, 0 to 1
+     *  @param[in] radius the corner radius (half the height for a pill)
+     *  @return true when tapped
+     */
+    bool pillWith( Rectangle box, const std::string &label, PillE rank, IconE icon, bool enabled, float size,
+                   float alpha, float radius ) const;
+
+    /** @brief Reads which kind of input was used this frame. */
+    void readInput();
+
+    /** @brief Reads the gamepad (or the autoplay's script of it) and moves the focus; the end of both beginFrame(). */
+    void readPad();
+
+    /** @brief Makes the canvas texture fit this frame's canvas and detail (made anew when either changed). */
+    void fitTexture();
+
+    /** @brief Makes the felt anew when the window's size or the table cloth changed. */
+    void fitFelt();
+
+    /** @brief Draws the window's felt into the canvas where a band of the canvas lies in the window.
+     *  @param[in] band the band of the canvas
+     *  @param[in] at where its top left corner lies in the window
+     *  @param[in] tint the felt's tint (its alpha fades it)
+     */
+    void feltUnder( Rectangle band, Vector2 at, Color tint ) const;
+
+    static constexpr int FontRoles = 4; ///< the fonts of FontE
+    static constexpr int FontSizes = 5; ///< the atlas sizes per font
+
+    mutable Font                       m_fonts[ FontRoles ][ FontSizes ] = {}; ///< the atlases, made when needed
+    unsigned char                     *m_fontData[ FontRoles ] = {};          ///< the fonts' files, read once
+    int                                m_fontBytes[ FontRoles ] = {};         ///< and their sizes
+    std::vector<int>                   m_codepoints;        ///< the characters the atlases hold
     std::map<std::string, std::string> m_texts;             ///< key to text
     std::map<int, Texture2D>           m_cards;             ///< kindOf() to picture
     Texture2D                          m_back     = {};     ///< the back
@@ -366,6 +728,20 @@ private:
     Sound                              m_chime    = {};     ///< three bright soft notes: a special point won
     Sound                              m_say      = {};     ///< two soft short notes: an announcement
     float                              m_scale    = 1.0f;   ///< canvas to window
+    float                              m_detail   = 2.0f;   ///< canvas texture pixels per canvas unit
+    CanvasFitT                         m_fit;               ///< this frame's canvas and where it lies
+    InputE                             m_input    = InputE::MOUSE; ///< the input used last
+    Texture2D                          m_icons    = {};     ///< the icon atlas
+    Texture2D                          m_shadow   = {};     ///< the soft shadow's nine-patch
+    Texture2D                          m_feltTex  = {};     ///< the felt of the whole window
+    int                                m_feltW    = 0;      ///< the window's width it was made for
+    int                                m_feltH    = 0;      ///< the window's height it was made for
+    int                                m_feltOf   = -1;     ///< the table cloth it was made for
+    int                                m_feltWait = 0;      ///< frames the window's size has differed from the felt's
+    mutable std::vector<float>         m_radii;             ///< the corner radius of each box that could be tapped
+    mutable float                      m_nextRadius = -1.0f; ///< the radius of the box handed to tapped() next
+    mutable double                     m_pressAt  = -1.0;   ///< when a box was last tapped (the press motion)
+    mutable Rectangle                  m_pressBox = {};     ///< and that box
     bool                               m_split    = false;  ///< the landscape view split in two
     float                              m_seam     = SplitAt; ///< where the split view cuts the canvas
     RenderTexture2D                    m_canvas   = {};     ///< the canvas
@@ -384,7 +760,6 @@ private:
     float                              m_textScale = 1.0f;  ///< the size of running text
     bool                               m_bigIndex = false;  ///< large corner indices
     Vector2                            m_offset   = {};     ///< where the canvas starts in the window
-    Texture2D                          m_grain    = {};     ///< the felt's grain and vignette, made once at the start
     long                               m_frame    = 0;      ///< frames counted by beginFrame()
     mutable long                       m_tapFrame = -1;     ///< the frame of the last tap on a box
     mutable Rectangle                  m_tapBox   = {};     ///< and its box

@@ -129,6 +129,8 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen = ScreenE::HANDENTRY;
     else if ( m_options.m_screen == "title" )
         m_screen = ScreenE::TITLE;
+    else if ( m_options.m_screen == "bausteine" )
+        m_screen = ScreenE::BAUSTEINE;
     else if ( m_options.m_screen.rfind( "intro", 0 ) == 0 ) // intro, intro2, intro3: the pages (for pictures)
     {
         m_screen    = ScreenE::INTRO;
@@ -178,7 +180,6 @@ bool App::frame()
     if ( !m_options.m_autoplay && ( IsKeyPressed( KEY_F11 ) || ( alt && IsKeyPressed( KEY_ENTER ) ) ) )
         ToggleBorderlessWindowed();
 #endif
-    m_ui.beginFrame( true, seamOf() );
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
         if ( m_screen == ScreenE::HOME || m_screen == ScreenE::TITLE )
@@ -189,6 +190,11 @@ bool App::frame()
     // Start on the gamepad: home from anywhere, but it never quits.
     if ( m_ui.padHome() )
         m_screen = ScreenE::HOME;
+    // The canvas once the screen of this frame is known.
+    if ( canvasOf() == CanvasE::LANDSCAPE )
+        m_ui.beginFrame( CanvasE::LANDSCAPE );
+    else
+        m_ui.beginFrame( true, seamOf() );
 
     if ( m_screen != m_shownScreen )
     {
@@ -212,6 +218,7 @@ bool App::frame()
     case ScreenE::REVIEW: reviewScreen(); break;
     case ScreenE::STATS: statsScreen(); break;
     case ScreenE::HANDENTRY: handEntry(); break;
+    case ScreenE::BAUSTEINE: bausteine(); break;
     }
     if ( m_screen == ScreenE::SESSION )
         drawFlash();
@@ -220,14 +227,20 @@ bool App::frame()
     drawTransition();
     if ( m_now < m_toastUntil )
     {
-        DrawRectangleRounded( { 60.0f, 1180.0f, CanvasW - 120.0f, 70.0f }, 0.4f, 8, Fade( BLACK, 0.75f ) );
-        m_ui.draw( m_toast, CanvasW * 0.5f, 1198.0f, 32.0f, colours::Gold, AlignE::CENTRE );
+        const float w = m_ui.canvasWidth(), h = m_ui.canvasHeight();
+        DrawRectangleRounded( { 60.0f, h - 100.0f, w - 120.0f, 70.0f }, 1.0f, 16, Fade( theme::FeltDark, 0.92f ) );
+        m_ui.draw( m_toast, w * 0.5f, h - 82.0f, 32.0f, colours::Gold, AlignE::CENTRE );
     }
     m_ui.endCanvas();
     BeginDrawing();
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
+}
+
+CanvasE App::canvasOf() const
+{
+    return m_screen == ScreenE::BAUSTEINE ? CanvasE::LANDSCAPE : CanvasE::SPLIT;
 }
 
 float App::seamOf() const

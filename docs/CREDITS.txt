@@ -24,7 +24,14 @@ Stimmen
   Einzelheiten in docs/AUDIO.md.
 
 Schrift
-  Barlow Regular, SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
+  Barlow Regular, Medium und SemiBold (Jeremy Tribby), SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
+  Fraunces SemiBold (The Fraunces Project Authors, Undercase Type), SIL Open Font License 1.1
+  (assets/fonts/Fraunces-OFL.txt); aus der variablen Schrift von Google Fonts als feste Stufe geschnitten (Gewicht
+  600, optische Groesse 72) und auf Latin-1 gekuerzt mit tools/make_fonts.py. Beide aus github.com/google/fonts.
+
+Zeichen (Icons)
+  Tabler Icons 3.19.0 (Pawel Kuna und Mitwirkende), MIT-Lizenz (tools/icons/LICENSE.txt); die verwendeten SVG-Dateien
+  liegen unveraendert in tools/icons/svg, gerastert zu assets/icons/atlas.png mit tools/make_icons.py (Inkscape).
 
 Bibliotheken
   raylib 5.5, zlib/libpng-Lizenz (third_party/raylib/LICENSE)
