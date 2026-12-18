@@ -1,6 +1,6 @@
 /** @file Table.cpp
- *  @brief The tables: the free game's (seats, trick, hand, deal, bubbles), the old one of the review's „Stelle“,
- *         and the texts of questions and answers.
+ *  @brief The free game's table (seats, trick, hand, deal, bubbles), its pieces shared with the review's „Stelle“
+ *         (medallions, turned cards, the hand's fan), and the texts of questions and answers.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -19,8 +19,6 @@ namespace app
 
 namespace
 {
-
-constexpr float TrickW      = 120.0f;  ///< a card of a trick on the table of 1.3 (the review's „Stelle“)
 
 /** @brief The order a hand is shown in: as dealt, or in a game's order (trumps first, strongest left, then Kreuz,
  *         Pik, Herz and Karo; the Füchse on top when the player holds the Schweine).
@@ -112,64 +110,6 @@ std::string App::answerText( const trainer::QuestionT &q, int value ) const
     if ( value < 0 || value >= static_cast<int>( q.m_choices.size() ) )
         return std::to_string( value );
     return label( q.m_choices[ value ] );
-}
-
-void App::drawTrick( const std::vector<doko::Card> &trick, int leader, int count, int winner, bool counted )
-{
-    for ( int i = 0; i < count && i < static_cast<int>( trick.size() ); ++i )
-    {
-        const int     seat = ( leader + i ) % doko::PlayerCount;
-        const Vector2 at   = trickPlace( seat );
-        const Rectangle box = { at.x, at.y, TrickW, TrickW * CardRatio };
-        m_ui.drawCard( trick[ i ], box );
-        if ( seat == winner )
-            DrawRectangleRoundedLinesEx( { box.x - 4, box.y - 4, box.width + 8, box.height + 8 }, 0.1f, 6, 4.0f,
-                                         counted ? colours::Gold : colours::Soft );
-    }
-}
-
-int App::drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                   const std::vector<bool> &raised, const doko::Game *game, std::vector<Rectangle> *boxes, int pick )
-{
-    if ( boxes )
-        boxes->assign( cards.size(), Rectangle{} );
-    if ( cards.empty() )
-        return -1;
-    // The order on screen; the indices stay those of cards.
-    const std::vector<size_t> order = handOrder( cards, game );
-    const float span = CanvasW - 40.0f - width;
-    const float step = cards.size() > 1 ? std::min( width + 6.0f, span / ( cards.size() - 1 ) ) : 0.0f;
-    const float left = ( CanvasW - ( step * ( cards.size() - 1 ) + width ) ) * 0.5f;
-    int         hit  = -1;
-    // A raised card stays below the cut of the split landscape view.
-    const float raise = m_ui.split() && y > SplitAt ? std::min( 26.0f, y - SplitAt ) : 26.0f;
-    for ( size_t at = 0; at < cards.size(); ++at )
-    {
-        const size_t i    = order[ at ];
-        const bool   lift = i < raised.size() && raised[ i ];
-        const bool   ok   = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
-        Rectangle    box  = { left + at * step, y - ( lift ? raise : 0.0f ), width, width * CardRatio };
-        // The visible strip of an overlapped card is what a tap hits; the gamepad goes along the cards to play.
-        Rectangle hitBox = box;
-        if ( at + 1 < cards.size() )
-            hitBox.width = step;
-        const TargetE kind = pick == 2 || ( pick == 1 && ok ) ? TargetE::CARD : TargetE::NONE;
-        if ( m_ui.tapped( hitBox, kind ) )
-            hit = static_cast<int>( i );
-        const bool cursor = kind == TargetE::CARD && m_ui.focused();
-        // The cursor's card is raised a bit; its ring, too, stays below the cut of the split view.
-        if ( cursor && !lift )
-            box.y -= raise;
-        if ( cursor && m_ui.split() && y > SplitAt )
-            box.y = std::max( box.y, SplitAt + 8.0f );
-        m_ui.drawCard( cards[ i ], box, legal.empty() || ok ? WHITE : Color{ 150, 150, 150, 255 } );
-        if ( cursor )
-            DrawRectangleRoundedLinesEx( { box.x - 3, box.y - 3, box.width + 6, box.height + 6 }, 0.12f, 6, 4.0f,
-                                         colours::Gold );
-        if ( boxes )
-            ( *boxes )[ i ] = box;
-    }
-    return hit;
 }
 
 namespace
@@ -529,7 +469,18 @@ void drawLabel( const Ui &ui, const std::string &text, Vector2 centre, float gro
 
 void drawCharacterMedal( Vector2 c, int who, float r )
 {
+    if ( who < 0 )
+    {
+        // No character (a seat of a lesson's game): a plain dark disc.
+        drawMedalGround( c, r, colours::FeltDark, 0.0f );
+        return;
+    }
     drawMedal( c, who, 0.0f, r );
+}
+
+void drawCardTurned( const Ui &ui, doko::Card card, Rectangle box, float degrees, Color tint, float rim, float glow )
+{
+    drawTurned( ui, card, box, degrees, tint, rim, glow );
 }
 
 void App::freeMedal( Vector2 c, int seat, float radius, float glow ) const
@@ -616,7 +567,8 @@ bool App::freeDeal( const FanT &fan, const RectT *seats )
 }
 
 int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
-                   const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes, bool any )
+                   const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes, bool any,
+                   bool passive )
 {
     const size_t n = cards.size();
     if ( boxes )
@@ -641,11 +593,11 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
         Rectangle strip = box;
         if ( at + 1 < n )
             strip.width = fan.m_step;
-        const TargetE kind = ok[ at ] || any ? TargetE::CARD : TargetE::NONE;
-        if ( m_ui.tapped( strip, kind ) )
+        const TargetE kind = !passive && ( ok[ at ] || any ) ? TargetE::CARD : TargetE::NONE;
+        if ( !passive && m_ui.tapped( strip, kind ) )
             hit = static_cast<int>( i );
-        const bool cursor = kind == TargetE::CARD && m_ui.focused();
-        const bool hover  = ( ok[ at ] || any ) && mouse && CheckCollisionPointRec( m_ui.pointer(), strip );
+        const bool cursor = !passive && kind == TargetE::CARD && m_ui.focused();
+        const bool hover  = !passive && ( ok[ at ] || any ) && mouse && CheckCollisionPointRec( m_ui.pointer(), strip );
         const bool lift   = ( i < raised.size() && raised[ i ] ) || cursor || hover;
         if ( lift )
             box.y -= raise;

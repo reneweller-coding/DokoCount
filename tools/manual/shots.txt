@@ -2,7 +2,8 @@
 # make_shots.py startet die App je Zeile stumm und versteckt, 720 x 1280, und legt docs/manual/shots/NAME.jpg ab.
 # --lesson X --screen holdask hält die Lektion bei der ersten Frage; die Namen hinter --screen stehen in src/app/main.cpp.
 # Die Bildzahlen sind Zeitpunkte des (festen) Ablaufs: freedeal zeigt den Vorbehalt nach dem Geben, freeresult das
-# Ergebnis des ersten Spiels, freestelle eine Stelle der Auswertung.
+# Ergebnis des ersten Spiels, freestelle eine Stelle der Auswertung, freelist ihre Liste; kladdeend und statsend zeigen
+# die Seiten bis ans Ende gerollt (Abzeichen, Spiele), handentry das Urteil (das Durchspielen braucht ein paar Sekunden).
 intro       | fresh | 30  | --screen intro
 home        | mid   | 30  | --screen holdhome
 padhome     | mid   | 30  | --screen holdhome --pad dd
@@ -24,12 +25,14 @@ freetip     | mid   | 90  | --screen freetip
 freeaids    | mid   | 90  | --screen freeaids
 freeresult  | mid   | 250 | --screen freedeal
 freestelle  | mid   | 60  | --screen freestelle
+freelist    | mid   | 60  | --screen freelist
 mineask     | mid   | 60  | --screen mineask
 minedone    | mid   | 60  | --screen minedone
 probe       | mid   | 60  | --lesson probe --screen holdask
 stats       | mid   | 30  | --screen stats
 kladde      | mid   | 30  | --screen kladde
+badges      | mid   | 30  | --screen kladdeend
 log         | mid   | 30  | --screen log
-handentry   | mid   | 30  | --screen handentry
+handentry   | mid   | 240 | --screen handentry
 settings    | mid   | 30  | --screen settings
 padfree     | mid   | 70  | --screen free --pad ">>>"

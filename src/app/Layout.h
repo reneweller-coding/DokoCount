@@ -1,6 +1,5 @@
 /** @file Layout.h
- *  @brief Where things lie on the screens: the seats' cards and names on the table of 1.3 (shared by lessons and the
- *         free game), and the named rectangles of the screens of 1.4.
+ *  @brief Where things lie on the screens: the named rectangles of the screens of 1.4.
  *
  *  A screen of 1.4 draws into named rectangles that a layout function gives for the canvas of the frame
  *  (Ui::fit()): one struct of RectT per screen, one function that fills it for PORTRAIT and for LANDSCAPE (and the
@@ -20,31 +19,6 @@
 
 namespace app
 {
-
-/** @brief Where each seat's card of a trick lies: you at the bottom, left, opposite, right.
- *  @param[in] seat 0 to 3
- *  @return the top left corner
- */
-inline Vector2 trickPlace( int seat )
-{
-    static const Vector2 places[] = { { 300.0f, 405.0f }, { 110.0f, 268.0f }, { 300.0f, 128.0f }, { 490.0f, 268.0f } };
-    return places[ seat ];
-}
-
-/** @brief Where each seat's name is written.
- *  @param[in] seat 0 to 3
- *  @return the point and how it is aligned
- */
-inline std::pair<Vector2, AlignE> labelPlace( int seat )
-{
-    switch ( seat )
-    {
-    case 0: return { { 290.0f, 470.0f }, AlignE::RIGHT };
-    case 1: return { { 170.0f, 228.0f }, AlignE::CENTRE };
-    case 2: return { { 432.0f, 150.0f }, AlignE::LEFT };
-    default: return { { 550.0f, 228.0f }, AlignE::CENTRE };
-    }
-}
 
 /** @brief A raylib rectangle of a layout's rectangle.
  *  @param[in] r the rectangle
@@ -641,6 +615,306 @@ inline KeypadT keypadLayout( RectT area, float widest )
 inline float keypadHeight( float d )
 {
     return 3.0f * d + 2.0f * std::min( 12.0f, d * 0.16f );
+}
+
+/** @brief Boxes of equal size in a row from the left of an area: as wide as allowed, the gap between them kept.
+ *  @param[in] count the boxes
+ *  @param[in] area where they lie (their height is the area's)
+ *  @param[in] widest a box's width at most
+ *  @param[in] gap the space between two boxes
+ *  @return the boxes, left to right (none for no count)
+ */
+inline std::vector<RectT> tileRow( int count, RectT area, float widest, float gap )
+{
+    std::vector<RectT> out;
+    if ( count <= 0 )
+        return out;
+    const float w = std::max( 1.0f, std::min( widest, ( area.m_w - gap * ( count - 1 ) ) / count ) );
+    for ( int i = 0; i < count; ++i )
+        out.push_back( { area.m_x + i * ( w + gap ), area.m_y, w, area.m_h } );
+    return out;
+}
+
+/** @brief Lays cards out in rows with as many to a row as gives the largest cards (gridLayout() with the best count
+ *         per row between least and most).
+ *  @param[in] count the cards
+ *  @param[in] area where the rows lie
+ *  @param[in] widest a card's width at most
+ *  @param[in] gap the space between two cards and between two rows
+ *  @param[in] least the fewest cards in a row
+ *  @param[in] most the most cards in a row
+ *  @return the cards' boxes, row by row, left to right
+ */
+inline std::vector<RectT> bestGrid( int count, RectT area, float widest, float gap, int least = 3, int most = 12 )
+{
+    std::vector<RectT> best;
+    for ( int perRow = std::max( 1, least ); perRow <= std::max( least, most ); ++perRow )
+    {
+        std::vector<RectT> boxes = gridLayout( count, area, widest, perRow, gap );
+        if ( best.empty() || ( !boxes.empty() && boxes[ 0 ].m_w > best[ 0 ].m_w + 0.01f ) )
+            best = std::move( boxes );
+    }
+    return best;
+}
+
+/** The parts of a chart in a box: the plot, the labels of the y axis at its left, those of the x axis below it. */
+struct ChartT
+{
+    RectT m_plot;  ///< where the values are drawn
+    RectT m_yAxis; ///< the column of the y axis' labels (right-aligned against the plot)
+    RectT m_xAxis; ///< the row of the x axis' labels
+};
+
+/** @brief Divides a chart's box into the plot and its axes' labels.
+ *  @param[in] box the chart
+ *  @param[in] yLabels the width of the y axis' labels
+ *  @param[in] xLabels the height of the x axis' labels
+ *  @return the parts (the plot keeps half a label's height free at the top for the highest label)
+ */
+inline ChartT chartLayout( RectT box, float yLabels, float xLabels )
+{
+    ChartT      c;
+    const float top = std::min( 12.0f, box.m_h * 0.1f );
+    c.m_yAxis       = { box.m_x, box.m_y, yLabels, box.m_h - xLabels };
+    c.m_plot        = { box.m_x + yLabels + 8.0f, box.m_y + top, std::max( 1.0f, box.m_w - yLabels - 8.0f ),
+                        std::max( 1.0f, box.m_h - xLabels - top ) };
+    c.m_xAxis       = { c.m_plot.m_x, c.m_plot.m_y + c.m_plot.m_h, c.m_plot.m_w, xLabels };
+    return c;
+}
+
+/** @brief The middle of the i-th of count equal slots across an area (the bars or points of a chart).
+ *  @param[in] area the area
+ *  @param[in] count the slots
+ *  @param[in] i which, 0 to count - 1
+ *  @return the x of its middle
+ */
+inline float slotMiddle( RectT area, int count, int i )
+{
+    return area.m_x + area.m_w * ( i + 0.5f ) / std::max( 1, count );
+}
+
+/** The named rectangles of the review of a game (Auswertung; docs/PLAN_1.4.md section 4): in landscape the list of
+ *  the costly cards at the left and the position („Stelle“) of the one chosen beside it at the same time; in
+ *  portrait the list as a page, and the position as a page of its own. */
+struct ReviewLayoutT
+{
+    bool  m_wide = false;    ///< the landscape canvas
+    RectT m_back;            ///< the round back button
+    RectT m_title;           ///< the title and the summary line
+    RectT m_whole;           ///< everything below the head (the waiting state, a clean game)
+    RectT m_list;            ///< the list of the costly cards (portrait: the list's page)
+    RectT m_where;           ///< the line over the position: which trick is shown
+    RectT m_table;           ///< the table: the opponents' medallions and the trick
+    RectT m_seat[ Seats ];   ///< each opponent's medallion (seat 0 unused)
+    float m_medalR = 24.0f;  ///< a medallion's radius
+    RectT m_trick;           ///< where the trick lies (crossLayout())
+    float m_trickW = 110.0f; ///< a card of the trick at most
+    RectT m_hand;            ///< the hand's fan, room for the raised cards included
+    float m_widest    = 100.0f; ///< a card of the hand up to six cards
+    float m_narrowest = 84.0f;  ///< at twelve cards
+    RectT m_info;            ///< the panel of the decision: the card played, the better ones, the cost, the reason
+    RectT m_tools;           ///< „Stich zurück“ and „Stich weiter“ side by side
+    RectT m_replay;          ///< „Von hier neu spielen“, the main action
+    RectT m_hint;            ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of the review.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape three columns (list, table and hand, the decision with its actions); in portrait the list's
+ *          page and the position's page (table, hand, decision, actions one below the other)
+ */
+inline ReviewLayoutT reviewLayout( const CanvasFitT &fit )
+{
+    ReviewLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint                   = { 0.0f, h - HintH, w, HintH };
+        l.m_back                   = { 24.0f, 18.0f, 50.0f, 50.0f };
+        l.m_title                  = { 88.0f, 14.0f, w - 112.0f, 64.0f };
+        l.m_whole                  = { 24.0f, 92.0f, w - 48.0f, h - HintH - 12.0f - 92.0f };
+        const std::vector<RectT> c = columns( l.m_whole, { 360.0f, 532.0f, 300.0f }, 20.0f );
+        l.m_list                   = c[ 0 ];
+        RectT stage                = c[ 1 ];
+        l.m_where                  = takeTop( stage, 30.0f, 6.0f );
+        l.m_widest                 = 100.0f;
+        l.m_narrowest              = 84.0f;
+        l.m_hand                   = takeBottom( stage, l.m_widest * CardRatio + 12.0f + 26.0f, 8.0f );
+        l.m_table                  = stage;
+        l.m_medalR                 = 24.0f;
+        l.m_trickW                 = 110.0f;
+        RectT side                 = c[ 2 ];
+        l.m_replay                 = takeBottom( side, 56.0f, 12.0f );
+        l.m_tools                  = takeBottom( side, 56.0f, 12.0f );
+        l.m_info                   = side;
+    }
+    else
+    {
+        l.m_hint      = { 0.0f, h, w, 0.0f };
+        l.m_back      = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_title     = { 92.0f, 18.0f, w - 112.0f, 70.0f };
+        l.m_whole     = { 20.0f, 106.0f, w - 40.0f, h - 106.0f - 18.0f };
+        l.m_list      = l.m_whole;
+        l.m_where     = { 20.0f, 104.0f, w - 40.0f, 34.0f };
+        l.m_table     = { 20.0f, 146.0f, w - 40.0f, 440.0f };
+        l.m_medalR    = 30.0f;
+        l.m_trickW    = 120.0f;
+        l.m_widest    = 112.0f;
+        l.m_narrowest = 100.0f;
+        l.m_hand      = { 28.0f, 596.0f, w - 56.0f, l.m_widest * CardRatio + 12.0f + 26.0f };
+        l.m_replay    = { 20.0f, h - 18.0f - 76.0f, w - 40.0f, 76.0f };
+        l.m_tools     = { 20.0f, l.m_replay.m_y - 12.0f - 68.0f, w - 40.0f, 68.0f };
+        const float y = l.m_hand.m_y + l.m_hand.m_h + 12.0f;
+        l.m_info      = { 20.0f, y, w - 40.0f, l.m_tools.m_y - 12.0f - y };
+    }
+    // The opposite seat's medallion at the top of the table, the side seats' at its sides with room below for the
+    // name and the party; the trick between them.
+    const RectT t  = l.m_table;
+    const float r  = l.m_medalR, cx = t.m_x + t.m_w * 0.5f, side = l.m_wide ? 96.0f : 110.0f;
+    l.m_seat[ 2 ]  = { cx - r, t.m_y, 2.0f * r, 2.0f * r };
+    l.m_trick      = { t.m_x + side, t.m_y + 2.0f * r + 8.0f, t.m_w - 2.0f * side, t.m_h - 2.0f * r - 8.0f };
+    const float my = l.m_trick.m_y + l.m_trick.m_h * 0.5f - 16.0f;
+    l.m_seat[ 1 ]  = { t.m_x + side * 0.5f - r, my - r, 2.0f * r, 2.0f * r };
+    l.m_seat[ 3 ]  = { t.m_x + t.m_w - side * 0.5f - r, my - r, 2.0f * r, 2.0f * r };
+    l.m_seat[ 0 ]  = { cx - r, l.m_hand.m_y + l.m_hand.m_h - 2.0f * r, 2.0f * r, 2.0f * r };
+    return l;
+}
+
+/** The named rectangles of „Blatt eingeben“ (a hand from the real table, judged against the bots). */
+struct HandEntryLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas
+    RectT m_back;         ///< the round back button
+    RectT m_title;        ///< the title and the line how many cards are in
+    RectT m_grid;         ///< the panel of the cards to tap
+    RectT m_leader;       ///< who leads to the first trick: its label and the segmented control
+    RectT m_actions;      ///< „Auswerten“ (the main action) and „Leeren“
+    RectT m_verdict;      ///< the panel of the verdict (or what the screen is for, or the busy state)
+    RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of „Blatt eingeben“.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape the cards at the left and the lead, the actions and the verdict at the right; in portrait one
+ *          below the other
+ */
+inline HandEntryLayoutT handEntryLayout( const CanvasFitT &fit )
+{
+    HandEntryLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint                   = { 0.0f, h - HintH, w, HintH };
+        l.m_back                   = { 24.0f, 18.0f, 50.0f, 50.0f };
+        l.m_title                  = { 88.0f, 14.0f, w - 112.0f, 64.0f };
+        const std::vector<RectT> c = columns( { 24.0f, 92.0f, w - 48.0f, h - HintH - 12.0f - 92.0f },
+                                              { 760.0f, 452.0f }, 20.0f );
+        l.m_grid                   = c[ 0 ];
+        RectT side                 = c[ 1 ];
+        l.m_leader                 = takeTop( side, 86.0f, 12.0f );
+        l.m_actions                = takeTop( side, 56.0f, 14.0f );
+        l.m_verdict                = side;
+    }
+    else
+    {
+        l.m_hint    = { 0.0f, h, w, 0.0f };
+        l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_title   = { 92.0f, 18.0f, w - 112.0f, 70.0f };
+        l.m_grid    = { 20.0f, 106.0f, w - 40.0f, 490.0f };
+        l.m_leader  = { 20.0f, 608.0f, w - 40.0f, 100.0f };
+        l.m_actions = { 20.0f, 720.0f, w - 40.0f, 72.0f };
+        l.m_verdict = { 20.0f, 806.0f, w - 40.0f, h - 806.0f - 18.0f };
+    }
+    return l;
+}
+
+/** The named rectangles of the evening log (Abendprotokoll). */
+struct LogLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas
+    RectT m_back;         ///< the round back button
+    RectT m_title;        ///< the title and the line what it is for
+    RectT m_list;         ///< the panel of the entries (it scrolls)
+    RectT m_entry;        ///< the panel of the new entry: the two fields, the number pad, the actions
+    RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of the evening log.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape the entries at the left and the new entry at the right; in portrait one below the other
+ */
+inline LogLayoutT logLayout( const CanvasFitT &fit )
+{
+    LogLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint                   = { 0.0f, h - HintH, w, HintH };
+        l.m_back                   = { 24.0f, 18.0f, 50.0f, 50.0f };
+        l.m_title                  = { 88.0f, 14.0f, w - 112.0f, 64.0f };
+        const std::vector<RectT> c = columns( { 24.0f, 92.0f, w - 48.0f, h - HintH - 12.0f - 92.0f },
+                                              { 1.0f, 1.0f }, 20.0f );
+        l.m_list                   = c[ 0 ];
+        l.m_entry                  = c[ 1 ];
+    }
+    else
+    {
+        l.m_hint  = { 0.0f, h, w, 0.0f };
+        l.m_back  = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_title = { 92.0f, 18.0f, w - 112.0f, 70.0f };
+        l.m_list  = { 20.0f, 106.0f, w - 40.0f, 440.0f };
+        l.m_entry = { 20.0f, 560.0f, w - 40.0f, h - 560.0f - 18.0f };
+    }
+    return l;
+}
+
+/** The named rectangles of the first start's pages (Willkommen). */
+struct IntroLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas
+    RectT m_back;         ///< the round back button (from the second page on)
+    RectT m_visual;       ///< the picture of the page: cards, or a ring with a sign
+    RectT m_text;         ///< the title and the text
+    RectT m_dots;         ///< the dots of the pages
+    RectT m_actions;      ///< the actions: room for two pills, the main one on top
+    RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of the first start's pages.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape the picture at the left and the text with the actions at the right; in portrait the picture
+ *          on top
+ */
+inline IntroLayoutT introLayout( const CanvasFitT &fit )
+{
+    IntroLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint                   = { 0.0f, h - HintH, w, HintH };
+        l.m_back                   = { 24.0f, 18.0f, 50.0f, 50.0f };
+        const std::vector<RectT> c = columns( { 96.0f, 60.0f, w - 160.0f, h - HintH - 24.0f - 60.0f },
+                                              { 1.0f, 1.15f }, 48.0f );
+        l.m_visual                 = c[ 0 ];
+        RectT side                 = c[ 1 ];
+        l.m_actions                = takeBottom( side, 2.0f * 60.0f + 12.0f, 18.0f );
+        l.m_dots                   = takeBottom( side, 16.0f, 18.0f );
+        l.m_text                   = side;
+    }
+    else
+    {
+        l.m_hint    = { 0.0f, h, w, 0.0f };
+        l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_visual  = { 20.0f, 96.0f, w - 40.0f, 400.0f };
+        l.m_actions = { 40.0f, h - 24.0f - 2.0f * 80.0f - 14.0f, w - 80.0f, 2.0f * 80.0f + 14.0f };
+        l.m_dots    = { 40.0f, l.m_actions.m_y - 18.0f - 16.0f, w - 80.0f, 16.0f };
+        l.m_text    = { 40.0f, 516.0f, w - 80.0f, l.m_dots.m_y - 18.0f - 516.0f };
+    }
+    return l;
 }
 
 } // namespace app

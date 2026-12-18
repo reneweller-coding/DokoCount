@@ -550,3 +550,104 @@ Offen für Renes Spielprobe (Deck, PC, Telefon):
 - Beim Zeigen bleibt in der Tafel quer Raum frei, wenn kein Werkzeug da ist; ob dort mehr stehen soll.
 - Kartenwahl auf der Bühne statt als Kacheln: ob das am Telefon (kleinere Karten) gut zu treffen ist.
 - APK nach P4: 31 070 KB (Android-Build ohne Installation).
+
+### P5 Übrige Bildschirme, Naht ausgebaut (18.12.2026)
+
+Fertig: Alle Bildschirme zeichnen auf der Leinwand von 1.4 (`Ui::beginFrame( CanvasE::LANDSCAPE )`: quer 1280 × 720
+bis 800 auf breiten Fenstern, sonst 720 × 1280) in die Rechtecke ihres Layouts. Die geteilte Ansicht von 1.3 gibt es
+nicht mehr. Angesehen in 1280 × 800 und 720 × 1280 mit frischem, mittlerem und reichem Profil (alle Lektionen
+angefangen, zehn Abzeichen, sieben Zählproben, vierzehn Abende, fünf Regel-Einstellungen, drei Turniere, acht
+Fehlerarten, alle acht Figuren), oben und ans Ende gerollt; Kladde, Statistik, Auswertung und Blatt eingeben dazu in
+1280 × 720 und 1920 × 1080, Statistik und Auswertung in 2560 × 1080; Gamepad-Fokus auf Kladde, Statistik und
+Auswertung.
+
+- **Kladde** (`AreaE::KLADDE`, neu in `src/app/Notebook.cpp`) ist eine Seite der Startseite wie Lernen: Leiste
+  bzw. Bar bleiben, L1/R1 und Strg+1–5 wechseln, die Seite rollt (Rad, Ziehen, Fokus). Oben „Trefferquote je
+  Lektion“: je Lehrgang eine Zeile mit Zeichen, Name und „n von m geschafft“, je Lektion eine Kachel (Kennung,
+  Anteil richtig, Tönung und Balken in Minze, Goldrand wenn geschafft, Schloss wenn gesperrt); ein Tipp öffnet die
+  Lektionen des Lehrgangs. Darunter quer drei Tafeln nebeneinander (gleich hoch), hoch untereinander: Überblick
+  (häufigste Fehlerart mit Anzahl, die letzten fünf Zählproben, „am echten Tisch“), „Schätzung und Ausgang“ (je
+  Einschätzung ein Balken mit Raster 0/50/100 %) und „Spiel des Tages“ (Balken der richtigen Zahlen, Punkte der
+  Sekunden, Achse 0–2, erstes und letztes Datum, Legende). Zuletzt die zwölf Abzeichen als Medaillen mit Namen
+  (verdiente gold, offene blass); ein Tipp oder der Fokus zeigt über den Medaillen, wofür es eins gibt, mit Marke
+  „verdient“ bzw. „noch offen“.
+- **Statistik** (`AreaE::STATS`, Notebook.cpp): quer zwei Spalten. Links die Wertung groß mit vier kleinen Zahlen
+  (Spiele, Turniere, bester Platz, zuletzt), die Zählquote je Woche als zwei Kurven (gold Lektionen, hell freies
+  Spiel) mit Raster 0–100 % in Viertelschritten, Datum jeder zweiten Woche und Legende, das Fehlerbild mit allen
+  Gründen (Marke „n× · x Pkt“, Rat darunter). Rechts die Bilanz gegen die Figuren (alle, Medaillon, Spiele,
+  zusammen, gegen, Punkte in Minze/Bernstein) und alle Spiele nach Regeln und Gegnern. Nichts ist mehr gekappt; jeder
+  Eintrag und die beiden oberen Tafeln sind Plätze für den Fokus, so rollt die Seite auch mit dem Pad. Wartende
+  Spiele fürs Fehlerbild werden wie bisher eines je Bild nachgerechnet.
+- **Auswertung** (neu in `src/app/Review.cpp`, `reviewLayout()`): quer links die Liste (je Zug eine Glaskarte: gelegte
+  und bessere Karte klein, „STICH n“, Preis als Bernstein-Marke, „X statt Y“, der Grund; der gezeigte Zug golden;
+  darunter, wie gerechnet wurde; die Liste rollt), in der Mitte die Stelle mit den P3-Bausteinen (Medaillons mit
+  Name und Partei wie damals bekannt, der Stich gedreht mit Goldrand der ersten Karte bzw. Schein der Gewinnkarte,
+  die Hand als Fächer mit angehobenen besseren Karten, nicht erlaubte abgedunkelt), rechts „DEINE ENTSCHEIDUNG“
+  (gelegt/besser als Karten, „fast so gut“, Kosten, Grund in Gold), „Stich zurück“/„Stich weiter“ und „Von hier neu
+  spielen“ als Hauptaktion. Vor einer Wahl zeigt die Stelle den ersten Zug; der Fokus des Pads auf einer Zeile zeigt
+  deren Stelle sofort. Hoch: die Liste als Seite, die Stelle als eigene Seite (Zurück-Knopf und B führen zur Liste,
+  ohne Runde „Zur Liste“ unten). Warten: Glastafel mit drehendem Goldbogen; ohne teure Karten: Tafel mit Minzring und
+  Haken, Erklärung und „Zurück“. Übungsstellungen laufen wie bisher (`freepractice`).
+- **Abendprotokoll** (`logLayout()`): links „Bisherige Spiele“ (neueste oben, rollt, je Abend Datum, „gezählt ·
+  ausgezählt“ und Marke „exakt“ in Minze bzw. „±n daneben“ in Bernstein, oben „n von m exakt“), rechts „Neues Spiel“
+  mit zwei Feldern (Goldrand und Schreibmarke im aktiven), runden Zifferntasten (⌫ und ✓: ins nächste Feld bzw.
+  eintragen), „Eintragen“ (Hauptaktion) und „Letzten löschen“. Tastatur: Ziffern, Rücktaste, Tab, Enter.
+- **Blatt eingeben** (`handEntryLayout()`): links alle Karten so groß wie möglich (`bestGrid()`), gewählte mit Goldrand
+  und goldener Zahl; rechts „Wer kommt heraus?“ als Wahlleiste, „Auswerten“ (Hauptaktion) und „Leeren“, darunter das
+  Urteil groß in Fraunces („OHNE SOLO“ bzw. „MIT HOCHZEIT“, „SOLO“, „DEIN BLATT“, Zahlen und Hinweis klein; rollt bei
+  Bedarf) bzw. das Durchspielen mit drehendem Bogen.
+- **Einführung** (`introLayout()`): quer links das Bild (Seite 1 die vier Karten als Fächer, Seite 2 und 3 ein Ring
+  mit Zeichen und Marken), rechts „SCHRITT n VON 3“, Titel, Text, Punkte der Seiten (antippbar), „Weiter“ bzw. „Zur
+  Einstufung“ (Hauptaktion) und „Mit Kartenwerten beginnen“; ab Seite 2 der runde Zurück-Knopf, B geht eine Seite
+  zurück.
+- **Sonst:** Die kurze Meldung (Export, Text gespeichert, neue Liste) ist eine schwebende Pille über der Hinweiszeile
+  bzw. der Bar. Die übrigen Bildschirme (Titel, Startseite, Spieltisch, Vorbehalt, Ergebnis samt Turnierende,
+  Lektionen samt Spiel des Tages zum Teilen) waren schon umgestellt.
+- **Naht ausgebaut:** `beginFrame( split, seam )`, `Ui::seam()`, `Ui::split()`, `App::seamOf()`, `App::canvasOf()`,
+  `SplitAt`, `CanvasE::SPLIT`, `CanvasW`/`CanvasH`, das Aufklappen der Hälften für Zeiger, Fokus, Fokusring,
+  `present()` und Filz sind entfernt; ebenso die alten Bausteine `Ui::button()` (`pillWith` ist in `pill()`
+  aufgegangen), `drawTrick()`, `drawHand()`, `trickPlace()`, `labelPlace()` und die Bildschirme `ScreenE::KLADDE`,
+  `ScreenE::STATS`. `grep -rn "seam\|SplitAt" src` findet nur noch ein Wort in einem Kommentar („seams“ der Farbzeichen).
+- **Hinweiszeile** quer: Kladde/Statistik wie die Startseite (A Öffnen, L1 R1/Strg+1–5 Bereich, B/Esc Zurück);
+  Auswertung A Öffnen, B Zurück; Abendprotokoll A, 0–9, Enter Eintragen, B; Blatt eingeben A, B; Einführung A, B
+  (auf Seite 1 „Überspringen“).
+- **Layouts und Tests** (`Layout.h`, `tests/test_canvas.cpp`): `tileRow()`, `bestGrid()`, `chartLayout()`,
+  `slotMiddle()`, `reviewLayout()`, `handEntryLayout()`, `logLayout()`, `introLayout()`; geprüft in allen fünf
+  Größen: auf der Leinwand, überschneidungsfrei, Mindestgrößen (Stichkarten ab 90, Hand mit angehobenen Karten,
+  Karten von Blatt eingeben ab 78 quer / 70 hoch, Zahlenfeld mit Tasten von 64).
+- **Prüfhaken** neu: `--screen kladdeend`, `statsend` (ans Ende gerollt), `logtyped` (Ziffern in den Feldern),
+  `handfresh` (leer), `handbusy` (hält beim Durchspielen), `freewait` (hält die Auswertung beim Rechnen); alle alten
+  Namen laufen weiter (`kladde`, `stats`, `log`, `handentry`, `intro…`, `free…`). Der Autoplay-Lehrgang schafft mit
+  frischem Profil in 5000 Bildern dasselbe wie das Programm vor P5 (A0–A3, K1; 323 Aufgaben); `--record` läuft.
+- **Werkzeuge:** `tools/manual/shots.txt` mit `freelist` und `badges` (Kladde ans Ende gerollt), `handentry` nach 240
+  Bildern (das Urteil statt des Durchspielens); in `tools/video/make_video.py` zeigt der Clip „kladde“ die Medaillen
+  (`kladdeend`). Nicht ausgeführt (P7).
+
+Abweichungen vom Plan und vom Auftrag:
+
+- **Kladde und Statistik sind keine eigenen Bildschirme mehr**, sondern Seiten der Startseite (`ScreenE::KLADDE`,
+  `ScreenE::STATS` entfallen). „Spielstatistik“ im Ergebnis eines freien Spiels öffnet den Bereich mit einem runden
+  Zurück-Knopf; er und B führen zurück zum Spiel.
+- **Kachelfüllung:** Der Anteil richtig zeigt sich als Tönung und Balken der Kachel, nicht als steigender Füllstand
+  (der sähe bei kleinen Anteilen wie ein Fleck aus). Hoch steht in der Kachel nur die Zahl ohne „%“ (Kacheln 50 breit).
+- **Abzeichen-Text über den Medaillen**, damit er auch sichtbar ist, wenn der Fokus in der letzten Reihe steht.
+- **Fokus auf ganzen Tafeln** (Wertung, Zählquote) und auf Einträgen der Statistik, obwohl ein Tipp dort nichts tut:
+  nur so rollt die Seite mit dem Pad.
+- **Auswertung:** Esc/B gehen jetzt dorthin zurück, woher die Auswertung kam (vorher Startseite), hoch von der Stelle
+  zur Liste. „Stich zurück/weiter“ sind Nebenaktionen als Pillen (Texte ohne „<“ „>“, dafür Zeichen).
+- **Abendprotokoll:** kein Knopf mehr zu „Blatt eingeben“ (beide stehen unter „Mehr“ und kehren dorthin zurück).
+- **Blatt eingeben:** Zurück geht auch während des Durchspielens; es läuft weiter und das Urteil steht beim nächsten
+  Öffnen da.
+- **Texte:** neu u. a. `kladde.sub`, `kladde.ov.*`, `stats.tile.*`, `stats.legend.*`, `review.row`,
+  `review.decision`, `log.list`, `log.new`, `hand.head.*`, `intro.step`, `intro.chip.*`; geändert `kladde.lessons`
+  („je Lektion“), `stats.curve`, `log.own`/`log.actual` und `hand.leader` (Großbuchstaben als Überschrift),
+  `review.prev`/`review.next`; dreizehn nicht mehr benutzte Schlüssel entfernt.
+
+Offen für Renes Spielprobe (Deck, PC, Telefon):
+
+- Kladde am Telefon: Lektionskacheln 50 breit (gut zu treffen?), Prozentzahl klein.
+- Statistik mit dem Pad: Fokusring um ganze Tafeln und Einträge – angenehm oder störend?
+- Auswertung quer: Stichkarten 91 bis 110 breit, Hand 100; ob der erste Zug vor einer Wahl gezeigt werden soll.
+- Blatt eingeben hoch: Karten 72 bis 84 breit, das Urteil rollt bei langen Texten.
+- Einführung: die Bilder der Seiten 2 und 3 (Ring mit Zeichen) – reicht das, oder lieber echte Szenen?
+- APK nach P5: 31 398 KB (Android-Build ohne Installation).

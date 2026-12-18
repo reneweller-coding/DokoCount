@@ -1,7 +1,7 @@
 /** @file App.h
  *  @brief The screens of the trainer: the first start, the home screen with its five areas (Lernen, Spielen, Kladde,
- *         Statistik, Mehr with the settings), a session (watching, playing, answering), its result, the notebook
- *         (Kladde), the evening log.
+ *         Statistik, Mehr with the settings), a session (watching, playing, answering), its result, the free game, the
+ *         review of a game, the evening log and „Blatt eingeben“.
  *  @author DokoCount
  */
 #pragma once
@@ -38,7 +38,7 @@ struct OptionsT
     std::string m_profile;          ///< the progress file (empty: the user's folder)
     bool        m_autoplay = false; ///< a simulated learner plays through the course
     std::string m_lesson;           ///< start straight in this lesson ("probe", "daily" too)
-    std::string m_screen;           ///< start on this screen ("kladde", "log", "settings", "intro")
+    std::string m_screen;           ///< start on this screen ("kladde", "log", "settings", "intro"; main.cpp)
     int         m_width    = 540;   ///< the window's width on Windows
     int         m_height   = 960;   ///< the window's height on Windows
     bool        m_sized    = true;  ///< --size was given (else the desktop opens a landscape window, see main.cpp)
@@ -54,15 +54,13 @@ struct OptionsT
 enum class ScreenE
 {
     TITLE,    ///< the title picture at every start (Screens.cpp)
-    INTRO,    ///< the first start
-    HOME,     ///< the home screen: the area of m_area (Lernen, Spielen, Mehr with the settings; Home.cpp)
+    INTRO,    ///< the first start: three pages (Screens.cpp)
+    HOME,     ///< the home screen: the area of m_area (Lernen, Spielen, Kladde, Statistik, Mehr; Home.cpp)
     SESSION,  ///< a session's tasks
     RESULT,   ///< a session's result
-    KLADDE,   ///< the notebook: statistics, badges
-    LOG,      ///< the evening log
+    LOG,      ///< the evening log (Screens.cpp)
     FREE,     ///< a free game with the full rules
-    REVIEW,   ///< the review of a game the player played
-    STATS,    ///< the free games, by the rules they were played with
+    REVIEW,   ///< the review of a game the player played (Review.cpp)
     HANDENTRY, ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
     BAUSTEINE  ///< the sample of the building blocks of 1.4 (--screen bausteine; not in the menus, Bausteine.cpp)
 };
@@ -72,8 +70,8 @@ enum class AreaE
 {
     LEARN,  ///< Lernen: the recommendation, the small cards, the courses (and a course's lessons)
     PLAY,   ///< Spielen: the free game and its choices, the game of the day
-    KLADDE, ///< Kladde: the notebook (ScreenE::KLADDE)
-    STATS,  ///< Statistik: the free games' statistics (ScreenE::STATS)
+    KLADDE, ///< Kladde: the hit rates, the overview, the charts, the badges (Notebook.cpp)
+    STATS,  ///< Statistik: the rating, the counting curve, the error profile, the characters, the games (Notebook.cpp)
     MORE,   ///< Mehr: the settings, the evening log, Blatt eingeben, the manual, the credits
     COUNT   ///< the number of areas
 };
@@ -265,6 +263,44 @@ struct FreeT
  */
 void drawCharacterMedal( Vector2 c, int who, float r );
 
+/** @brief Draws a card turned about its middle, with a gold rim or a soft gold glow around it (Table.cpp).
+ *  @param[in] ui the drawing
+ *  @param[in] card the card
+ *  @param[in] box where it lies before it is turned
+ *  @param[in] degrees how far it is turned, clockwise
+ *  @param[in] tint the card's tint (WHITE: as it is)
+ *  @param[in] rim the gold rim's thickness, 0 for none
+ *  @param[in] glow how strong the glow of a trick's winning card is, 0 for none
+ */
+void drawCardTurned( const Ui &ui, doko::Card card, Rectangle box, float degrees, Color tint, float rim, float glow );
+
+/** @brief Draws a text broken into at most some lines (the last one cut with "…"), without the text scale (Home.cpp).
+ *  @param[in] ui the shared parts
+ *  @param[in] text the text
+ *  @param[in] x the left edge
+ *  @param[in] y the top
+ *  @param[in] width the width
+ *  @param[in] size the text's height
+ *  @param[in] colour its colour
+ *  @param[in] most the most lines
+ *  @param[in] draw draw it (else only measure)
+ *  @return the height used
+ */
+float drawLines( const Ui &ui, const std::string &text, float x, float y, float width, float size, Color colour,
+                 int most, bool draw = true );
+
+/** @brief A course's icon (Home.cpp).
+ *  @param[in] course 'A', 'K', 'P', 'B', 'S' or 'T'
+ *  @return the icon
+ */
+IconE courseIcon( char course );
+
+/** @brief A day number as a date (Notebook.cpp).
+ *  @param[in] day days since 1970
+ *  @return "21.11."
+ */
+std::string dateOf( int day );
+
 /** @brief Whether a question asks for a count of tricks (these get „Nachzählen“; Lesson.cpp).
  *  @param[in] q the question
  *  @return true for running totals
@@ -331,33 +367,20 @@ private:
      */
     double pause( double quick, double calm ) const { return m_options.m_record.empty() ? quick : calm; }
 
-    // Screens (App.cpp, Screens.cpp).
-    /** @brief Where the split landscape view cuts the canvas on the screen shown: in a gap of that screen's layout
-     *         (which in landscape puts the first part left of the cut and the rest right of it).
-     *  @return the canvas y of the cut
-     */
-    float seamOf() const;
-    /** @brief The canvas the screen shown is drawn for: LANDSCAPE for the screens of 1.4 (landscape on a wide
-     *         window, portrait otherwise), SPLIT for those of 1.3 (cut at seamOf() in landscape).
-     *  @return the canvas
-     */
-    CanvasE canvasOf() const;
+    // Screens (App.cpp, Screens.cpp). Every screen draws on the canvas of 1.4: landscape on a wide window, portrait
+    // otherwise (Ui::beginFrame( CanvasE::LANDSCAPE )), into the rectangles of its layout (Layout.h).
     /** @brief The title picture with the logo; a tap goes on to the course map (or, at the first start, the intro). */
     void title();
-    /** @brief The first start: three pages, then the placement or the first lesson. */
+    /** @brief The first start: three pages with their dots (a picture, the title, the text), then the placement or
+     *         the first lesson. */
     void intro();
     /** @brief The home screen: the navigation (rail or bar) and the page of the area shown (Home.cpp). */
     void home();
-    /** @brief Goes to an area: the pages of Lernen, Spielen and Mehr, or the screens Kladde and Statistik.
+    /** @brief Goes to an area of the home screen (its page from the top).
      *  @param[in] area the area
      */
     void goArea( AreaE area );
-    /** @brief The area the screen shown belongs to (Kladde and Statistik are screens of their own).
-     *  @return the area
-     */
-    AreaE areaShown() const;
-    /** @brief The keys that switch the area: L1 and R1 on the gamepad, Ctrl+1 to Ctrl+5 (on the home screen, the
-     *         Kladde and the statistics). */
+    /** @brief The keys that switch the area: L1 and R1 on the gamepad, Ctrl+1 to Ctrl+5 (on the home screen). */
     void areaKeys();
     /** @brief Draws the rail (landscape) or the bar (portrait) of the five areas; a tap goes there.
      *  @param[in] nav where it lies
@@ -433,13 +456,27 @@ private:
     void session();
     /** @brief The result of a session: the score, the stage reached, what comes next (Lesson.cpp). */
     void result();
-    /** @brief The notebook: rates, mistakes, probes, the real table, badges. */
-    void kladde();
-    /** @brief The evening log. */
+    /** @brief The page „Kladde“ (Notebook.cpp): the hit rate of every lesson as a tile in a row per course, the
+     *         overview (the most common mistake, the probes, the real table), the charts of the estimates (B3) and of
+     *         the games of the day, the twelve badges as medals with what earns them.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float kladdePage( RectT page, bool wide );
+    /** @brief The page „Statistik“ (Notebook.cpp): the rating and the tournaments, the weekly counting curve, the
+     *         error profile, the Bilanz gegen die Figuren and the games by rules and opponents; in landscape in two
+     *         columns. Reviews one waiting game a frame for the error profile.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float statsPage( RectT page, bool wide );
+    /** @brief The evening log (Screens.cpp): the entries at the left, the two fields with the number pad at the
+     *         right; back to „Mehr“. */
     void logScreen();
-    /** @brief The free games counted by rule setting. */
-    void statsScreen();
-    /** @brief Blatt eingeben: a hand from the real table tapped together, then judged (HandEntry.cpp). */
+    /** @brief Blatt eingeben: a hand from the real table tapped together, then judged (HandEntry.cpp); back to
+     *         „Mehr“. */
     void handEntry();
     /** @brief The sample of the building blocks of 1.4: palette, fonts, buttons, panels, chips, progress, keys and the
      *         hint line (Bausteine.cpp). */
@@ -546,11 +583,12 @@ private:
      *  @param[in] game the game whose order the cards are sorted in (trumps first)
      *  @param[out] boxes where each card of cards lies (not turned), for the motion of a card played
      *  @param[in] any every card may be tapped (the marks of the technique „Umstecken“), not only those in legal
+     *  @param[in] passive nothing may be tapped and nothing rises under the mouse (the review's position)
      *  @return the index into cards of the card tapped, -1 for none
      */
     int freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
                   const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes,
-                  bool any = false );
+                  bool any = false, bool passive = false );
     /** @brief The head of the free game's screens: the round back button, the title and a line below it.
      *  @param[in] back where the back button lies
      *  @param[in] title where the title and the line lie
@@ -584,11 +622,28 @@ private:
      *  @return the text
      */
     std::string freeKind() const;
-    /** @brief The review of a played game (FreePlay.cpp). */
+    /** @brief The review of a played game (Review.cpp): the waiting state while the strong bot reckons, then in
+     *         landscape the list of the costly cards and the position of the one chosen side by side, in portrait the
+     *         list and the position as pages. */
     void reviewScreen();
-    /** @brief One costly card of the review at its moment: the table, the hand, the tricks before, and the way to
-     *         play on from there. */
-    void reviewDetail();
+    /** @brief The list of the review's costly cards: a row each (the card played, the better one, the trick, the
+     *         cost, the reason); a tap shows its position. It scrolls.
+     *  @param[in] l the layout
+     */
+    void reviewList( const ReviewLayoutT &l );
+    /** @brief The position of a costly card (the „Stelle“): the opponents' medallions with their parties as the player
+     *         knew them, the trick, the hand as a fan with the better cards raised, the decision with its reason,
+     *         „Stich zurück“ and „Stich weiter“ through the tricks before, and „Von hier neu spielen“.
+     *  @param[in] l the layout
+     *  @param[in] pick the costly card shown
+     */
+    void reviewStelle( const ReviewLayoutT &l, int pick );
+    /** @brief The name of a seat in the game reviewed: "Du", the character of its round, or the seat's place for a
+     *         game of a lesson.
+     *  @param[in] seat 0 to 3
+     *  @return the name
+     */
+    std::string reviewSeatName( int seat ) const;
     /** @brief Opens the review of a game.
      *  @param[in] game the finished game
      *  @param[in] back the screen to return to
@@ -771,30 +826,6 @@ private:
      *  @param[in] l the layout
      */
     void drawRecount( const LessonLayoutT &l );
-    /** @brief Draws a trick in its four places around the table of 1.3 (the review's „Stelle“, Table.cpp).
-     *  @param[in] trick the cards in playing order
-     *  @param[in] leader the seat that led
-     *  @param[in] count the cards to draw
-     *  @param[in] winner the seat that took it (-1 none)
-     *  @param[in] counted the trick goes to the counted side (a mark when shown)
-     */
-    void drawTrick( const std::vector<doko::Card> &trick, int leader, int count, int winner, bool counted );
-    /** @brief Draws a hand as a fan on the table of 1.3 and returns a tapped card (the review's „Stelle“, Table.cpp).
-     *  @param[in] cards the cards
-     *  @param[in] y the top
-     *  @param[in] width the card width
-     *  @param[in] legal the cards that may be tapped (empty: none)
-     *  @param[in] raised cards drawn raised
-     *  @param[in] game when given, the cards are shown in its order: trumps first, strongest left, then Kreuz, Pik,
-     *             Herz and Karo
-     *  @param[out] boxes when given, where each card of cards lies
-     *  @param[in] pick where the gamepad's focus goes along the hand (its cursor: the card raised a bit): 1 the
-     *             cards in legal, 2 all cards (to mark them), 0 none
-     *  @return the index of the tapped card in cards, -1 for none
-     */
-    int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
-                  const std::vector<bool> &raised = {}, const doko::Game *game = nullptr,
-                  std::vector<Rectangle> *boxes = nullptr, int pick = 1 );
 
     // The memory techniques' widgets (Widgets.cpp).
     /** @brief Prepares the widget of a new task. */
@@ -897,6 +928,7 @@ private:
     float               m_pageScroll = 0.0f; ///< how far the page of the home screen is scrolled
     float               m_pageHeight = 0.0f; ///< the height of that page's content (last frame)
     Texture2D           m_appIcon = {};    ///< the app's icon at the top of the rail, loaded when first shown
+    int                 m_badgeShown = -1; ///< the badge of the Kladde whose text shows (-1: none)
     int                 m_introPage = 0;   ///< the page of the first start
     ScreenE             m_afterTitle = ScreenE::HOME; ///< where the title picture leads
     Texture2D           m_titleArt = {};   ///< the title picture, loaded while the title screen is shown
@@ -904,6 +936,8 @@ private:
     SessionT            m_session;         ///< the session running
     std::uint64_t       m_seed   = 1;      ///< the next task's seed
     double              m_now    = 0.0;    ///< the time of this frame
+    float               m_logScroll = 0.0f; ///< how far the evening log's entries are scrolled
+    float               m_logHeight = 0.0f; ///< the height of the entries (last frame)
     std::string         m_logOwn;          ///< the evening log: the count being typed
     std::string         m_logActual;       ///< the evening log: the result being typed
     bool                m_logActualField = false; ///< the evening log: typing into the result
@@ -912,13 +946,15 @@ private:
     std::string         m_tableCue = "table"; ///< the music of the free game's table ("table" or "table_2", changes per game)
     int                 m_cheerSeat = -1;  ///< the opponent who last cheered or grumbled after a game (-1: none)
     std::optional<doko::Game> m_reviewGame; ///< the game being reviewed
-    ScreenE                   m_statsBack = ScreenE::KLADDE; ///< where the statistics go back to
+    ScreenE                   m_statsBack = ScreenE::HOME; ///< FREE: the statistics were opened from a game's result
     std::optional<trainer::GameReviewT> m_review; ///< its review, once computed
     ScreenE             m_reviewBack = ScreenE::HOME; ///< where the review returns to
     std::optional<doko::Round> m_reviewRound; ///< the free round of the game reviewed (to play on from a card)
     std::string         m_reviewQueued;    ///< that game as queued for the error profile (taken out once reviewed)
     int                 m_reviewPick  = -1; ///< the costly card looked at, -1 for the list
     int                 m_reviewTrick = 0; ///< the trick shown with it (its own or one before)
+    float               m_reviewScroll = 0.0f; ///< how far the review's list is scrolled
+    float               m_reviewHeight = 0.0f; ///< the height of the list (last frame)
     std::optional<doko::Game> m_lastPlayed; ///< the last game played in a lesson (to review it)
     std::string         m_toast;           ///< a short message over the screen
     double              m_toastUntil = 0.0; ///< until when

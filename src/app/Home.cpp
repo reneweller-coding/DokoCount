@@ -6,8 +6,8 @@
  *  Lernen shows the one recommendation („Weiter lernen“, trainer::recommend()), the free game, small cards for what
  *  has something to do today and the six courses as tiles; a tile opens the course's lessons. Spielen holds the free
  *  game with its choices and the game of the day; Mehr the settings in four panels and the evening log, Blatt
- *  eingeben, the manual and the credits. Kladde and Statistik are still the screens of 1.3 (until phase P5); their
- *  Zurück returns to the area they were opened from. The pages scroll (wheel, dragging, the gamepad's focus).
+ *  eingeben, the manual and the credits; Kladde and Statistik are pages of their own (Notebook.cpp). The pages scroll
+ *  (wheel, dragging, the gamepad's focus).
  *
  *  @author DokoCount
  */
@@ -42,10 +42,18 @@ std::string exportPath()
     return App::exportFolder() + "/DokoCount-Fortschritt.json";
 }
 
-/** @brief A course's icon.
- *  @param[in] course 'A', 'K', 'P', 'B', 'S' or 'T'
- *  @return the icon
+/** @brief A text of the progress' greeting by the time of day: morning, day or evening.
+ *  @return the text key
  */
+std::string greetingKey()
+{
+    const std::time_t now  = std::time( nullptr );
+    const int         hour = std::localtime( &now )->tm_hour;
+    return hour >= 5 && hour < 11 ? "home.morning" : hour >= 11 && hour < 18 ? "home.day" : "home.evening";
+}
+
+} // namespace
+
 IconE courseIcon( char course )
 {
     switch ( course )
@@ -59,20 +67,8 @@ IconE courseIcon( char course )
     }
 }
 
-/** @brief Draws a text broken into at most some lines (the last one cut with "…"), without the text scale.
- *  @param[in] ui the shared parts
- *  @param[in] text the text
- *  @param[in] x the left edge
- *  @param[in] y the top
- *  @param[in] width the width
- *  @param[in] size the text's height
- *  @param[in] colour its colour
- *  @param[in] most the most lines
- *  @param[in] draw draw it (else only measure)
- *  @return the height used
- */
 float drawLines( const Ui &ui, const std::string &text, float x, float y, float width, float size, Color colour,
-                 int most, bool draw = true )
+                 int most, bool draw )
 {
     std::vector<std::string> lines;
     std::string              line, word;
@@ -110,27 +106,10 @@ float drawLines( const Ui &ui, const std::string &text, float x, float y, float 
     return lines.size() * size * 1.2f;
 }
 
-/** @brief A text of the progress' greeting by the time of day: morning, day or evening.
- *  @return the text key
- */
-std::string greetingKey()
-{
-    const std::time_t now  = std::time( nullptr );
-    const int         hour = std::localtime( &now )->tm_hour;
-    return hour >= 5 && hour < 11 ? "home.morning" : hour >= 11 && hour < 18 ? "home.day" : "home.evening";
-}
-
-} // namespace
-
 int App::chosen( const char *key, int fallback ) const
 {
     const auto it = m_progress.m_choices.find( key );
     return it == m_progress.m_choices.end() ? fallback : std::atoi( it->second.c_str() );
-}
-
-AreaE App::areaShown() const
-{
-    return m_screen == ScreenE::KLADDE ? AreaE::KLADDE : m_screen == ScreenE::STATS ? AreaE::STATS : m_area;
 }
 
 void App::goArea( AreaE area )
@@ -138,18 +117,10 @@ void App::goArea( AreaE area )
     m_courseOpen = 0;
     m_morePage   = MorePageE::MAIN;
     m_pageScroll = 0.0f;
-    if ( area == AreaE::KLADDE )
-        m_screen = ScreenE::KLADDE; // its Zurück returns to m_area
-    else if ( area == AreaE::STATS )
-    {
-        m_statsBack = ScreenE::HOME;
-        m_screen    = ScreenE::STATS;
-    }
-    else
-    {
-        m_area   = area;
-        m_screen = ScreenE::HOME;
-    }
+    m_badgeShown = -1;
+    m_statsBack  = ScreenE::HOME;
+    m_area       = area;
+    m_screen     = ScreenE::HOME;
 }
 
 void App::areaKeys()
@@ -160,7 +131,7 @@ void App::areaKeys()
         for ( int i = 0; i < count; ++i )
             if ( IsKeyPressed( KEY_ONE + i ) || IsKeyPressed( KEY_KP_1 + i ) )
                 to = i;
-    const int now = static_cast<int>( areaShown() );
+    const int now = static_cast<int>( m_area );
     if ( m_ui.shoulder() != 0 )
         to = ( now + m_ui.shoulder() + count ) % count;
     if ( to >= 0 && to != now )
@@ -171,7 +142,7 @@ void App::drawNav( RectT nav, bool wide )
 {
     static const IconE icons[] = { IconE::SCHOOL, IconE::CARDS, IconE::NOTEBOOK, IconE::CHART_LINE, IconE::SETTINGS };
     static const char *words[] = { "nav.learn", "nav.play", "nav.kladde", "nav.stats", "nav.more" };
-    const AreaE         shown   = areaShown();
+    const AreaE         shown   = m_area;
     DrawRectangleRec( rectOf( nav ), Color{ 0, 0, 0, static_cast<unsigned char>( wide ? 56 : 77 ) } );
     if ( wide )
     {
@@ -228,8 +199,9 @@ void App::home()
     areaKeys();
     if ( m_screen != ScreenE::HOME )
         return;
-    // --screen holdscroll…: the page scrolled to its end (for pictures).
-    if ( m_options.m_screen.rfind( "holdscroll", 0 ) == 0 )
+    // --screen holdscroll…, kladdeend, statsend: the page scrolled to its end (for pictures).
+    if ( m_options.m_screen.rfind( "holdscroll", 0 ) == 0 || m_options.m_screen == "kladdeend" ||
+         m_options.m_screen == "statsend" )
         m_pageScroll = -100000.0f;
 
     // The page, scrolled inside its view.
@@ -240,6 +212,8 @@ void App::home()
     switch ( m_area )
     {
     case AreaE::PLAY: height = playPage( page, wide ); break;
+    case AreaE::KLADDE: height = kladdePage( page, wide ); break;
+    case AreaE::STATS: height = statsPage( page, wide ); break;
     case AreaE::MORE:
         height = m_morePage == MorePageE::MANUAL    ? textPage( page, "manual" )
                  : m_morePage == MorePageE::CREDITS ? textPage( page, "credits" )

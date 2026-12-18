@@ -9,7 +9,9 @@
  *  minehand|mineask|minedone|holdask|holdplay|holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
  *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
- *  first feedback, a wrong answer, „Nachzählen“, its result),
+ *  first feedback, a wrong answer, „Nachzählen“, its result), kladdeend|statsend (Kladde, Statistik scrolled to the
+ *  end), logtyped (the evening log with numbers typed), handentry|handfresh|handbusy (Blatt eingeben judged, empty,
+ *  held while it counts), freewait (the review held while the strong bot reckons),
  *  --autoplay (a simulated learner plays the course; with --mute for automatic runs; automatic runs keep the
  *  portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
