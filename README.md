@@ -3,8 +3,8 @@
 <p align="center">
 <a href="https://reneweller-coding.itch.io/dokocount"><b>itch.io</b></a> ·
 <a href="https://github.com/reneweller-coding/DokoCount/releases/latest"><b>Download</b></a> ·
-<a href="https://youtu.be/qFcJu34BiKQ"><b>Trailer</b></a> ·
-<a href="https://youtu.be/ZsAYq9oZYy8">Spielvideo</a> ·
+<a href="https://youtu.be/8PKjUgt7BvE"><b>Trailer</b></a> ·
+<a href="https://youtu.be/9W2sqc3L060">Spielvideo</a> ·
 <a href="docs/manual/DokoCount-Handbuch.pdf">Handbuch</a> ·
 <a href="LICENSE">AGPL-3.0</a>
 </p>
@@ -34,7 +34,7 @@ Der Name „DokoCount“ ist ein Arbeitstitel.
 
 | | |
 |:---:|:---:|
-| [![Trailer](https://img.youtube.com/vi/qFcJu34BiKQ/maxresdefault.jpg)](https://youtu.be/qFcJu34BiKQ) | [![Spielvideo](https://img.youtube.com/vi/ZsAYq9oZYy8/maxresdefault.jpg)](https://youtu.be/ZsAYq9oZYy8) |
+| [![Trailer](https://img.youtube.com/vi/8PKjUgt7BvE/maxresdefault.jpg)](https://youtu.be/8PKjUgt7BvE) | [![Spielvideo](https://img.youtube.com/vi/9W2sqc3L060/maxresdefault.jpg)](https://youtu.be/9W2sqc3L060) |
 | Der Trailer (anderthalb Minuten) | Ein ganzes Spiel mit Auswertung und zwei Lektionen (gut fünf Minuten) |
 
 ## Was drin ist

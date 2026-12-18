@@ -6,7 +6,7 @@ Die erste öffentliche Version. DokoCount bringt dir bei, beim Doppelkopf mitzuz
 kurzen Stufen, ohne Zeitdruck, gegen Gegner mit Charakter, mit einer Auswertung jedes Zugs. Es läuft auf Windows,
 Linux (auch auf dem Steam Deck) und Android.
 
-Videos: [Trailer](https://youtu.be/qFcJu34BiKQ) · [ein ganzes Spiel mit Auswertung](https://youtu.be/ZsAYq9oZYy8) ·
+Videos: [Trailer](https://youtu.be/8PKjUgt7BvE) · [ein ganzes Spiel mit Auswertung](https://youtu.be/9W2sqc3L060) ·
 auch auf [itch.io](https://reneweller-coding.itch.io/dokocount).
 
 **Lernen**
