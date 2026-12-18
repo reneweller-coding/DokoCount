@@ -3,10 +3,13 @@
  *
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
- *  --lesson A1 (start straight in a lesson; also probe, daily), --screen
+ *  --lesson A1 (start straight in a lesson; also probe, daily, mine, repeat, drill:carry and the other keys of drill.*
+ *  in the texts), --screen
  *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freepractice|freelist|freetip|
  *  minehand|mineask|minedone|holdask|holdplay|holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
+ *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
+ *  first feedback, a wrong answer, „Nachzählen“, its result),
  *  --autoplay (a simulated learner plays the course; with --mute for automatic runs; automatic runs keep the
  *  portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder

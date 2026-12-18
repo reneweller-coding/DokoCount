@@ -1,7 +1,7 @@
 /** @file PlayView.cpp
- *  @brief The table of the course Spielführung (S1, S2): the three other seats above the cards to choose from, each
- *         with its party, its announcement, the groups it is out of, its card in the running trick and, in the open
- *         endgame, its hand; in the hidden endgame the cards still out.
+ *  @brief The table of the course Spielführung (S1 to S7) and of „Meine Fehler“: the three other seats as glass panels
+ *         over the cards to choose from, each with its party, its announcement, the groups it is out of, its card in
+ *         the running trick and, in the open endgame, its hand; in the hidden endgame the cards still out below them.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -14,23 +14,36 @@ namespace app
 namespace
 {
 
-constexpr float BandTop  = 104.0f; ///< the top of the seats' band
-constexpr float ColumnW  = 226.0f; ///< a seat's column
-constexpr float ColumnX0 = 14.0f;  ///< the first column's left edge
-constexpr float CornerH  = 70.0f;  ///< a card's corner at most
-constexpr float CornerW  = 0.64f;  ///< a corner's width over its height
+constexpr float ColumnGap = 12.0f; ///< the space between two seats' panels
+constexpr float Inner     = 12.0f; ///< a panel's inner margin
+constexpr float CornerW   = 0.64f; ///< a card corner's width over its height
+
+/** The sizes of the view in one orientation. */
+struct ViewLookT
+{
+    float m_name;   ///< the seat's line
+    float m_note;   ///< the line of its announcement and voids
+    float m_corner; ///< a card corner's height
+};
+
+/** @brief The sizes for an orientation.
+ *  @param[in] wide the landscape canvas
+ *  @return the sizes
+ */
+ViewLookT viewLookOf( bool wide )
+{
+    return wide ? ViewLookT{ 19.0f, 16.0f, 66.0f } : ViewLookT{ 22.0f, 18.0f, 64.0f };
+}
 
 } // namespace
 
-void App::drawPlayView( const trainer::StepT &step )
+float App::drawPlayView( const trainer::StepT &step, RectT area )
 {
     const trainer::TableViewT &v = step.m_view;
     const trainer::TaskT      &t = m_session.m_task;
     if ( !v.m_shown )
-        return;
-    // The band ends above the cards to choose from (laid out by cardBoxes()).
-    const std::vector<Rectangle> boxes  = cardBoxes( static_cast<int>( step.m_cards.size() ) );
-    const float                  bottom = boxes.empty() ? 240.0f : boxes.front().y - 8.0f;
+        return 0.0f;
+    const ViewLookT k = viewLookOf( m_ui.layer() == CanvasE::LANDSCAPE );
 
     // The card that leads the running trick so far.
     int lead = -1;
@@ -56,60 +69,78 @@ void App::drawPlayView( const trainer::StepT &step )
         anyNote = anyNote || !n.empty();
     }
 
-    const float cardsTop = anyNote ? BandTop + 50.0f : BandTop + 28.0f;
-    const float h        = std::max( 30.0f, std::min( CornerH, bottom - cardsTop ) );
-    const float w        = h * CornerW;
+    // The row of cards only when a seat has one to show (the trick so far, an open hand).
+    bool anyCard = !v.m_trick.empty();
+    for ( int seat = 1; seat < doko::PlayerCount; ++seat )
+        anyCard = anyCard || !v.m_hands[ seat ].empty();
+    const float colW   = ( area.m_w - 2.0f * ColumnGap ) / 3.0f;
+    const float cardsY = Inner + k.m_name * 1.3f + ( anyNote ? k.m_note * 1.35f : 0.0f ) + 6.0f;
+    const float colH   = anyCard ? cardsY + k.m_corner + Inner : cardsY - 6.0f + Inner;
+    const float h = k.m_corner, w = h * CornerW;
     for ( int seat = 1; seat < doko::PlayerCount; ++seat )
     {
-        const float x = ColumnX0 + ( seat - 1 ) * ( ColumnW + 6.0f );
+        const float x = area.m_x + ( seat - 1 ) * ( colW + ColumnGap );
         // An open wedding: the Hochzeiter, the others still open (no partner known yet). „Meine Fehler“: a party the
         // player could not know yet is open as well.
         const bool wedding = v.m_wedding >= 0;
         const bool unknown = t.m_parties[ seat ] < 0;
         const bool partner = !wedding && !unknown && t.m_parties[ seat ] == t.m_parties[ 0 ];
-        // Smaller where a line is long, so that it stays in its column.
-        auto fit = [&]( const std::string &text, float size )
-        { return std::min( size, size * ( ColumnW - 6.0f ) / std::max( 1.0f, m_ui.width( text, size ) ) ); };
+        m_ui.glass( { x, area.m_y, colW, colH }, 16.0f, partner ? GlassE::GOLDEN : GlassE::PLAIN );
         const std::string side  = seat == v.m_solo      ? m_ui.text( "s.soloist" )
                                   : seat == v.m_wedding ? m_ui.text( "s.wedding" )
                                   : wedding             ? m_ui.text( "s.open" )
                                   : unknown             ? m_ui.text( "party.open" )
                                                         : m_ui.text( "party." + std::to_string( t.m_parties[ seat ] ) );
-        const std::string label = m_ui.text( "seat." + std::to_string( seat ) ) + " · " + side +
-                                  ( partner ? " " + m_ui.text( "s.partner" ) : "" );
-        m_ui.draw( label, x, BandTop, fit( label, 22.0f ), partner ? colours::Gold : colours::Light );
+        const std::string name  = m_ui.text( "seat." + std::to_string( seat ) );
+        const std::string rest  = " · " + side + ( partner ? " " + m_ui.text( "s.partner" ) : "" );
+        const float       room  = colW - 2.0f * Inner;
+        // Smaller where a line is long, so that it stays in its panel.
+        const float size  = m_ui.fitted( name + rest, k.m_name, room, FontE::SEMIBOLD );
+        const float nameW = m_ui.width( name, size, FontE::SEMIBOLD );
+        const Color party = unknown || wedding || seat == v.m_solo ? theme::Soft
+                            : t.m_parties[ seat ] == 0             ? theme::GoldText
+                                                                   : theme::Kontra;
+        m_ui.draw( name, x + Inner, area.m_y + Inner, size, partner ? theme::TitleGold : theme::Cream, AlignE::LEFT,
+                   FontE::SEMIBOLD );
+        m_ui.draw( rest, x + Inner + nameW, area.m_y + Inner, size, party, AlignE::LEFT, FontE::MEDIUM );
         if ( !notes[ seat ].empty() )
-            m_ui.draw( notes[ seat ], x, BandTop + 26.0f, fit( notes[ seat ], 18.0f ), colours::Soft );
-        float     at  = x;
-        const int pos = ( seat - v.m_leader + doko::PlayerCount ) % doko::PlayerCount; // its place in the trick
+            m_ui.draw( notes[ seat ], x + Inner, area.m_y + Inner + k.m_name * 1.3f,
+                       m_ui.fitted( notes[ seat ], k.m_note, room ), theme::Soft );
+        // Its card in the running trick (the leading one with a gold rim), then its open hand.
+        float     at   = x + Inner;
+        const float y  = area.m_y + cardsY;
+        const int pos  = ( seat - v.m_leader + doko::PlayerCount ) % doko::PlayerCount; // its place in the trick
+        const int held = static_cast<int>( v.m_hands[ seat ].size() );
         if ( pos < static_cast<int>( v.m_trick.size() ) )
         {
-            const Rectangle box = { at, cardsTop, w, h };
+            const Rectangle box = { at, y, w, h };
             m_ui.drawCorner( v.m_trick[ pos ], box );
             DrawRectangleRoundedLinesEx( { box.x - 3, box.y - 3, box.width + 6, box.height + 6 }, 0.15f, 6, 3.0f,
-                                         pos == lead ? colours::Gold : colours::Soft );
+                                         pos == lead ? theme::Gold : theme::Soft );
             at += w + 14.0f;
         }
-        else if ( !v.m_trick.empty() && v.m_hands[ seat ].empty() )
-            m_ui.draw( m_ui.text( "s.after" ), at, cardsTop + h * 0.3f, 20.0f, colours::Soft );
-        for ( const doko::Card &c : v.m_hands[ seat ] )
-        {
-            m_ui.drawCorner( c, { at, cardsTop, w, h } );
-            at += w + 4.0f;
-        }
+        else if ( !v.m_trick.empty() && held == 0 )
+            m_ui.draw( m_ui.text( "s.after" ), at, y + h * 0.3f, k.m_note + 2.0f, theme::Soft );
+        const float pitch = held > 1 ? std::min( w + 4.0f, ( x + colW - Inner - at - w ) / ( held - 1 ) ) : 0.0f;
+        for ( int i = 0; i < held; ++i )
+            m_ui.drawCorner( v.m_hands[ seat ][ i ], { at + i * pitch, y, w, h } );
     }
+    float used = colH;
 
-    // The hidden endgame (the player leads, so the columns hold no cards): the cards still out, whose is unknown.
+    // The hidden endgame (the player leads, so the panels hold no cards): the cards still out, whose is unknown.
     if ( !v.m_pool.empty() )
     {
-        m_ui.draw( m_ui.text( "s.pool" ), ColumnX0, cardsTop + h * 0.3f, 22.0f, colours::Light );
-        float at = ColumnX0 + 150.0f;
-        for ( const doko::Card &c : v.m_pool )
-        {
-            m_ui.drawCorner( c, { at, cardsTop, w, h } );
-            at += w + 4.0f;
-        }
+        const float y     = area.m_y + colH + 12.0f;
+        const std::string label = m_ui.text( "s.pool" );
+        m_ui.draw( label, area.m_x + 4.0f, y + h * 0.3f, k.m_name, theme::Cream, AlignE::LEFT, FontE::MEDIUM );
+        const float left  = area.m_x + m_ui.width( label, k.m_name, FontE::MEDIUM ) + 20.0f;
+        const int   n     = static_cast<int>( v.m_pool.size() );
+        const float pitch = n > 1 ? std::min( w + 4.0f, ( area.m_x + area.m_w - left - w ) / ( n - 1 ) ) : 0.0f;
+        for ( int i = 0; i < n; ++i )
+            m_ui.drawCorner( v.m_pool[ i ], { left + i * pitch, y, w, h } );
+        used += 12.0f + h;
     }
+    return used;
 }
 
 } // namespace app

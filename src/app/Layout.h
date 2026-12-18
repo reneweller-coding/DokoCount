@@ -440,4 +440,207 @@ inline ResultLayoutT resultLayout( const CanvasFitT &fit )
     return l;
 }
 
+/** The named rectangles of a lesson's screens: the session, its intro and its result (docs/PLAN_1.4.md section 4,
+ *  the mockup's frame „Lektion im Querformat“). */
+struct LessonLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas
+    RectT m_back;         ///< the round back button
+    RectT m_title;        ///< the lesson's title and its line
+    RectT m_band;         ///< the progress band: one segment per task of the session
+    RectT m_count;        ///< „Aufgabe 3 von 10“ and the test's chip (right-aligned)
+    RectT m_stage;        ///< the cards, the tricks, the hand, the table view
+    RectT m_panel;        ///< the answer panel: the question, the entry or the choices, the main action
+    RectT m_intro;        ///< the intro's panel (the principle of the stage), and the result's panels side by side
+    RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of a lesson's screens.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape the stage in the left two thirds and the answer panel at the right, in portrait the stage on
+ *          top and the panel below it
+ */
+inline LessonLayoutT lessonLayout( const CanvasFitT &fit )
+{
+    LessonLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint    = { 0.0f, h - HintH, w, HintH };
+        l.m_back    = { 24.0f, 18.0f, 50.0f, 50.0f };
+        l.m_title   = { 88.0f, 16.0f, 340.0f, 58.0f };
+        l.m_band    = { 448.0f, 37.0f, 392.0f, 8.0f };
+        l.m_panel   = { w - 28.0f - 372.0f, 96.0f, 372.0f, h - 96.0f - HintH - 20.0f };
+        l.m_count   = { l.m_panel.m_x, 24.0f, l.m_panel.m_w, 34.0f };
+        l.m_stage   = { 24.0f, 92.0f, l.m_panel.m_x - 24.0f - 24.0f, h - 92.0f - HintH - 12.0f };
+        l.m_intro   = { 24.0f, 96.0f, w - 48.0f, h - 96.0f - HintH - 20.0f };
+    }
+    else
+    {
+        l.m_hint    = { 0.0f, h, w, 0.0f };
+        l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_title   = { 92.0f, 20.0f, w - 112.0f, 64.0f };
+        l.m_count   = { w - 20.0f - 200.0f, 90.0f, 200.0f, 34.0f };
+        l.m_band    = { 20.0f, 102.0f, w - 40.0f - 216.0f, 10.0f };
+        l.m_stage   = { 20.0f, 132.0f, w - 40.0f, 472.0f };
+        l.m_panel   = { 20.0f, 616.0f, w - 40.0f, h - 616.0f - 18.0f };
+        l.m_intro   = { 20.0f, 132.0f, w - 40.0f, h - 132.0f - 18.0f };
+    }
+    return l;
+}
+
+/** The four cards of a trick laid out around the middle of an area, as at the table: you at the bottom, left,
+ *  opposite at the top, right; each with the place of its seat's name. */
+struct CrossT
+{
+    RectT   m_card[ Seats ];           ///< each seat's card, not turned
+    float   m_angle[ Seats ] = {};     ///< and how far it is turned, in degrees
+    Vector2 m_label[ Seats ] = {};     ///< where the seat's name goes: its anchor (see m_align) at the name's top
+    AlignE  m_align[ Seats ] = {};     ///< how the anchor is meant: left of the card (you), above it, right of it
+};
+
+/** @brief Lays a trick out around the middle of an area: the cards as wide as the area's height allows, at most
+ *         widest; the side seats' names above their cards, yours left of your card, the opposite's right of its card.
+ *  @param[in] area where the trick lies (the cards stay inside, the names too where the area is wide enough)
+ *  @param[in] widest a card's width at most
+ *  @return the cards and the names' places
+ */
+inline CrossT crossLayout( RectT area, float widest )
+{
+    CrossT      c;
+    const float h  = std::max( 10.0f, std::min( widest * CardRatio, area.m_h / 2.02f ) );
+    const float w  = h / CardRatio;
+    const float cx = area.m_x + area.m_w * 0.5f;
+    const float top = area.m_y + ( area.m_h - 2.02f * h ) * 0.5f;
+    const float mid = top + 1.01f * h;
+    const float dx  = std::min( w + 30.0f, ( area.m_w - w ) * 0.5f );
+    c.m_card[ 0 ] = { cx - w * 0.5f + 4.0f, top + 1.02f * h, w, h };
+    c.m_card[ 1 ] = { cx - dx - w * 0.5f, mid - h * 0.5f, w, h };
+    c.m_card[ 2 ] = { cx - w * 0.5f - 4.0f, top, w, h };
+    c.m_card[ 3 ] = { cx + dx - w * 0.5f, mid - h * 0.5f, w, h };
+    c.m_angle[ 0 ] = 1.0f;
+    c.m_angle[ 1 ] = -7.0f;
+    c.m_angle[ 2 ] = -2.0f;
+    c.m_angle[ 3 ] = 6.0f;
+    c.m_label[ 0 ] = { c.m_card[ 0 ].m_x - 16.0f, c.m_card[ 0 ].m_y + h - 44.0f };
+    c.m_align[ 0 ] = AlignE::RIGHT;
+    c.m_label[ 2 ] = { c.m_card[ 2 ].m_x + w + 16.0f, c.m_card[ 2 ].m_y + 6.0f };
+    c.m_align[ 2 ] = AlignE::LEFT;
+    if ( 0.51f * h - 48.0f >= 54.0f )
+    {
+        // The side seats' names above their cards, clear of the opposite's name.
+        c.m_label[ 1 ] = { c.m_card[ 1 ].m_x + w * 0.5f, c.m_card[ 1 ].m_y - 48.0f };
+        c.m_align[ 1 ] = AlignE::CENTRE;
+        c.m_label[ 3 ] = { c.m_card[ 3 ].m_x + w * 0.5f, c.m_card[ 3 ].m_y - 48.0f };
+        c.m_align[ 3 ] = AlignE::CENTRE;
+    }
+    else
+    {
+        // Small cards: there is no room above them, the names go beside them, outside.
+        c.m_label[ 1 ] = { c.m_card[ 1 ].m_x - 12.0f, mid - 20.0f };
+        c.m_align[ 1 ] = AlignE::RIGHT;
+        c.m_label[ 3 ] = { c.m_card[ 3 ].m_x + w + 12.0f, mid - 20.0f };
+        c.m_align[ 3 ] = AlignE::LEFT;
+    }
+    return c;
+}
+
+/** @brief Lays cards out in a row in the middle of an area: as wide as allowed and side by side with a gap, or
+ *         overlapping when the row would not fit (then the visible strip of each card is what a tap hits).
+ *  @param[in] count the cards
+ *  @param[in] area where the row lies (the cards stay inside; vertically in its middle)
+ *  @param[in] widest a card's width at most
+ *  @param[in] gap the space between two cards side by side
+ *  @return the cards' boxes (no angles; m_step is the distance from one card's left edge to the next one's)
+ */
+inline FanT rowLayout( int count, RectT area, float widest, float gap )
+{
+    FanT fan;
+    if ( count <= 0 )
+        return fan;
+    float w = std::max( 1.0f, std::min( { widest, area.m_h / CardRatio, area.m_w } ) );
+    // Side by side when they fit; else overlapping, but each strip at least half a card (smaller cards then).
+    if ( count > 1 && count * w + ( count - 1 ) * gap > area.m_w )
+        w = std::min( w, area.m_w / ( 1.0f + 0.5f * ( count - 1 ) ) );
+    fan.m_w           = w;
+    fan.m_h           = w * CardRatio;
+    fan.m_step        = count > 1 ? std::min( w + gap, ( area.m_w - w ) / ( count - 1 ) ) : 0.0f;
+    const float total = fan.m_step * ( count - 1 ) + w;
+    const float left  = area.m_x + ( area.m_w - total ) * 0.5f;
+    const float top   = area.m_y + ( area.m_h - fan.m_h ) * 0.5f;
+    for ( int i = 0; i < count; ++i )
+    {
+        fan.m_cards.push_back( { left + i * fan.m_step, top, w, fan.m_h } );
+        fan.m_angles.push_back( 0.0f );
+    }
+    return fan;
+}
+
+/** @brief Lays cards out in rows in the middle of an area: one row up to perRow cards, else as many rows as needed,
+ *         the cards evenly spread over them and each row in its middle.
+ *  @param[in] count the cards
+ *  @param[in] area where the rows lie
+ *  @param[in] widest a card's width at most
+ *  @param[in] perRow the most cards in a row
+ *  @param[in] gap the space between two cards and between two rows
+ *  @return the cards' boxes, row by row, left to right
+ */
+inline std::vector<RectT> gridLayout( int count, RectT area, float widest, int perRow, float gap )
+{
+    std::vector<RectT> boxes;
+    if ( count <= 0 || perRow <= 0 )
+        return boxes;
+    const int   lines = ( count + perRow - 1 ) / perRow;
+    const int   each  = ( count + lines - 1 ) / lines;
+    const float rowH  = ( area.m_h - gap * ( lines - 1 ) ) / lines;
+    float       w     = std::min( { widest, rowH / CardRatio, ( area.m_w - gap * ( each - 1 ) ) / each } );
+    w                 = std::max( 1.0f, w );
+    const float top   = area.m_y + ( area.m_h - lines * w * CardRatio - ( lines - 1 ) * gap ) * 0.5f;
+    for ( int line = 0, at = 0; line < lines; ++line )
+    {
+        const int   n    = std::min( each, count - at );
+        const float left = area.m_x + ( area.m_w - n * w - ( n - 1 ) * gap ) * 0.5f;
+        for ( int i = 0; i < n; ++i, ++at )
+            boxes.push_back( { left + i * ( w + gap ), top + line * ( w * CardRatio + gap ), w, w * CardRatio } );
+    }
+    return boxes;
+}
+
+/** The keys of the number pad in the answer panel: four columns, three rows (1 2 3 rubber / 4 5 6 0 / 7 8 9 OK). */
+struct KeypadT
+{
+    float   m_d = 0.0f;        ///< a key's diameter
+    Vector2 m_key[ 12 ] = {};  ///< each key's middle, row by row
+};
+
+/** @brief Lays the number pad out: four keys a row as large as the width allows (at most widest), the rows as close
+ *         as the keys allow, the whole pad in the middle of its width and at the top of the area.
+ *  @param[in] area where the pad lies (its height: the most it may take)
+ *  @param[in] widest a key's diameter at most
+ *  @return the keys
+ */
+inline KeypadT keypadLayout( RectT area, float widest )
+{
+    KeypadT     k;
+    const float gapX = std::max( 8.0f, std::min( 24.0f, ( area.m_w - 4.0f * widest ) / 3.0f ) );
+    k.m_d            = std::max( 30.0f, std::min( { widest, ( area.m_w - 3.0f * gapX ) / 4.0f,
+                                                     ( area.m_h - 2.0f * 10.0f ) / 3.0f } ) );
+    const float gapY = std::min( 12.0f, std::max( 6.0f, ( area.m_h - 3.0f * k.m_d ) / 2.0f ) );
+    const float left = area.m_x + ( area.m_w - 4.0f * k.m_d - 3.0f * gapX ) * 0.5f;
+    for ( int i = 0; i < 12; ++i )
+        k.m_key[ i ] = { left + k.m_d * 0.5f + ( i % 4 ) * ( k.m_d + gapX ),
+                         area.m_y + k.m_d * 0.5f + ( i / 4 ) * ( k.m_d + gapY ) };
+    return k;
+}
+
+/** @brief The height the number pad takes for a diameter.
+ *  @param[in] d a key's diameter
+ *  @return the height of its three rows
+ */
+inline float keypadHeight( float d )
+{
+    return 3.0f * d + 2.0f * std::min( 12.0f, d * 0.16f );
+}
+
 } // namespace app

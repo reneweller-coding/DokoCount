@@ -159,6 +159,36 @@ struct SessionT
     bool                     m_passed     = false;        ///< the stage test was passed in this session
     std::string              m_drill;                     ///< DRILL: the kind of mistake trained
     bool                     m_played     = false;        ///< a game was played in this session (it can be reviewed)
+    std::vector<int>         m_results;                   ///< per task finished: 1 right, 0 not (the progress band)
+    std::string              m_notice;                    ///< a short notice over the stage (harder, easier, the test)
+    double                   m_noticeAt   = -1.0;         ///< when it came (-1: none)
+    float                    m_scroll     = 0.0f;         ///< how far the answer panel's text is scrolled
+    PhaseE                   m_scrolled   = PhaseE::SHOW; ///< the phase that scroll belongs to (reset on a change)
+    int                      m_scrolledAt = -1;           ///< and the question (reset on a change)
+};
+
+/** One piece of the text column of a lesson's answer panel (Lesson.cpp). */
+struct PieceT
+{
+    /** What the piece is. */
+    enum class KindE
+    {
+        HEADING, ///< a small heading in capitals
+        TEXT,    ///< a text broken into lines
+        CHIP,    ///< a chip (the verdict, a sum)
+        CHIPS,   ///< chips in a row, wrapping (m_text holds their texts, one a line)
+        BARS     ///< the bars of a rollout's outcomes
+    };
+    KindE            m_kind   = KindE::TEXT;    ///< what it is
+    std::string      m_text;                    ///< its text
+    float            m_size   = 20.0f;          ///< its text's height (a chip: its height)
+    Color            m_colour = theme::Cream;   ///< its colour
+    FontE            m_font   = FontE::TEXT;    ///< its font
+    float            m_min    = 0.0f;           ///< TEXT: the smallest size it may shrink to (0: it keeps its size)
+    ChipE            m_chip   = ChipE::NEUTRAL; ///< CHIP: its look
+    IconE            m_icon   = IconE::NONE;    ///< CHIP: its icon
+    std::vector<int> m_values;                  ///< BARS: the counts
+    float            m_gap    = 10.0f;          ///< the space below it
 };
 
 /** The motion of the cards on the free game's table: only for the eye, it never holds up the game. */
@@ -234,6 +264,13 @@ struct FreeT
  *  @param[in] r the radius
  */
 void drawCharacterMedal( Vector2 c, int who, float r );
+
+/** @brief Whether a question asks for a count of tricks (these get „Nachzählen“; Lesson.cpp).
+ *  @param[in] q the question
+ *  @return true for running totals
+ */
+bool countQuestion( const trainer::QuestionT &q );
+
 
 struct HandEntryT; // the state of the screen „Blatt eingeben“, in HandEntry.cpp
 
@@ -391,9 +428,10 @@ private:
      *  @return the value
      */
     int chosen( const char *key, int fallback ) const;
-    /** @brief A session's screen. */
+    /** @brief A session's screen: the head with the progress band, the stage (cards, tricks, the hand, the table) and
+     *         the answer panel (Lesson.cpp). */
     void session();
-    /** @brief The result of a session. */
+    /** @brief The result of a session: the score, the stage reached, what comes next (Lesson.cpp). */
     void result();
     /** @brief The notebook: rates, mistakes, probes, the real table, badges. */
     void kladde();
@@ -507,10 +545,12 @@ private:
      *  @param[in] raised per card of cards: raised (the tip's card)
      *  @param[in] game the game whose order the cards are sorted in (trumps first)
      *  @param[out] boxes where each card of cards lies (not turned), for the motion of a card played
+     *  @param[in] any every card may be tapped (the marks of the technique „Umstecken“), not only those in legal
      *  @return the index into cards of the card tapped, -1 for none
      */
     int freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
-                  const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes );
+                  const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes,
+                  bool any = false );
     /** @brief The head of the free game's screens: the round back button, the title and a line below it.
      *  @param[in] back where the back button lies
      *  @param[in] title where the title and the line lie
@@ -596,24 +636,142 @@ private:
      */
     void award( const std::string &key );
 
-    // The table (Table.cpp).
+    // A session's screen in the look of 1.4 (Lesson.cpp).
+    /** @brief The rectangles of the session's screen for this frame: in portrait the stage grows over most of the
+     *         panel while the player plays or recounts (the panel then holds only a few lines).
+     *  @return the layout
+     */
+    LessonLayoutT sessionLayout() const;
+    /** @brief The head of a session's screens: the round back button, the title and its line, the progress band and
+     *         „Aufgabe n von m“ with the test's chip.
+     *  @param[in] l the layout
+     *  @param[in] band draw the progress band (not on the result)
+     *  @return true when the back button was tapped (the home screen comes)
+     */
+    bool lessonHead( const LessonLayoutT &l, bool band );
+    /** @brief The line under the session's title: the lesson's description, or what the session is.
+     *  @return the text
+     */
+    std::string sessionLine() const;
+    /** @brief The hint line of a session's screens (landscape, after a gamepad or the keyboard was used): only what
+     *         works today.
+     *  @param[in] l the layout
+     *  @param[in] digits the number pad is open (digits, Enter)
+     *  @param[in] cards the hand's cards may be chosen and played (L1/R1)
+     */
+    void lessonHints( const LessonLayoutT &l, bool digits, bool cards );
+    /** @brief The intro of a session: the technique, or the principle of the stage (Spielführung), in a wide panel
+     *         with the main action „Los geht's“.
+     *  @param[in] l the layout
+     *  @param[in] autoNow the autoplay acts now
+     */
+    void lessonIntro( const LessonLayoutT &l, bool autoNow );
+    /** @brief Draws the current step on the stage: cards in a row, a trick around the seats (with the own hand and the
+     *         pile), the hand as a fan, a situation with its table view; while a question with cards to choose is
+     *         open, those cards (to tap); the aids at the foot.
+     *  @param[in] l the layout
+     *  @return the index of a card tapped among those to choose, PlayerCount for a tap on the trick, -1 for none
+     */
+    int drawStage( const LessonLayoutT &l );
+    /** @brief A trick around the seats on the stage, with the seats' names (and their parties when shown).
+     *  @param[in] area where the trick lies
+     *  @param[in] cards the cards in playing order
+     *  @param[in] leader the seat that led
+     *  @param[in] count the cards to draw
+     *  @param[in] winner the seat that took it (-1 none): its card glows
+     *  @param[in] counted the trick goes to the counted side (the glow is gold, else soft)
+     *  @param[in] parties each seat's party to show (-1: none), or nullptr for names only
+     *  @param[in] turn the seat whose turn it is (its name gold), -1 for none
+     *  @param[in] you draw the name of seat 0 (not while the player's hand lies below)
+     */
+    void stageTrick( RectT area, const std::vector<doko::Card> &cards, int leader, int count, int winner, bool counted,
+                     const int *parties, int turn, bool you );
+    /** @brief Cards to mark on the stage (the big six, Füchse and Karlchen): in rows, a tap marks one (gold rim and
+     *         check); after the answer the cards that are out have a mint rim, a wrong mark an amber one.
+     *  @param[in] area where they lie
+     *  @param[in] q the question; its choices are the cards
+     */
+    void stageGrid( RectT area, const trainer::QuestionT &q );
+    /** @brief A seat's name as a small glass tag, with its party in its colour.
+     *  @param[in] at the anchor (see align) at the tag's top
+     *  @param[in] align how at is meant
+     *  @param[in] seat 0 to 3
+     *  @param[in] party the party to show (0 Re, 1 Kontra), -1 for none
+     *  @param[in] gold the tag is gold (the counted side, whose turn it is)
+     */
+    void seatTag( Vector2 at, AlignE align, int seat, int party, bool gold );
+    /** @brief Draws a row of chips at the top of an area and takes their height off it.
+     *  @param[in,out] area the area; afterwards what is below the row
+     *  @param[in] chips the chips' texts and looks
+     */
+    void stageChips( RectT &area, const std::vector<std::pair<std::string, ChipE>> &chips );
     /** @brief K9: under the hand, what has run of the suit asked about and who has shown to be out of what.
      *  @param[in] step the hand step; its m_args say what to show
+     *  @param[in] area where it may lie
      */
-    void drawRunFacts( const trainer::StepT &step );
-
-    /** @brief Spielführung (PlayView.cpp): above the cards to choose from, the other seats with their party, what
-     *         they have announced and shown to be out of, their card in the running trick and their open hands, or
-     *         the cards still out.
+    void drawRunFacts( const trainer::StepT &step, RectT area );
+    /** @brief Spielführung (PlayView.cpp): over the cards to choose from, the other seats as three glass panels with
+     *         their party, what they have announced and shown to be out of, their card in the running trick and their
+     *         open hands; below them the cards still out, whose is unknown.
      *  @param[in] step the situation step; its m_view says what to show
+     *  @param[in] area where it may lie (its top, left and width)
+     *  @return the height it took (0 when there is no view)
      */
-    void drawPlayView( const trainer::StepT &step );
-
-    /** @brief Draws the table with the current step and returns a tapped card or trick.
-     *  @return the index of a tapped card in the step, PlayerCount for the whole trick, -1 for none
+    float drawPlayView( const trainer::StepT &step, RectT area );
+    /** @brief The column of texts of the answer panel: drawn top-down in its area; pieces with a smallest size shrink
+     *         when all would not fit, and when they still do not fit the column scrolls.
+     *  @param[in] area where the column lies
+     *  @param[in] pieces the pieces, top-down
+     *  @return the height it took
      */
-    int drawTable();
-    /** @brief Draws a trick in its four places around the table.
+    float drawColumn( RectT area, std::vector<PieceT> pieces );
+    /** @brief The height of a piece of the column at a text height.
+     *  @param[in] piece the piece
+     *  @param[in] width the column's width
+     *  @param[in] size its text's height
+     *  @return the height with the gap below it
+     */
+    float pieceHeight( const PieceT &piece, float width, float size ) const;
+    /** @brief The answer panel while a step is shown: what happens, what will be asked, the technique's widget and
+     *         the step's action.
+     *  @param[in] panel the panel's box
+     *  @param[in] turn the step is a trick to turn
+     *  @return true when the action was tapped
+     */
+    bool panelShow( RectT panel, bool turn );
+    /** @brief The answer panel while a question is open: the question, then the number pad, the choices as tiles, the
+     *         seats to mark, or the hint to tap the cards on the stage; the main action „Prüfen“. Answers through
+     *         answer().
+     *  @param[in] panel the panel's box
+     *  @param[in] chosen the card tapped on the stage this frame (-1 for none)
+     */
+    void panelAsk( RectT panel, int chosen );
+    /** @brief The answer panel after an answer: the verdict as a mint or amber chip, the right answer, the
+     *         explanation, the sums of the probe on 240, a rollout's outcomes; „Nachzählen“ and „Weiter“.
+     *  @param[in] panel the panel's box
+     *  @param[out] recount „Nachzählen“ was tapped
+     *  @return true when „Weiter“ was tapped
+     */
+    bool panelFeedback( RectT panel, bool &recount );
+    /** @brief The words of the situation shown, when it has cards (they stand in the answer panel then).
+     *  @return the text, empty for another step or a situation in words only (on the stage)
+     */
+    std::string situationText() const;
+    /** @brief What the panel says while tricks are shown and nothing is asked yet: what to count or to watch.
+     *  @return the text
+     */
+    std::string watchText() const;
+    /** @brief One frame of a played game: bots, the player's card, announcements, questions at their tricks; the
+     *         table on the stage, the game's state and the announcement in the panel.
+     *  @param[in] l the layout
+     *  @param[in] autoNow the autoplay acts now
+     */
+    void playFrame( const LessonLayoutT &l, bool autoNow );
+    /** @brief "Nachzählen": the tricks of the task with their values and the running total on the stage.
+     *  @param[in] l the layout
+     */
+    void drawRecount( const LessonLayoutT &l );
+    /** @brief Draws a trick in its four places around the table of 1.3 (the review's „Stelle“, Table.cpp).
      *  @param[in] trick the cards in playing order
      *  @param[in] leader the seat that led
      *  @param[in] count the cards to draw
@@ -621,11 +779,7 @@ private:
      *  @param[in] counted the trick goes to the counted side (a mark when shown)
      */
     void drawTrick( const std::vector<doko::Card> &trick, int leader, int count, int winner, bool counted );
-    /** @brief Draws the names of the seats, with their parties when known.
-     *  @param[in] parties show the parties
-     */
-    void drawSeats( bool parties );
-    /** @brief Draws a hand as a fan and returns a tapped card.
+    /** @brief Draws a hand as a fan on the table of 1.3 and returns a tapped card (the review's „Stelle“, Table.cpp).
      *  @param[in] cards the cards
      *  @param[in] y the top
      *  @param[in] width the card width
@@ -641,17 +795,6 @@ private:
     int drawHand( const std::vector<doko::Card> &cards, float y, float width, const std::vector<doko::Card> &legal,
                   const std::vector<bool> &raised = {}, const doko::Game *game = nullptr,
                   std::vector<Rectangle> *boxes = nullptr, int pick = 1 );
-    /** @brief The cards of a step laid out in a row.
-     *  @param[in] count how many
-     *  @return their boxes
-     */
-    std::vector<Rectangle> cardBoxes( int count ) const;
-    /** @brief One frame of a played game: bots, the player's card, announcements, questions at their tricks. */
-    void playFrame();
-    /** @brief Draws and handles the input of the current question. */
-    void drawInput();
-    /** @brief "Nachzählen": the tricks of the task with their values and the running total. */
-    void drawRecount();
 
     // The memory techniques' widgets (Widgets.cpp).
     /** @brief Prepares the widget of a new task. */
@@ -660,8 +803,19 @@ private:
      *  @param[in] step the trick's step
      */
     void widgetTrick( const trainer::StepT &step );
-    /** @brief Draws and handles the widget. */
-    void drawWidget();
+    /** @brief Whether the technique's widget shows now (in the answer panel, while the tricks are shown).
+     *  @return true then
+     */
+    bool widgetShown() const;
+    /** @brief The height the widget takes.
+     *  @param[in] width the width it has
+     *  @return the height (0 when it does not show)
+     */
+    float widgetHeight( float width ) const;
+    /** @brief Draws and handles the widget.
+     *  @param[in] area where it lies (its height: widgetHeight())
+     */
+    void drawWidget( RectT area );
 
     // Texts.
     /** @brief A value for a text: keys of names ("party.0", "seat.2", "card.HT") become their names.
