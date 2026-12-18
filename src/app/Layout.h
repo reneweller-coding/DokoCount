@@ -251,12 +251,12 @@ inline TableLayoutT tableLayout( const CanvasFitT &fit )
         l.m_narrowest      = 128.0f;
         l.m_hand           = { left + 12.0f, bottom - l.m_widest * CardRatio - 12.0f, band - 24.0f,
                                l.m_widest * CardRatio + 12.0f };
-        l.m_turn           = { left, l.m_hand.m_y - l.m_raise - 30.0f, band, 26.0f };
+        l.m_turn           = { left, l.m_hand.m_y - l.m_raise - 40.0f, band, 28.0f };
         // The trick between the opposite seat's name and the line above the hand.
         const float cardW  = 112.0f + extra * 0.1f;
         const float cardH  = cardW * CardRatio;
         const float top    = 124.0f + extra * 0.25f;
-        const float foot   = l.m_turn.m_y - 6.0f;
+        const float foot   = l.m_turn.m_y - 12.0f;
         const float mid    = ( top + foot ) * 0.5f;
         const float cx     = w * 0.5f;
         l.m_trickCard[ 0 ] = { cx - cardW * 0.5f + 4.0f, foot - cardH, cardW, cardH };
@@ -287,9 +287,9 @@ inline TableLayoutT tableLayout( const CanvasFitT &fit )
         l.m_widest         = 112.0f;
         l.m_narrowest      = 100.0f;
         l.m_hand           = { 28.0f, 610.0f, w - 56.0f, l.m_widest * CardRatio + 12.0f };
-        l.m_turn           = { 20.0f, 554.0f, w - 40.0f, 30.0f };
+        l.m_turn           = { 20.0f, 542.0f, w - 40.0f, 32.0f };
         const float cardW  = 104.0f, cardH = cardW * CardRatio;
-        const float top = 258.0f, foot = 546.0f, mid = ( top + foot ) * 0.5f, cx = w * 0.5f;
+        const float top = 258.0f, foot = 530.0f, mid = ( top + foot ) * 0.5f, cx = w * 0.5f;
         l.m_trickCard[ 0 ] = { cx - cardW * 0.5f + 4.0f, foot - cardH, cardW, cardH };
         l.m_trickCard[ 1 ] = { cx - 140.0f - cardW * 0.5f, mid - cardH * 0.5f, cardW, cardH };
         l.m_trickCard[ 2 ] = { cx - cardW * 0.5f - 4.0f, top, cardW, cardH };
