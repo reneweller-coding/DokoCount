@@ -1,0 +1,6 @@
+# Die Bilder für die Seite auf itch.io: wie shots.txt, aber 1920 x 1080 und nach art/itch/shots (make_shots.py --itch).
+1_start     | mid   | 30  | --screen holdhome --size 1920x1080
+2_tisch     | mid   | 90  | --screen freetip --size 1920x1080
+3_lektion   | mid   | 60  | --lesson A5 --screen holdask --size 1920x1080
+4_auswertung| mid   | 60  | --screen freestelle --size 1920x1080
+5_kladde    | mid   | 30  | --screen kladde --size 1920x1080

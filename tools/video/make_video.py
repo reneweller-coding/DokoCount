@@ -61,18 +61,20 @@ CLIPS = {
 
 # A plan: the clips of a video in order. `caption` is burned in at the start of the clip (position `where`),
 # `skip` leaves out the first seconds, `take` cuts the clip short.
+# Since 1.4 the screens fill the 16:9 frame; the captions sit in the strip the app keeps for its hint line at the
+# foot (art.caption), so they cover nothing of the game.
 TRAILER = [
     dict(clip="title", fade_in=0.8, optional=True),
-    dict(clip="home", take=3, caption="Augen zählen lernen", where="side"),
-    dict(clip="count", skip=1.0, take=8),
-    dict(clip="table", skip=3.5, take=11, caption="Partner finden"),
+    dict(clip="home", take=3, caption="Weiter lernen: immer der nächste Schritt"),
+    dict(clip="count", skip=1.0, take=8, caption="Augen zählen lernen"),
+    dict(clip="table", skip=3.5, take=11, caption="Am Tisch mit drei Figuren"),
     dict(clip="solo", skip=3.0, take=11, caption="Gegner mit Charakter"),
-    dict(clip="ask", take=8, caption="Karten mitzählen"),
+    dict(clip="ask", take=8, caption="Mitzählen mitten im Spiel"),
     dict(clip="aids", skip=6, take=6, caption="Spickzettel"),
     dict(clip="tip", take=8, caption="Tipp mit Begründung"),
     dict(clip="game", at="result", offset=-0.5, take=7, caption="Ergebnis in Spielpunkten"),
     dict(clip="review", skip=4, take=11, caption="Auswertung jedes Zugs"),
-    dict(clip="kladde", take=4, caption="Medaillen sammeln", where="side"),
+    dict(clip="kladde", take=4, caption="Medaillen sammeln"),
     dict(clip="endcard", length=5, fade_out=1.2),
 ]
 GAMEPLAY = [
@@ -267,8 +269,9 @@ def marks(frames):
 def thumbs():
     """Two thumbnails of 1280x720 from recorded frames, the name very large.
 
-    The trailer's shows the table at a bubble of Ilse's solo; the gameplay video's the result of the game with its
-    review. They are cut from the PNG frames themselves (no captions, no fades), so the frames must still be there.
+    The trailer's shows the table at a bubble of Ilse's solo (the middle of the landscape table, all three figures);
+    the gameplay video's the result without its buttons (the eyes, the score and the list). They are cut from the PNG
+    frames themselves (no captions, no fades), so the frames must still be there.
     """
     solo = OUT / "frames" / "solo" / f"frame_{int(5.6 * FPS):06d}.png"
     result = marks(OUT / "frames" / "game")["result"]
@@ -276,12 +279,12 @@ def thumbs():
     for f in (solo, game):
         if not f.exists():
             raise SystemExit(f"{f} is missing: record the clips again (the frames are deleted unless --keep-frames)")
-    art.thumbnail(ASSETS, solo, OUT / "thumb_trailer.jpg", "Doppelkopf zählen lernen", crop=(0, 200, 960, 740))
-    art.thumbnail(ASSETS, game, OUT / "thumb_gameplay.jpg", "Ein ganzes Spiel mitzählen", crop=(0, 73, 960, 613))
+    art.thumbnail(ASSETS, solo, OUT / "thumb_trailer.jpg", "Doppelkopf zählen lernen", crop=(360, 20, 1560, 695))
+    art.thumbnail(ASSETS, game, OUT / "thumb_gameplay.jpg", "Ein ganzes Spiel mitzählen", crop=(0, 0, 1480, 832))
 
 
 YOUTUBE = {
-    "note": "Vorschlag, nichts davon ist hochgeladen. Platzhalter in <...> vor dem Hochladen ersetzen.",
+    "note": "Vorschlag für DokoCount 1.4.0, nichts davon ist hochgeladen.",
     "category": "Gaming",
     "language": "de",
     "videos": {},
@@ -290,17 +293,18 @@ YOUTUBE = {
 DESCRIPTION_COMMON = """DokoCount bringt dir bei, beim Doppelkopf mitzuzählen: erst die Augen, dann die Karten, dann wer mit wem spielt und was dein Blatt wert ist. Jede Stufe ist kurz und wird erst schwerer, wenn das Vorige sitzt. Keine Uhr, keine Leben, keine Strafen.
 
 Was drin steckt:
-• Lektionen vom Kartenwert über Stichbilder und „Mein Stapel“ bis zum Mitzählen am vollen Tisch
+• 52 Lektionen in sechs Lehrgängen: vom Kartenwert über Stichbilder und „Mein Stapel“ bis zum Mitzählen am vollen Tisch, dazu Partner finden, Blatt einschätzen und Spielführung
+• „Weiter lernen“ auf der Startseite sagt, was als Nächstes dran ist
 • Freies Spiel gegen acht Mitspieler mit eigenem Charakter und eigener Stimme (Greta, Anton, Ilse, Bruno, Frieda, Konrad, Wilma, Henning), in fünf Spielstärken
 • Zählfragen mitten im Spiel, ein Tipp mit Begründung und ein Spickzettel
 • Auswertung jedes Zugs mit „Von hier neu spielen“
-• Kladde mit Statistik und Medaillen
+• Kladde, Statistik und Medaillen
 • Hausregeln (ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt) und die Turnierspielregeln des DDV zum Umschalten
 
-Für Windows, Linux (auch Steam Deck, ganz mit dem Gamepad bedienbar) und Android.
+Für Windows, Linux (auch Steam Deck) und Android: im Querformat am PC und auf dem Deck, im Hochformat am Telefon, ganz mit Touch, mit Maus und Tastatur oder mit dem Gamepad bedienbar.
 
 Download:
-• GitHub (Releases): <Link zu den GitHub-Releases>
+• GitHub (Releases): https://github.com/reneweller-coding/DokoCount/releases
 • itch.io: https://reneweller-coding.itch.io/dokocount
 
 Alle Figuren sind erfunden.

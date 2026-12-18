@@ -1,12 +1,13 @@
 # Die Bilder des Handbuchs: NAME | Fortschritt (fresh, mid) | Bilder bis zur Aufnahme | weitere Argumente der App
-# make_shots.py startet die App je Zeile stumm und versteckt, 720 x 1280, und legt docs/manual/shots/NAME.jpg ab.
+# make_shots.py startet die App je Zeile stumm und versteckt, 720 x 1280 (Telefon; mit --size eine andere Größe), und
+# legt docs/manual/shots/NAME.jpg ab. Die Namen mit _q sind Querformat (PC, Steam Deck), die Pad-Bilder nur quer.
 # --lesson X --screen holdask hält die Lektion bei der ersten Frage; die Namen hinter --screen stehen in src/app/main.cpp.
 # Die Bildzahlen sind Zeitpunkte des (festen) Ablaufs: freedeal zeigt den Vorbehalt nach dem Geben, freeresult das
-# Ergebnis des ersten Spiels, freestelle eine Stelle der Auswertung, freelist ihre Liste; kladdeend und statsend zeigen
-# die Seiten bis ans Ende gerollt (Abzeichen, Spiele), handentry das Urteil (das Durchspielen braucht ein paar Sekunden).
+# Ergebnis des ersten Spiels, freestelle eine Stelle der Auswertung, freelist ihre Liste (hoch), holdshow, holdwrong
+# und holdresult einen gezeigten Stich, eine falsche Antwort und das Ergebnis einer Lektion; kladdeend zeigt die Kladde
+# bis ans Ende gerollt (Abzeichen), handentry das Urteil (das Durchspielen braucht ein paar Sekunden).
 intro       | fresh | 30  | --screen intro
 home        | mid   | 30  | --screen holdhome
-padhome     | mid   | 30  | --screen holdhome --pad dd
 placement   | fresh | 60  | --lesson A0 --screen holdask
 values      | mid   | 60  | --lesson A1 --screen holdask
 trick       | mid   | 60  | --lesson A2 --screen holdask
@@ -20,7 +21,7 @@ smear       | mid   | 60  | --lesson S1 --screen holdask
 endgame     | mid   | 60  | --lesson S2 --screen holdask
 solo        | mid   | 60  | --lesson S3 --screen holdask
 freedeal    | mid   | 100 | --screen freedeal
-free        | mid   | 70  | --screen free
+free        | mid   | 60  | --screen free
 freetip     | mid   | 90  | --screen freetip
 freeaids    | mid   | 90  | --screen freeaids
 freeresult  | mid   | 250 | --screen freedeal
@@ -35,4 +36,25 @@ badges      | mid   | 30  | --screen kladdeend
 log         | mid   | 30  | --screen log
 handentry   | mid   | 240 | --screen handentry
 settings    | mid   | 30  | --screen settings
-padfree     | mid   | 70  | --screen free --pad ">>>"
+# Querformat (PC, Steam Deck): 1280 x 800
+home_q      | mid   | 30  | --screen holdhome --size 1280x800
+spielen_q   | mid   | 30  | --screen holdspielen --size 1280x800
+course_q    | mid   | 30  | --screen holdcourseK --size 1280x800
+pile_q      | mid   | 60  | --lesson A3 --screen holdask --size 1280x800
+show_q      | mid   | 60  | --lesson A5 --screen holdshow --size 1280x800
+wrong_q     | mid   | 60  | --lesson A2 --screen holdwrong --size 1280x800
+smear_q     | mid   | 60  | --lesson S1 --screen holdask --size 1280x800
+lessonres_q | mid   | 60  | --lesson A1 --screen holdresult --size 1280x800
+freedeal_q  | mid   | 100 | --screen freedeal --size 1280x800
+free_q      | mid   | 60  | --screen free --size 1280x800
+freetip_q   | mid   | 90  | --screen freetip --size 1280x800
+freeaids_q  | mid   | 90  | --screen freeaids --size 1280x800
+freeresult_q| mid   | 250 | --screen freedeal --size 1280x800
+freestelle_q| mid   | 60  | --screen freestelle --size 1280x800
+kladde_q    | mid   | 30  | --screen kladde --size 1280x800
+stats_q     | mid   | 30  | --screen stats --size 1280x800
+settings_q  | mid   | 30  | --screen settings --size 1280x800
+handentry_q | mid   | 240 | --screen handentry --size 1280x800
+log_q       | mid   | 30  | --screen logtyped --size 1280x800
+padhome_q   | mid   | 30  | --screen holdhome --pad dd --size 1280x800
+padfree_q   | mid   | 60  | --screen free --pad ">>>" --size 1280x800

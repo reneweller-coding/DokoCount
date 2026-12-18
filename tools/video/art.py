@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The pictures a video needs besides the recorded frames: captions, the end card, thumbnails.
 
-Everything is drawn with Pillow from the game's own font (assets/fonts/Barlow-Regular.ttf) and the game's own cards
-(assets/cards/*.png, the French suits in the Berlin pattern drawn for the game).
+Everything is drawn with Pillow from the game's own fonts (Barlow, and Fraunces for the captions) and the game's own
+cards (assets/cards/*.png, the French suits in the Berlin pattern drawn for the game).
 """
 import random
 from pathlib import Path
@@ -25,39 +25,33 @@ def _text(draw, xy, text, fnt, fill, anchor="mm", stroke=0, stroke_fill=(0, 0, 0
 
 
 def caption(assets, text, path, size=(1920, 1080), where="bottom"):
-    """A caption as a transparent full-frame picture. where: 'bottom' (a pill at the foot of the screen) or 'side'
-    (in the left pillar next to a portrait screen, set large and in lines)."""
+    """A caption as a transparent full-frame picture: a dark pill with a gold rim and the text in Fraunces (the
+    game's headings). where: 'bottom' (centred at the foot of the screen), 'left' or 'right' (in that bottom corner)
+    or 'top' (centred at the top). Since 1.4 the app fills the whole 16:9 frame; every landscape screen keeps a strip
+    of 40 units (60 pixels here) at its foot for the hint line, which does not show in a recording: the caption lives
+    there and covers nothing of the game."""
     w, h = size
     img = Image.new("RGBA", size, (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    if where == "side":
-        fnt = font(assets, 78)
-        limit = int(w * 0.30)
-        lines, line = [], ""
-        for word in text.split():
-            trial = (line + " " + word).strip()
-            if d.textlength(trial, font=fnt) > limit and line:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        lines.append(line)
-        step = 96
-        top = h / 2 - step * len(lines) / 2
-        cx = w * 0.17
-        # a gold rule above, as in the game's headings
-        d.rectangle([cx - 120, top - 34, cx + 120, top - 28], fill=GOLD)
-        for i, ln in enumerate(lines):
-            _text(d, (cx, top + step * (i + 0.5)), ln, fnt, LIGHT, stroke=3, stroke_fill=(5, 30, 18))
+    fnt = ImageFont.truetype(str(Path(assets) / "fonts" / "Fraunces-SemiBold.ttf"), 31)
+    tw = d.textlength(text, font=fnt)
+    pad, top, bottom = 28, h - 52, h - 8
+    if where == "top":
+        top, bottom = 8, 52
+    if where == "left":
+        x0 = 40
+    elif where == "right":
+        x0 = w - 40 - tw - 2 * pad
     else:
-        # The landscape screens leave a felt strip of 73 px at the foot (the app's split view is 1440x700 of
-        # a 16:9 frame): the pill lives there, so that it covers nothing of the game.
-        fnt = font(assets, 44)
-        tw = d.textlength(text, font=fnt)
-        pad = 34
-        box = [w / 2 - tw / 2 - pad, h - 68, w / 2 + tw / 2 + pad, h - 12]
-        d.rounded_rectangle(box, 28, fill=(8, 36, 24, 235), outline=GOLD + (255,), width=3)
-        _text(d, (w / 2, (box[1] + box[3]) / 2 - 2), text, fnt, LIGHT)
+        x0 = w / 2 - tw / 2 - pad
+    box = [x0, top, x0 + tw + 2 * pad, bottom]
+    shadow = Image.new("RGBA", size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([box[0] + 3, box[1] + 5, box[2] + 3, box[3] + 5], 22,
+                                             fill=(0, 0, 0, 120))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(10)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(box, 22, fill=(10, 34, 24, 236), outline=GOLD + (255,), width=3)
+    _text(d, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2 - 3), text, fnt, LIGHT)
     img.save(path)
 
 
