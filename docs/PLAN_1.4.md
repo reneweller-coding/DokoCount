@@ -182,7 +182,8 @@ Hinweise für die Umsetzung:
 
 - Alle Ziele mindestens 48 dp (über die Leinwandgrößen aus Abschnitt 4).
 - Listen wischen mit Schwung und sanftem Anschlag; ein Tipp hält das Rollen an.
-- Karte spielen: Tipp wie bisher, zusätzlich nach oben ziehen; lange drücken vergrößert die Karte.
+- Karte spielen: der erste Tipp hebt die Karte (sie liegt dann ganz frei), der zweite spielt sie (seit der Nacharbeit
+  nach P7; vorher ein Tipp); nach oben ziehen spielt sofort; lange drücken vergrößert die Karte.
 - Android: Zurück-Taste/-Geste = Zurück des Bildschirms; im laufenden Spiel mit Nachfrage. Aussparungen und runde
   Ecken beachten (sichere Ränder).
 - Keine Überfahr-Effekte, kein Fokusring.
@@ -729,9 +730,10 @@ Abweichungen vom Plan und vom Auftrag:
   Nachfrage (ein bewusster Druck).
 - **Y am Pad im Zahlenfeld** zeigt den Stich nicht noch einmal (gibt es während der Frage nicht, siehe P4), sondern
   ist „Nachzählen“ nach einer falschen Zählung.
-- **Touch-Ziele:** Die Punkte der Einführung (28 × 28, 30 auseinander; „Weiter“ daneben tut dasselbe), die Streifen
-  einer Hand mit 11–12 Karten (ab 40 breit; dafür Ziehen, Taste und langes Halten) und die Kacheln der Kladde hoch
-  (50 breit, eng) erreichen die 96 nicht ganz; nicht jedes Feld der Technik-Widgets ist vermessen.
+- **Touch-Ziele** (behoben in der Nacharbeit nach P7): Die Punkte der Einführung (28 × 28, 30 auseinander; „Weiter“
+  daneben tut dasselbe), die Streifen einer Hand mit 11–12 Karten (ab 40 breit; dafür Ziehen, Taste und langes
+  Halten) und die Kacheln der Kladde hoch (50 breit, eng) erreichen die 96 nicht ganz; nicht jedes Feld der
+  Technik-Widgets ist vermessen.
 - **Hinweiszeile im Dialog** ersetzt die des Bildschirms (eigene dunkle Zeile).
 
 Offen (ohne Gerät nicht prüfbar):
@@ -798,6 +800,167 @@ Bis zur Veröffentlichung (nach Renes Spielprobe und OK):
 - YouTube: Trailer und Gameplay mit Vorschaubildern und dem Text aus `work/video/youtube.json` hochladen.
 - Symbol der Steam-Verknüpfung auf dem Deck (offen aus 1.3.0).
 
+### P8: Tagesziel und Tempo (18.12.2026)
+
+Fertig: I2 und I10 aus Abschnitt 7. Angesehen in 720 × 1280, 1280 × 720 und 1280 × 800: Lernen mit frischem,
+mittlerem (`work/video/profile_base.json`) und reichem Profil (alle Lehrgänge bis auf drei S-Lektionen geschafft,
+drei Stellen unter „Meine Fehler“), das Tagesziel offen, teilweise und ganz erledigt; „Tempo messen“ vor der
+Messung, während der Messung, abgebrochen, mit dem Ergebnis dieses PCs und mit einem nachgestellten langsamen Gerät;
+„Mehr“ ans Ende gerollt mit der Tafel „Dieses Gerät“.
+
+- **Tagesziel** (`trainer::dayGoal`, `src/trainer_core/Goal.h`, Tests in `tests/test_goal.cpp`): am Fuß von „Weiter
+  lernen“ unter einer feinen Linie „HEUTE“ und die Punkte, je mit einem runden Zeichen (offen ein Ring, erledigt
+  Minze mit Haken und der Text in Minze). Die Punkte fließen in Zeilen; vier Punkte brauchen quer und hoch zwei
+  Zeilen, die Karte wächst um eine Zeile. Ist alles erledigt, steht statt der Liste „Für heute geschafft – alles
+  Weitere ist Zugabe.“ Keine Serie, keine Drohung; was offen bleibt, verfällt ohne Folgen. Die Regeln:
+  1. **Wiederholungen:** die fälligen und die heute erledigten, höchstens 10; abgehakt, wenn so viele erledigt sind
+     (eine falsche Antwort zählt mit, die Karte kommt an einem späteren Tag wieder).
+  2. **Einstufung**, solange „Weiter lernen“ zu ihr führt oder wenn sie heute gemacht wurde; sonst **1 neue Stufe**,
+     solange eine Lektion offen ist: abgehakt, sobald heute eine Stufe erreicht wurde (eine Stufe höher, die Prüfung
+     begonnen oder bestanden, eine Lektion zum ersten Mal begonnen; `trainer::stageReached`).
+  3. **Tagesspiel**, sobald `ProbeAfter` (3) Augen-Lektionen geschafft sind (wie bei der Zählprobe), alles geschafft
+     ist oder es heute gespielt wurde; abgehakt nach dem Spiel des Tages.
+  4. **Meine Fehler (n):** die heute noch nicht gefragten und die heute gefragten Stellen, höchstens 5 (eine Runde);
+     abgehakt, wenn so viele gefragt wurden, richtig oder nicht.
+
+  Gezählt wird in `ProgressT::m_today` (Tag, Wiederholungen, Stufen, Stellen, Einstufung; `trainer::noteToday` in
+  `App::finishTask`, im Fortschritt als „today“); ein neuer Tag beginnt bei null.
+- **Empfehlung:** `trainer::nextLesson()` liefert die Schritte 1, 3 und 4 der Empfehlung ohne die Wiederholung (für
+  das Tagesziel); `recommend()` benutzt sie, die Reihenfolge ist dieselbe. Neu `trainer::dueTasks()`: nur fällige
+  Einträge, aus denen eine Aufgabe wird. Der Wert einer Neun, solange ohne Neunen gespielt wird, zählt nicht mehr
+  (vorher blieb „Wiederholen“ dann stehen, und „Weiter“ tat nichts).
+- **Tempo messen** (`src/trainer_core/Tempo.h`, Seite in `src/app/TempoView.cpp`, Tests in `tests/test_tempo.cpp`):
+  unter Mehr die Tafel „Dieses Gerät“ mit dem Eintrag (Zeile: Gesamturteil und Datum der letzten Messung) und
+  darunter, was die Messung bewirkt. Die Seite: links ein Ring (Anteil in %; vorher die Uhr, danach ein Haken), was
+  gerade gemessen wird, „noch etwa n Sekunden“ und „Abbrechen“; danach das Gesamturteil als Marke, das Datum, die
+  Wirkung und „Noch einmal messen“. Rechts (hoch darunter) „Ergebnis“: je Punkt die typische (Median) und die längste
+  Zeit und das Urteil als Marke (Minze flüssig, Gold spürbar, Bernstein langsam); der Punkt, der gerade läuft, gold
+  mit drehendem Bogen; bei den Figuren die Stichproben je Zug bzw. „gekürzt auf n von m Stichproben“ in Bernstein.
+  - **Messlauf** (`trainer::TempoRun`) auf eigenem Thread; je Punkt 2,5 s, mindestens 3 Läufe; die Lektionen S1, S4,
+    S5, S6, S7, B8, B9, K9 (Aufgaben nacheinander, die Stufen reihum, feste Seeds, also auf allen Geräten dieselben
+    Aufgaben), dann je ein Zug der starken Figuren auf den Stufen 2, 3, 4 (Bot-Spiele, alle Plätze auf der Stufe, die
+    Stichproben mit dem Zeitbudget wie am Tisch: `trainer::budgetSamples`, `BotBudgetMs` 400, mindestens 6 – die
+    Regel aus `FreePlay.cpp`, jetzt gemeinsam). Der Lauf rechnet mit voller Genauigkeit (`EffortScope`), damit der
+    Faktor nicht auf seine eigene Messung zurückwirkt. Wer die Seite verlässt, bricht ab; abgebrochen wird nichts
+    gespeichert. In automatischen Läufen schläft jedes Bild 15 ms, damit der Messlauf die Kerne hat.
+  - **Urteil** (Startwerte): eine Aufgabe flüssig bis 400 ms typisch und unter 1,2 s längste, spürbar bis 1,5 s und
+    unter 4 s, sonst langsam; ein Zug flüssig bis 250 ms und unter 600 ms, spürbar bis 600 ms und unter 1,5 s.
+  - **Faktor je Gerät** (`trainer::effortFor`, Test der Zuordnung): 1, solange die langsamste Lektion typisch höchstens
+    1 s braucht; sonst 1 s durch ihre Zeit, abgerundet auf 5 %, nie unter 0,4. Gespeichert in `ProgressT::m_tempo`
+    („tempo“) mit der Zeit je Stichprobe der Stufe Profi; beim Start gesetzt (`trainer::setEffort`), und die Zeit je
+    Stichprobe gibt das Zeitbudget der Figuren schon für den ersten Zug vor (vorher erst ab dem zweiten). Beim Laden
+    eines Fortschritts von einem anderen Gerät bleibt die eigene Messung.
+  - **Wirkung** (`trainer::scaled( Zahl, Untergrenze )`): S1, S4, S5, S6 (Stichproben 40 und 300, 180 bei vielen
+    Karten, 40 Partien), S7 (14 Hände, 40 und 160 Stichproben, 12 Partien), B8 (12 Hände, 100 und 400), B9 (14 Stellen,
+    80 und 300), K9 (4000 Verteilungen, 300 Partien); jede Zahl mit eigener Untergrenze (Stichproben die Hälfte,
+    Suchen ein Drittel). Bei Faktor 1 genau die bisherigen Zahlen; die Aufgaben auf dem PC sind unverändert.
+- **Prüfhaken:** `--screen tempo` (misst und beendet den Lauf, sobald das Ergebnis steht), `temporun` (misst; Bild
+  während des Laufs), `holdtempo` (die Seite mit dem gespeicherten Ergebnis).
+
+Messung auf diesem PC (18.12.2026, Release, 1280 × 800, gut 27 s), Faktor 1,0, Zeit je Stichprobe (Profi) 1,5 ms,
+also 150 von 150 Stichproben im Zeitbudget:
+
+| Punkt | typisch | längste | Läufe | Urteil |
+|---|---|---|---|---|
+| S1 Schmieren oder sparen | 23 ms | 77 ms | 93 | flüssig |
+| S4 Was spiele ich aus? | 55 ms | 134 ms | 42 | flüssig |
+| S5 Gegen das Solo | 71 ms | 312 ms | 26 | flüssig |
+| S6 Abwerfen | 40 ms | 131 ms | 50 | flüssig |
+| S7 Hochzeit | 36 ms | 135 ms | 57 | flüssig |
+| B8 Ansage-Trainer | 76 ms | 170 ms | 29 | flüssig |
+| B9 Ansagen im Spiel | 90 ms | 266 ms | 25 | flüssig |
+| K9 Läuft die Farbe? | 0,3 ms | 1,4 ms | 400 | flüssig |
+| Stufe Mittel (8 Stichproben) | 7 ms | 49 ms | 287 Züge | flüssig |
+| Stufe Stark (60) | 53 ms | 235 ms | 41 Züge | flüssig |
+| Stufe Profi (150) | 245 ms | 414 ms | 15 Züge | flüssig |
+
+Abweichungen vom Auftrag:
+
+- **Tagesspiel erst ab drei Augen-Lektionen** im Ziel: ein ganzes Spiel zu zählen ist für Anfänger kein Tagesziel.
+  „Tagesspiel“ statt „1 Spiel“, damit klar ist, welches Spiel es abhakt (ein freies Spiel tut es nicht).
+- **Die Punkte des Ziels sind keine Knöpfe:** starten tun „Weiter“ und die kleinen Karten; so bleibt es eine Zeile
+  der Karte und kein zweiter Hauptknopf.
+- **Eigene Tafel „Dieses Gerät“** am Ende von Mehr (quer links unten, hoch ganz unten) statt eines fünften Eintrags
+  unter „Weiteres“: die Messung gehört zum Gerät und reist nicht mit dem Fortschritt.
+- **Messzeit je Punkt fest** (2,5 s) statt einer festen Zahl von Läufen: auf jedem Gerät etwa eine halbe Minute.
+- **Zug „flüssig“ bis 250 ms** (zuerst 200 ms): Profi braucht auf diesem PC typisch 245 ms, das Zeitbudget erlaubt
+  400 ms.
+
+Offen für Renes Spielprobe:
+
+- Messung auf Telefon und Deck: die Zahlen, ob der Lauf dort auch etwa eine halbe Minute dauert, ob der Faktor greift
+  und ob die gekürzten Lektionen noch klare Aufgaben finden. Die Schwellen (Urteil, 1 s, 0,4) sind Startwerte.
+- Tagesziel: ob „1 neue Stufe“ (auch für eine neu begonnene Lektion) und „Meine Fehler (n)“ die richtigen Worte sind
+  und ob das Tagesspiel früher dazugehören soll.
+- APK nach P8: 32 074 KB (Android-Build ohne Installation).
+### Nacharbeit nach P7 (18.12.2026)
+
+Die offenen Punkte aus P1 bis P7, soweit sie ohne Gerät, ohne Ohren und ohne Veröffentlichung zu lösen sind.
+
+- **Zielgrößen** (Regel aus P6: 96 Einheiten Trefferfläche auf der Hochformat-Leinwand, sichtbar mindestens 48):
+  - Einführung: Jeder Punkt hat eine eigene Fläche von 96 × 96 (die Punkte sind keine Knöpfe und haben daher keinen
+    Spielraum), die Punkte stehen 96 auseinander auf einer zarten Linie (`IntroLayoutT::m_dot`). Dazu blättert ein
+    Wischen zur Seite über Bild, Text oder Punkten (`swipeOf()`: ab 80 Einheiten und deutlich mehr seitwärts als
+    hoch oder runter); die Wahl auf der letzten Seite bleibt ein Tipp.
+  - Hand: Mit dem Finger hebt der erste Tipp eine spielbare Karte (Goldrand, obenauf), und der Fächer öffnet sich um
+    sie (`openFan()`, `handStrips()`): Sie liegt ganz frei, mindestens 96 breit, die anderen behalten Streifen von
+    mindestens 48. Der zweite Tipp auf sie spielt sie, ein Tipp auf eine andere spielbare Karte hebt diese. Über der
+    Hand bzw. in der Tafel steht dann „Nochmal antippen: Karte spielen“. Nach oben ziehen spielt weiter sofort,
+    langes Halten zeigt die Karte groß. Maus (Überfahren hebt, Klick spielt), Tastatur (Ziffer wählt, dieselbe Ziffer
+    spielt) und Pad (Cursor, A) bleiben, wie sie sind; das ist überall dieselbe Folge „heben, dann spielen“. Dafür
+    ist die Hand am Tisch hoch 680 statt 664 breit und eine Karte der Hand in Lektionen hoch ab 96 statt 90
+    (`LessonLayoutT::m_handWidest`, `m_handNarrowest`).
+  - Kladde hoch: höchstens sechs Kacheln je Reihe, darunter eine zweite (`courseTiles()`); 95 × 70 statt 50 × 66,
+    mit „%“. Quer unverändert in einer Reihe.
+  - Technik-Widgets vermessen und angeglichen (`widgetBody()`, `widgetCells()`, von Widgets.cpp gezeichnet):
+    Zählwerk quer vorher 59 breit, jetzt drei je Reihe (104 × 88, die zweite Reihe mittig), hoch fünf (118 × 112);
+    „Was fehlt mir“ vorher Zeilen von 36 bzw. 46 Höhe, jetzt drei Spalten nebeneinander mit Name, Zahl und Balken
+    (quer 104 × 88, hoch 203 × 96); Porzellanladen quer Reihen 96 statt 84 hoch; Waage Tasten 96 von Mitte zu Mitte
+    (hoch Abstand 30 statt 24, quer reichen sie 7 Einheiten in den Rand der Tafel). Der Schalter von „Umstecken“ war
+    groß genug.
+  - Tests in `tests/test_input.cpp`: „dots, a picked card, the Kladde's tiles and the widgets are large enough for a
+    finger“ (Trefferfläche je Ziel mit dem Spielraum bzw. dem halben Abstand zum Nachbarn; alle fünf Größen, Hand
+    mit 1 bis 12 Karten und jeder gehobenen) und „a swipe turns a page“.
+- **Ansage in den selbst gespielten Spielen (A7, K8, P5, T3, Zählprobe):** kein Fehler. Die Pille „Re/Kontra sagen“
+  steht da, solange `Game::mayCall()` es erlaubt: vor der ersten und der zweiten eigenen Karte, solange die eigene
+  Partei nichts gesagt hat (TSR 6.2.2, 6.4.7). Der Autoplay beginnt mit dem Seed 1, und in diesem Blatt sagt der
+  Partner (Rechts) vor der ersten Karte des Spielers Re an; A7, K8, P5 und T3 geben ihre erste Aufgabe aus demselben
+  Blatt. Deshalb fehlte die Pille in P4. Das Spiel des Tages ist ein zugeschautes Spiel (A9), dort legt der Spieler
+  keine Karte. Belege: neuer Prüfhaken `--screen holdcall` (hält den Autoplay am Zug des Spielers, sobald er ansagen
+  darf): A7, K8, P5 und T3 in der zweiten Aufgabe und die Zählprobe in der vierten zeigen „Kontra sagen“, hoch und
+  quer angesehen. Test „play tasks: the player may announce up to his second card while his party has said nothing“
+  (`tests/test_trainer.cpp`: A7, K8, P5, T3 mit je 30 Blättern und die Zählprobe, Haus- und Turnierregeln). Der Zug
+  der Figuren dieser Spiele ist dafür als `trainer::botTurn()` aus Lesson.cpp herausgezogen (unverändert).
+  - Dazu: Die Ansagen stehen jetzt als Marken über der Bühne („Re angesagt · Rechts“, wie am Tisch des freien
+    Spiels), außer während einer Frage. Vorher war die Ansage des Partners nur an den Parteien bei den Namen zu
+    erkennen und das Fehlen der Pille nicht zu verstehen.
+- **Weitere kleine Fehler:**
+  - Enter ohne Rahmen sagte in einer selbst gespielten Lektion Re oder Kontra an (die Pille war die Hauptaktion).
+    Sie ist dort jetzt wie am Tisch keine Hauptaktion für Enter (`notPrimary()`); Enter zeigt den Rahmen in der Hand.
+  - Spickzettel unter einem langen Tipp im Hochformat unten abgeschnitten (P3; nachgestellt mit Schriftgröße 140 %):
+    Fehlt der Platz, entfällt zuerst die Überschrift „Spickzettel“ (das goldene Werkzeug „Zettel“ sagt, was es ist),
+    dann wird die Schrift kleiner bis auf die Größen des Querformats (nie unter 16).
+  - Die Kladde mit „Leider nicht.“ als häufigster Fehlerart (P7, aufgefallen) war schon behoben (abd3934).
+- **Rückwärts geprüft:** Autoplay-Lehrgang mit frischem Profil in 5000 Bildern wie vorher (A0–A3, K1; 323 Aufgaben);
+  `build.ps1 -Test` (unit und doccheck, 100 %); `build.ps1 android` (APK 31 770 KB, nicht installiert). Bilder in
+  720 × 1280 und 1280 × 800 (Einführung auch 1280 × 720) von Einführung (Tipp auf einen Punkt, Wischen vor und
+  zurück), Tisch mit zwölf Karten (heben, spielen), A7 (heben, spielen, Klick mit der Maus spielt sofort), Kladde
+  (oben, am Ende, Tipp auf eine Kachel), den vier Widgets, Tipp mit Spickzettel und den Ansagen in A7, K8, P5, T3
+  und der Zählprobe.
+
+Abweichungen vom Plan und vom Auftrag:
+
+- **Zwei Tipps je Karte bei jeder Kartenzahl**, nicht nur bei 11–12 Karten: Nach der Regel liegen hoch schon die
+  Streifen jeder Hand ab zwei Karten unter 96 (51 bis 87), und eine Bedienung, die mitten im Spiel wechselt, wäre
+  verwirrender. Abschnitt 6 ist nachgeführt. Handbuch (Steuerung) und Versionshinweise sagen es.
+- **Kladde quer** bleibt eine Reihe je Lehrgang (Kacheln ab 74 breit, 82 von Mitte zu Mitte); auf dem Deck sind das
+  rund 61 dp.
+
+Offen für Renes Spielprobe (Telefon):
+
+- Zwei Tipps je Karte: angenehm, oder lieber ein Tipp, wo die Streifen breit genug sind?
+- Die Punkte der Einführung 96 auseinander auf einer Linie: passt das Bild?
+
 ### P8: Einstieg und Nachschlagen (18.12.2026)
 
 Fertig: I1 („Doppelkopf von null“) als Lehrgang **Einstieg** (Buchstabe E, erste Kachel) und I3 als **Begriffe und
@@ -850,6 +1013,13 @@ Regeln** unter „Mehr“, von den Erklärungen aus erreichbar. Wahrheit überal
 - **Autoplay** mit frischem Profil in 5000 Bildern: geht jetzt zuerst durch E1 bis E5 (173 Aufgaben), dann
   Einstufung (A1–A3 übersprungen), K1, A4, A5 begonnen; 364 Aufgaben. APK 32 270 KB (Android-Build ohne
   Installation).
+- **Zusammengeführt mit „Tagesziel und Tempo“ und „Nacharbeit nach P7“:** `nextLesson()` enthält den Einstieg für
+  Anfänger (das Tagesziel zeigt dann eine Stufe des Einstiegs), `recommend()` stellt ihn wie die Einstufung vor die
+  Wiederholung; `botTurn()` sagt im ersten Spiel nicht an; die Einführung hat drei Knöpfe und die großen Punkte mit
+  Wischen; die Kladde hat die Zeile Einstieg in den Kacheln von `courseTiles()`; unter „Mehr“ stehen „Nachschlagen“
+  und „Dieses Gerät“. E5 am Telefon mit Zwei-Tipp-Spiel angesehen (erste Karte hebt sich, eine nicht erlaubte wird
+  auf Stufe 2 mit Hinweis abgelehnt). `build.ps1 -Test` 100 %, Autoplay unverändert (364 Aufgaben, gleiche
+  Lektionen), APK 32 646 KB.
 
 Abweichungen vom Plan und vom Auftrag:
 

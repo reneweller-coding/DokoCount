@@ -13,6 +13,7 @@
 #include "trainer_core/Course.h"
 #include "trainer_core/Explain.h"
 #include "trainer_core/Glossary.h"
+#include "trainer_core/Goal.h"
 #include "trainer_core/Learner.h"
 #include "trainer_core/Recommend.h"
 
@@ -103,10 +104,11 @@ enum class ConfirmE
 /** The pages of the area „Mehr“ besides the settings. */
 enum class MorePageE
 {
-    MAIN,    ///< the entries and the settings
-    MANUAL,  ///< where the manual is
-    CREDITS, ///< where the parts of the app come from
-    GLOSSARY ///< „Begriffe und Regeln“: the glossary's cards in their groups (Glossary.cpp)
+    MAIN,     ///< the entries and the settings
+    MANUAL,   ///< where the manual is
+    CREDITS,  ///< where the parts of the app come from
+    TEMPO,    ///< „Tempo messen“: how fast this device reckons (TempoView.cpp)
+    GLOSSARY  ///< „Begriffe und Regeln“: the glossary's cards in their groups (Glossary.cpp)
 };
 
 /** Where a task stands. */
@@ -458,24 +460,46 @@ private:
      *  @return the height of the content
      */
     float learnPage( RectT page, bool wide );
-    /** @brief The card „Weiter lernen“: the one recommendation with its ring and the main action.
+    /** @brief The card „Weiter lernen“: the one recommendation with its ring and the main action, the day's goal at
+     *         its foot.
      *  @param[in] box where
      *  @param[in] wide the landscape canvas
      *  @param[in] next the recommendation
+     *  @param[in] goal the day's goal
      */
-    void heroCard( Rectangle box, bool wide, const trainer::NextT &next );
-    /** @brief The height the card „Weiter lernen“ needs.
+    void heroCard( Rectangle box, bool wide, const trainer::NextT &next, const trainer::DayGoalT &goal );
+    /** @brief The height the card „Weiter lernen“ needs, its goal included.
      *  @param[in] width its width
      *  @param[in] wide the landscape canvas
      *  @param[in] next the recommendation
+     *  @param[in] goal the day's goal
      *  @return the height
      */
-    float heroHeight( float width, bool wide, const trainer::NextT &next ) const;
+    float heroHeight( float width, bool wide, const trainer::NextT &next, const trainer::DayGoalT &goal ) const;
     /** @brief The title and the line below of the recommendation.
      *  @param[in] next the recommendation
      *  @return the title and the line
      */
     std::pair<std::string, std::string> heroText( const trainer::NextT &next ) const;
+    /** @brief The words of an item of the day's goal („2 Wiederholungen“, „1 neue Stufe“ …).
+     *  @param[in] item the item
+     *  @return the text
+     */
+    std::string goalText( const trainer::GoalItemT &item ) const;
+    /** @brief The height the day's goal needs at the foot of „Weiter lernen“ (its items flow into lines).
+     *  @param[in] goal the goal
+     *  @param[in] width the room for it
+     *  @param[in] wide the landscape canvas
+     *  @return the height, 0 without items
+     */
+    float goalHeight( const trainer::DayGoalT &goal, float width, bool wide ) const;
+    /** @brief Draws the day's goal: „HEUTE“, then the items with a mint tick when done; when all are done, the
+     *         friendly line instead.
+     *  @param[in] goal the goal
+     *  @param[in] box where (the foot of the card, goalHeight() high)
+     *  @param[in] wide the landscape canvas
+     */
+    void drawGoal( const trainer::DayGoalT &goal, Rectangle box, bool wide ) const;
     /** @brief Starts what „Weiter lernen“ recommends.
      *  @param[in] next the recommendation
      */
@@ -498,7 +522,8 @@ private:
      */
     float playPage( RectT page, bool wide );
     /** @brief The page „Mehr“: the entries (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft), „Nachschlagen“ with
-     *         „Begriffe und Regeln“ and the settings in four panels (Regeln, Ton und Musik, Anzeige, Fortschritt).
+     *         „Begriffe und Regeln“, the settings in four panels (Regeln, Ton und Musik, Anzeige, Fortschritt) and the
+     *         panel „Dieses Gerät“.
      *  @param[in] page its content box (scrolled)
      *  @param[in] wide the landscape canvas
      *  @return the height of the content
@@ -542,6 +567,24 @@ private:
      *  @return the height of the content
      */
     float textPage( RectT page, const std::string &prefix );
+    /** @brief The page „Tempo messen“ under „Mehr“ (TempoView.cpp): what it does, the measurement with its ring (it
+     *         runs on a thread of its own and can be stopped), the result as a list with a verdict per item.
+     *  @param[in] page its content box (scrolled)
+     *  @param[in] wide the landscape canvas
+     *  @return the height of the content
+     */
+    float tempoPage( RectT page, bool wide );
+    /** @brief The panel „Dieses Gerät“ of „Mehr“: the entry „Tempo messen“ and what the last measurement means.
+     *  @param[in] box where
+     *  @param[in] wide the landscape canvas
+     */
+    void devicePanel( Rectangle box, bool wide );
+    /** @brief The height of the panel „Dieses Gerät“.
+     *  @param[in] width its width
+     *  @param[in] wide the landscape canvas
+     *  @return the height
+     */
+    float devicePanelHeight( float width, bool wide ) const;
     /** @brief A saved choice of m_progress.m_choices as a number.
      *  @param[in] key the key
      *  @param[in] fallback the value when it is not there
@@ -673,8 +716,9 @@ private:
     bool freeDeal( const FanT &fan, const RectT *seats );
     /** @brief Draws the player's hand of the free game as a fan (Table.cpp): the cards that may be played bright,
      *         the others dimmed, the one under the mouse or the gamepad's cursor raised with a gold rim. A card is
-     *         played by a tap, by dragging it up out of the fan (let go over the table), by its key (1 to 9, 0, Q, W
-     *         choose it, the same key or Enter plays it) or by A; a long press shows it enlarged and plays nothing.
+     *         played by a click, by a finger's second tap (the first picks it: it rises whole, the fan opens round
+     *         it), by dragging it up out of the fan (let go over the table), by its key (1 to 9, 0, Q, W choose it,
+     *         the same key or Enter plays it) or by A; a long press shows it enlarged and plays nothing.
      *  @param[in] cards the hand
      *  @param[in] fan where its cards lie (fanLayout(), as many cards as the hand)
      *  @param[in] legal the cards that may be played now (empty: none to play, all bright)
@@ -1035,6 +1079,9 @@ private:
     AreaE               m_area   = AreaE::LEARN; ///< the home screen's area (Kladde and Statistik return to it)
     char                m_courseOpen = 0;  ///< the course whose lessons the area „Lernen“ lists (0: none)
     MorePageE           m_morePage = MorePageE::MAIN; ///< the page of the area „Mehr“
+    std::unique_ptr<trainer::TempoRun> m_tempoRun; ///< „Tempo messen“ while it runs (or has just run)
+    bool                m_tempoStopped = false; ///< „Tempo messen“ was stopped before its end (said on the page)
+    double              m_tempoShownAt = -1.0; ///< when the last result was kept (--screen tempo ends then)
     float               m_pageScroll = 0.0f; ///< how far the page of the home screen is scrolled
     float               m_pageHeight = 0.0f; ///< the height of that page's content (last frame)
     Texture2D           m_appIcon = {};    ///< the app's icon at the top of the rail, loaded when first shown
@@ -1083,6 +1130,7 @@ private:
     double              m_rawLast = -1.0;  ///< the clock before the pauses, last frame
     std::string         m_focusContext;    ///< where the screen stood for the focus (a change places it anew)
     std::optional<doko::Card> m_grab;      ///< the card of the hand held by the pointer (dragged up to play it)
+    std::optional<doko::Card> m_picked;    ///< the card of the hand picked by a first tap (a second one plays it)
     std::optional<doko::Card> m_lifted;    ///< a card drawn over the screen this frame (dragged, or a long press)
     Rectangle           m_liftedBox = {};  ///< and where
 

@@ -11,6 +11,7 @@
 
 #include "raylib.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace app;
@@ -29,6 +30,47 @@ constexpr float Windows[][ 2 ] = { { 720.0f, 1280.0f }, { 1280.0f, 720.0f }, { 1
 bool finger( RectT r )
 {
     return touchable( r.m_w, r.m_h );
+}
+
+/** @brief The area a touch hits a target in among its neighbours (touchTarget() takes the nearest): the box and on
+ *         each side the slop, or half the way to the nearest neighbour on that side where that is less.
+ *  @param[in] boxes the targets side by side (nothing else lies within the slop)
+ *  @param[in] i the target looked at
+ *  @return its width and its height with that room
+ */
+Vector2 hitSpan( const std::vector<RectT> &boxes, size_t i )
+{
+    const RectT &b    = boxes[ i ];
+    float        room[ 4 ] = { TouchSlop, TouchSlop, TouchSlop, TouchSlop }; // left, right, up, down
+    for ( size_t j = 0; j < boxes.size(); ++j )
+    {
+        const RectT &o    = boxes[ j ];
+        const bool   rows = o.m_y < b.m_y + b.m_h && b.m_y < o.m_y + o.m_h; // beside each other
+        const bool   cols = o.m_x < b.m_x + b.m_w && b.m_x < o.m_x + o.m_w; // above each other
+        if ( j == i )
+            continue;
+        if ( rows && o.m_x + o.m_w <= b.m_x + 0.01f )
+            room[ 0 ] = std::min( room[ 0 ], ( b.m_x - o.m_x - o.m_w ) * 0.5f );
+        if ( rows && o.m_x >= b.m_x + b.m_w - 0.01f )
+            room[ 1 ] = std::min( room[ 1 ], ( o.m_x - b.m_x - b.m_w ) * 0.5f );
+        if ( cols && o.m_y + o.m_h <= b.m_y + 0.01f )
+            room[ 2 ] = std::min( room[ 2 ], ( b.m_y - o.m_y - o.m_h ) * 0.5f );
+        if ( cols && o.m_y >= b.m_y + b.m_h - 0.01f )
+            room[ 3 ] = std::min( room[ 3 ], ( o.m_y - b.m_y - b.m_h ) * 0.5f );
+    }
+    return { b.m_w + std::max( 0.0f, room[ 0 ] ) + std::max( 0.0f, room[ 1 ] ),
+             b.m_h + std::max( 0.0f, room[ 2 ] ) + std::max( 0.0f, room[ 3 ] ) };
+}
+
+/** @brief Whether two boxes overlap (more than a rounding error).
+ *  @param[in] a one
+ *  @param[in] b the other
+ *  @return true then
+ */
+bool overlap( RectT a, RectT b )
+{
+    return a.m_x < b.m_x + b.m_w - 0.01f && b.m_x < a.m_x + a.m_w - 0.01f && a.m_y < b.m_y + b.m_h - 0.01f &&
+           b.m_y < a.m_y + a.m_h - 0.01f;
 }
 
 } // namespace
@@ -294,4 +336,128 @@ TEST_CASE( "input: the layouts' buttons are large enough for a finger" )
         CHECK( fan.m_step >= 40.0f );
         CHECK( fan.m_h + 2.0f * TouchSlop >= MinTouchUnits );
     }
+}
+
+/** @brief Test: the touch targets below the rule after P6 (docs/PLAN_1.4.md section 10): the first start's dots, the
+ *         hand with a card picked by a first tap (the table's and a played lesson's, 1 to 12 cards), the Kladde's
+ *         lesson tiles and the technique widgets' parts. On the portrait canvas each hits over a finger's 96 units;
+ *         in landscape too, except the Kladde's tiles (one row beside the course, at least 48 seen). */
+TEST_CASE( "input: dots, a picked card, the Kladde's tiles and the widgets are large enough for a finger" )
+{
+    for ( const auto &size : Windows )
+    {
+        const CanvasFitT fit  = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const bool       wide = fit.m_layer == CanvasE::LANDSCAPE;
+        CAPTURE( size[ 0 ] );
+        CAPTURE( size[ 1 ] );
+
+        // The dots of the first start's pages: no buttons (no slop), so each box is a finger's size by itself.
+        const IntroLayoutT intro = introLayout( fit );
+        for ( int i = 0; i < 3; ++i )
+        {
+            const RectT d = intro.m_dot[ i ];
+            CHECK( d.m_w >= MinTouchUnits );
+            CHECK( d.m_h >= MinTouchUnits );
+            CHECK( d.m_x >= 0.0f );
+            CHECK( d.m_x + d.m_w <= fit.m_w );
+            CHECK_FALSE( overlap( d, intro.m_actions ) );
+            CHECK_FALSE( overlap( d, intro.m_text ) );
+            CHECK_FALSE( overlap( d, intro.m_visual ) );
+            if ( i > 0 )
+                CHECK_FALSE( overlap( d, intro.m_dot[ i - 1 ] ) );
+        }
+
+        // The hand: a first tap picks a card, which then shows whole (a second tap plays it); the others keep a strip
+        // of at least 48, and the strips side by side neither overlap nor leave the fan's area.
+        const TableLayoutT  table  = tableLayout( fit );
+        const LessonLayoutT lesson = lessonLayout( fit );
+        const float         handH  = lesson.m_handWidest * CardRatio + 12.0f + 26.0f; // Lesson.cpp: playFrame()
+        const RectT         played = { lesson.m_stage.m_x, lesson.m_stage.m_y + lesson.m_stage.m_h - handH,
+                                       lesson.m_stage.m_w, handH };
+        const struct
+        {
+            RectT m_area;
+            float m_widest, m_narrowest;
+        } hands[] = { { table.m_hand, table.m_widest, table.m_narrowest },
+                      { played, lesson.m_handWidest, lesson.m_handNarrowest } };
+        for ( const auto &hand : hands )
+            for ( int n = 1; n <= 12; ++n )
+            {
+                const FanT  fan   = fanLayout( n, hand.m_area, hand.m_widest, hand.m_narrowest );
+                const float raise = std::min( 24.0f, fan.m_w * 0.17f );
+                for ( int picked = 0; picked < n; ++picked )
+                {
+                    CAPTURE( n );
+                    CAPTURE( picked );
+                    const FanT               laid   = openFan( fan, picked );
+                    const std::vector<RectT> strips = handStrips( laid, picked, raise );
+                    REQUIRE( static_cast<int>( strips.size() ) == n );
+                    CHECK( hitSpan( strips, picked ).x >= MinTouchUnits - 0.01f );
+                    CHECK( hitSpan( strips, picked ).y >= MinTouchUnits );
+                    for ( int i = 0; i < n; ++i )
+                    {
+                        CHECK( strips[ i ].m_w >= MinVisibleTarget - 0.01f );
+                        CHECK( strips[ i ].m_x >= hand.m_area.m_x - 0.01f );
+                        CHECK( strips[ i ].m_x + strips[ i ].m_w <= hand.m_area.m_x + hand.m_area.m_w + 0.01f );
+                        if ( i > 0 )
+                            CHECK( strips[ i ].m_x >= strips[ i - 1 ].m_x + strips[ i - 1 ].m_w - 0.01f );
+                    }
+                }
+            }
+
+        // The Kladde: a course's lesson tiles (Notebook.cpp: PanelPad 20 at each side of the page, in landscape the
+        // course's name in the first 196).
+        const RectT page  = areaLayout( fit, false ).m_page;
+        const float left  = wide ? 196.0f : 20.0f;
+        for ( int n = 1; n <= 12; ++n )
+        {
+            CAPTURE( n );
+            const CourseTilesT tiles = courseTiles( n, page.m_x + left, 0.0f, page.m_w - left - 20.0f, wide );
+            REQUIRE( static_cast<int>( tiles.m_tiles.size() ) == n );
+            for ( int i = 0; i < n; ++i )
+            {
+                CHECK( tiles.m_tiles[ i ].m_x + tiles.m_tiles[ i ].m_w <= page.m_x + page.m_w - 20.0f + 0.01f );
+                if ( wide )
+                    CHECK( touchable( tiles.m_tiles[ i ].m_w, tiles.m_tiles[ i ].m_h ) );
+                else
+                {
+                    CHECK( hitSpan( tiles.m_tiles, i ).x >= MinTouchUnits );
+                    CHECK( hitSpan( tiles.m_tiles, i ).y >= MinTouchUnits );
+                }
+            }
+        }
+
+        // The technique widgets in the lesson's panel (Lesson.cpp: LookT::m_pad 22 and 28 inside it); the Waage's
+        // keys may reach into that margin.
+        const float pad   = wide ? 22.0f : 28.0f;
+        const float inner = lesson.m_panel.m_w - 2.0f * pad;
+        for ( const char *kind : { "zaehlwerk", "fehlt", "porzellan", "waage", "umstecken" } )
+        {
+            CAPTURE( kind );
+            const RectT              body  = { 0.0f, 0.0f, inner, widgetBody( kind, inner, wide ) };
+            const std::vector<RectT> cells = widgetCells( kind, body, 5, wide );
+            REQUIRE_FALSE( cells.empty() );
+            for ( size_t i = 0; i < cells.size(); ++i )
+            {
+                CHECK( hitSpan( cells, i ).x >= MinTouchUnits );
+                CHECK( hitSpan( cells, i ).y >= MinTouchUnits );
+                CHECK( cells[ i ].m_x >= -pad );
+                CHECK( cells[ i ].m_x + cells[ i ].m_w <= inner + pad );
+                CHECK( cells[ i ].m_y >= 0.0f );
+                CHECK( cells[ i ].m_y + cells[ i ].m_h <= body.m_h + 0.01f );
+            }
+        }
+    }
+}
+
+/** @brief Test: a drag turns the first start's pages when it goes far enough sideways and more sideways than up or
+ *         down. */
+TEST_CASE( "input: a swipe turns a page" )
+{
+    CHECK( swipeOf( -100.0f, 10.0f ) == 1 );
+    CHECK( swipeOf( 100.0f, 0.0f ) == -1 );
+    CHECK( swipeOf( -150.0f, 90.0f ) == 1 );
+    CHECK( swipeOf( -60.0f, 0.0f ) == 0 );
+    CHECK( swipeOf( -100.0f, -90.0f ) == 0 );
+    CHECK( swipeOf( 0.0f, 300.0f ) == 0 );
 }

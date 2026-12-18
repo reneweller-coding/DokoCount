@@ -18,6 +18,7 @@
 
 #include "trainer_core/Explain.h"
 #include "trainer_core/HandAdvice.h"
+#include "trainer_core/Tempo.h"
 
 #include "doko_core/Rollout.h"
 #include "doko_core/Strong.h"
@@ -46,6 +47,22 @@ constexpr int    SmearGames     = 40;  ///< S1: bot games looked at; then the cl
 constexpr int    SmearChoices   = 4;   ///< S1: at most this many cards to choose from
 constexpr int    SmearMinFull   = 180; ///< S1, S4, S5: the fewest deals for the answer when many cards are judged
 constexpr int    SmearExact     = 2;   ///< S1: the last tricks solved exactly in each deal (the bot: 3; slower)
+
+/** @brief S1, S4, S5, S6: the deals of the quick look under the device's effort (Tempo.h).
+ *  @return SmearLook on a fast device, fewer on a slow one
+ */
+int smearLook()
+{
+    return scaled( SmearLook, SmearLook / 2 );
+}
+
+/** @brief S1, S4, S5, S6: the deals of the answer under the device's effort.
+ *  @return SmearFull on a fast device, fewer on a slow one
+ */
+int smearFull()
+{
+    return scaled( SmearFull, SmearFull / 2 );
+}
 
 constexpr int    EndGames       = 400;  ///< S2: bot games looked at for an open position
 constexpr int    EndLook        = 12;   ///< S2 hidden: deals for the quick look
@@ -269,7 +286,8 @@ JudgedT judgeSmear( const doko::Game &game, int samples, std::uint64_t seed, std
     // task stays quick; the comparison is paired (every card in the same deals), so this costs little accuracy.
     const int count = static_cast<int>( distinctLegal( game ).size() );
     if ( count > 5 )
-        samples = samples > SmearLook ? std::max( SmearMinFull, samples * 5 / count ) : SmearLook * 3 / 5;
+        samples = samples > smearLook() ? std::max( scaled( SmearMinFull, SmearMinFull / 2 ), samples * 5 / count )
+                                        : smearLook() * 3 / 5;
     values = doko::evaluateCards( game, samples, seed, options );
     std::vector<Card>   cards;
     std::vector<double> value;
@@ -321,6 +339,7 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
 {
     auto explains = [&]( const std::string &key )
     { return key.size() < 6 || key.substr( key.size() - 6 ) != ".other"; };
+    games = scaled( games, games / 3 ); // fewer games on a slow device (Tempo.h)
     ChoiceT                   best;
     std::optional<doko::Game> fallback; // the clearest after the quick look, if none passes
     double                    fallbackMargin = -1e9;
@@ -334,7 +353,7 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
         {
             // Past the usual number of games: the clearest of the quick looks, if the full count still explains it.
             std::vector<doko::CardValueT> values;
-            const JudgedT                 j = judgeSmear( *fallback, SmearFull, fallbackSeed, values );
+            const JudgedT                 j = judgeSmear( *fallback, smearFull(), fallbackSeed, values );
             if ( j.m_right <= 2 && j.m_margin > SmearEqual && explains( principle( *fallback, j ) ) )
             {
                 best.m_game   = fallback;
@@ -352,7 +371,7 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
         const std::uint64_t           look = rng.next();
         const std::uint64_t           seed = rng.next();
         std::vector<doko::CardValueT> values;
-        const JudgedT                 quick = judgeSmear( at, SmearLook, look, values );
+        const JudgedT                 quick = judgeSmear( at, smearLook(), look, values );
         const std::string             key   = principle( at, quick );
         const bool explained                = explains( key ) && ( thin.empty() || key != thin || rng.chance( 0.5 ) );
         if ( quick.m_right <= 2 && quick.m_margin > std::max( fallbackMargin, SmearEqual ) && explained )
@@ -363,7 +382,7 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
         }
         if ( quick.m_margin < need - SmearLookSlack || quick.m_right > 2 || !explained )
             continue;
-        const JudgedT j = judgeSmear( at, SmearFull, seed, values );
+        const JudgedT j = judgeSmear( at, smearFull(), seed, values );
         if ( j.m_right <= 2 && j.m_margin > std::max( best.m_judged.m_margin, SmearEqual ) &&
              explains( principle( at, j ) ) )
         {
@@ -380,10 +399,10 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
         if ( !moment( full, rng, at ) )
             continue;
         std::vector<doko::CardValueT> values;
-        const JudgedT                 j = judgeSmear( at, SmearLook, rng.next(), values );
+        const JudgedT                 j = judgeSmear( at, smearLook(), rng.next(), values );
         if ( j.m_right > 2 || j.m_margin <= SmearEqual || !explains( principle( at, j ) ) )
             continue;
-        const JudgedT f = judgeSmear( at, SmearFull, rng.next(), values );
+        const JudgedT f = judgeSmear( at, smearFull(), rng.next(), values );
         if ( f.m_right <= 2 && f.m_margin > 0.0 && explains( principle( at, f ) ) )
         {
             best.m_game   = at;
@@ -402,7 +421,7 @@ ChoiceT findChoice( double need, const SourceFnT &source, const MomentFnT &momen
     if ( !best.m_game )
     {
         best.m_game   = fallback;
-        best.m_judged = judgeSmear( *best.m_game, SmearFull, fallbackSeed, best.m_values );
+        best.m_judged = judgeSmear( *best.m_game, smearFull(), fallbackSeed, best.m_values );
         if ( best.m_judged.m_right == static_cast<int>( best.m_judged.m_cards.size() ) )
             best.m_judged.m_right = 1; // all alike after all (very rare): the best count stands alone
     }
@@ -828,17 +847,19 @@ void makeWeddingChoice( TaskT &task, double need, doko::Rng &rng )
     judged.m_margin = -1.0;
     bool match      = false;
     int  full       = 0;
-    for ( int tries = 0; tries < 60 && full < WeddingTries && !( match && judged.m_margin >= need ); ++tries )
+    const int tries = scaled( WeddingTries, WeddingTries / 3 ), look = scaled( WeddingLook, WeddingLook / 2 );
+    const int deals = scaled( WeddingFull, WeddingFull / 2 ); // fewer on a slow device (Tempo.h)
+    for ( int t = 0; t < 60 && full < tries && !( match && judged.m_margin >= need ); ++t )
     {
         const auto           hands  = weddingDeal( task.m_rules, 0, strong, rng );
         const int            leader = rng.below( doko::PlayerCount );
         const std::uint64_t  seed   = rng.next();
-        const WeddingJudgedT quick  = judgeWedding( task.m_rules, hands[ 0 ], leader, WeddingLook, rng.next() );
+        const WeddingJudgedT quick  = judgeWedding( task.m_rules, hands[ 0 ], leader, look, rng.next() );
         const bool           fits   = ( quick.m_best != 0 ) == strong;
         if ( full > 0 && ( quick.m_margin < need - 0.3 || ( match && !fits ) ) )
             continue;
         ++full;
-        const WeddingJudgedT j    = judgeWedding( task.m_rules, hands[ 0 ], leader, WeddingFull, seed );
+        const WeddingJudgedT j    = judgeWedding( task.m_rules, hands[ 0 ], leader, deals, seed );
         const bool           same = ( j.m_best != 0 ) == strong;
         if ( full == 1 || ( same && !match ) || ( same == match && j.m_margin > judged.m_margin ) )
         {

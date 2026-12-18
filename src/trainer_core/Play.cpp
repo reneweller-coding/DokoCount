@@ -93,6 +93,14 @@ void computeQuestion( QuestionT &question, const doko::Game &game )
     }
 }
 
+void botTurn( const TaskT &task, doko::Game &game )
+{
+    doko::Rng rng( task.m_dealSeed + static_cast<std::uint64_t>( game.trickIndex() * 4 + game.current().m_played ) );
+    if ( !task.m_guided ) // the first game (E5) is played without announcements
+        doko::botCalls( game, doko::BotStyleT(), rng );
+    game.play( doko::botCard( game, doko::BotStyleT(), rng ) );
+}
+
 doko::Game playWithBot( TaskT &task )
 {
     doko::Game game = startPlay( task );

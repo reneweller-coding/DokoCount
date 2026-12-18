@@ -596,6 +596,17 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
     int                       top   = -1; // the card under the mouse or the cursor: drawn last, on top
     std::vector<Rectangle>    shown( n );
     std::vector<bool>         ok( n ), rim( n );
+    // Touch: a first tap picks a card (it rises and shows whole, the fan opens round it), a second tap on it plays it;
+    // dragging a card up plays it at once. So the card to play is a whole card, as wide as a finger needs, however
+    // many the hand holds (Layout.h: openFan(), handStrips()). Mouse, keys and gamepad choose as before.
+    const bool twoStep = !passive && !any && m_ui.input() == InputE::TOUCH;
+    if ( !passive && ( !twoStep || ( m_picked && std::find( legal.begin(), legal.end(), *m_picked ) == legal.end() ) ) )
+        m_picked.reset();
+    int pickedAt = -1;
+    for ( size_t at = 0; twoStep && m_picked && at < n; ++at )
+        pickedAt = pickedAt < 0 && cards[ order[ at ] ] == *m_picked ? static_cast<int>( at ) : pickedAt;
+    const FanT               laid   = openFan( fan, pickedAt );
+    const std::vector<RectT> strips = handStrips( laid, pickedAt, raise );
     // The keys 1 to 9, 0, Q and W choose the first to twelfth card; the same key again plays it (so does Enter).
     int keyAt = -1;
     if ( !passive && !m_ui.ctrl() )
@@ -609,14 +620,18 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
     {
         const size_t i  = order[ at ];
         ok[ at ]        = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
-        Rectangle box   = rectOf( fan.m_cards[ at ] );
+        Rectangle box   = rectOf( laid.m_cards[ at ] );
         // The visible strip of an overlapped card is what a tap hits; the gamepad goes along the cards to play.
-        Rectangle strip = box;
-        if ( at + 1 < n )
-            strip.width = fan.m_step;
-        const TargetE kind = !passive && ( ok[ at ] || any ) ? TargetE::CARD : TargetE::NONE;
+        const Rectangle strip  = rectOf( strips[ at ] );
+        const bool      picked = static_cast<int>( at ) == pickedAt;
+        const TargetE   kind   = !passive && ( ok[ at ] || any ) ? TargetE::CARD : TargetE::NONE;
         if ( !passive && m_ui.tapped( strip, kind ) )
-            hit = static_cast<int>( i );
+        {
+            if ( twoStep && kind == TargetE::CARD && !picked )
+                m_picked = cards[ i ]; // the first tap only picks it
+            else
+                hit = static_cast<int>( i );
+        }
         const bool cursor = !passive && kind == TargetE::CARD && m_ui.focused();
         if ( kind == TargetE::CARD && keyAt == static_cast<int>( at ) )
         {
@@ -631,10 +646,10 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
         if ( m_grab && *m_grab == cards[ i ] )
             grabbed = static_cast<int>( at );
         const bool hover  = !passive && ( ok[ at ] || any ) && mouse && CheckCollisionPointRec( m_ui.pointer(), strip );
-        const bool lift   = ( i < raised.size() && raised[ i ] ) || cursor || hover;
+        const bool lift   = ( i < raised.size() && raised[ i ] ) || cursor || hover || picked;
         if ( lift )
             box.y -= raise;
-        rim[ at ]   = cursor || hover;
+        rim[ at ]   = cursor || hover || picked;
         top         = rim[ at ] ? static_cast<int>( at ) : top;
         shown[ at ] = box;
         if ( boxes )
@@ -645,7 +660,7 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
     {
         const size_t i       = order[ grabbed ];
         const bool   canPlay = !passive && !any && ok[ grabbed ];
-        const float  fanTop  = rectOf( fan.m_cards[ 0 ] ).y - raise;
+        const float  fanTop  = rectOf( laid.m_cards[ 0 ] ).y - raise;
         if ( m_ui.held() )
         {
             // A long press: the card large above the hand until it is let go (no card is played then).
@@ -681,6 +696,8 @@ int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const 
     }
     if ( !m_ui.pointerDown() && !m_ui.pointerReleased() )
         m_grab.reset();
+    if ( hit >= 0 && !passive )
+        m_picked.reset();
     auto drawOne = [&]( size_t at )
     {
         const Color tint = legal.empty() || ok[ at ] ? WHITE : Dimmed;

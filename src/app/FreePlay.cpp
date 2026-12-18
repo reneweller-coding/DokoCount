@@ -37,9 +37,6 @@ const doko::GameTypeE Solos[] = { doko::GameTypeE::SOLO_QUEENS, doko::GameTypeE:
 /** The text keys of those solos. */
 const char *const SoloKeys[] = { "solo.queens", "solo.jacks", "solo.clubs", "solo.spades", "solo.hearts", "solo.diamonds", "solo.aces" };
 
-/** The time a bot's move may take on this device, in milliseconds (the strong bot draws fewer samples above it). */
-constexpr double BotBudgetMs = 400.0;
-
 /** Samples for the tip: enough that its reason holds (40 were too noisy), a fraction of a second on all cores. */
 constexpr int TipSamples = 120;
 
@@ -582,11 +579,9 @@ void App::freeBotMove()
     doko::Game  &g = *r.m_game;
     const std::uint64_t moment =
         r.m_seed * 977 + static_cast<std::uint64_t>( g.trickIndex() * 4 + g.current().m_played ) + r.m_moves.size();
-    // The strong bot's samples: the level's number, fewer when this device is too slow for it.
+    // The strong bot's samples: the level's number, fewer when this device is too slow for it (trainer::BotBudgetMs).
     const int own     = doko::levelSamples( r.m_level );
-    int       samples = 0;
-    if ( own > 0 && f.m_msPerSample > 0.0 )
-        samples = std::clamp( static_cast<int>( BotBudgetMs / f.m_msPerSample ), 6, own );
+    const int samples = trainer::budgetSamples( own, f.m_msPerSample );
     const double start = GetTime();
     if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ||
                                  m_options.m_screen == "freelist" ) &&
@@ -767,7 +762,9 @@ void App::freeTable()
             with = view.isPartner( p ) ? seatName( p ) : with;
         std::string line = mine ? m_ui.text( "free.your_turn" )
                                 : m_ui.text( "free.their_turn", { seatName( g.toPlay() ) } );
-        if ( !with.empty() )
+        if ( mine && m_picked )
+            line = m_ui.text( "hand.again" ); // a card picked by a first tap
+        else if ( !with.empty() )
             line += " · " + m_ui.text( "free.with", { with } );
         else if ( r.m_setup.m_kind == doko::ReserveE::SOLO && r.m_setup.m_soloist == 0 )
             line += " · " + m_ui.text( "free.alone" );

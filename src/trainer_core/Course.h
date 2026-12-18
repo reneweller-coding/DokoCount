@@ -14,6 +14,7 @@
 #include "trainer_core/Errors.h"
 #include "trainer_core/Lessons.h"
 #include "trainer_core/Mistakes.h"
+#include "trainer_core/Tempo.h"
 
 #include "doko_core/Game.h"
 #include "doko_core/Round.h"
@@ -115,6 +116,16 @@ struct ProfileEntryT
     double m_loss  = 0.0; ///< what they cost together, in game points
 };
 
+/** What was done on one day towards the day's goal (trainer::dayGoal, Goal.h); counted from 0 on each new day. */
+struct TodayT
+{
+    int m_day      = -1; ///< the day the counts are for
+    int m_repeats  = 0;  ///< repetition tasks done
+    int m_steps    = 0;  ///< stages reached in lessons (trainer::stageReached)
+    int m_mistakes = 0;  ///< positions of „Meine Fehler“ asked
+    int m_placed   = 0;  ///< placements taken
+};
+
 /** At most this many free games wait for their review for the error profile; older ones are dropped. */
 constexpr int ProfilePendingMax = 12;
 
@@ -142,6 +153,8 @@ struct ProgressT
     std::vector<std::string>            m_profilePending; ///< counted free games not yet reviewed (doko::Round::save())
     std::map<std::string, CharacterStatsT> m_characters; ///< the counted free games by character id ("greta")
     std::vector<MistakeT>               m_mistakes;    ///< „Meine Fehler“: the positions kept from reviewed games
+    TodayT                              m_today;       ///< what was done today towards the day's goal
+    TempoT                              m_tempo;       ///< „Tempo messen“ on this device (kept on an import)
 };
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the

@@ -7,6 +7,7 @@
 #include "trainer_core/Extras.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace trainer
 {
@@ -32,7 +33,7 @@ bool beginnerPath( const Course &course, const ProgressT &progress )
     return einstieg && !course.mastered( "A0" );
 }
 
-NextT recommend( const Course &course, const ProgressT &progress, int today, const std::string &lastLesson )
+NextT nextLesson( const Course &course, const ProgressT &progress, const std::string &lastLesson )
 {
     NextT      next;
     auto       einstieg = []( const std::string &id ) { return id.rfind( "E", 0 ) == 0; };
@@ -72,16 +73,8 @@ NextT recommend( const Course &course, const ProgressT &progress, int today, con
         next.m_lesson = "A0";
         return next;
     }
-    // 3. The repetition.
-    const int due = static_cast<int>( course.due( today ).size() );
-    if ( due > 0 )
-    {
-        next.m_kind  = NextE::REPEAT;
-        next.m_count = std::min( due, RepeatMost );
-        return next;
-    }
-    // 4. The lesson started and not mastered: the one played last, else the first on the course map (not one of the
-    // Einstieg: who only looked into it is not sent back there).
+    // 4. (3. is the repetition, in recommend()) The lesson started and not mastered: the one played last, else the
+    // first on the course map (not one of the Einstieg: who only looked into it is not sent back there).
     if ( !lastLesson.empty() && inProgress( course, lastLesson ) )
     {
         next.m_kind   = NextE::LESSON;
@@ -103,9 +96,44 @@ NextT recommend( const Course &course, const ProgressT &progress, int today, con
             next.m_lesson = l.m_id;
             return next;
         }
+    return next; // FREE: every lesson is mastered (the Einstieg need not be)
+}
+
+NextT recommend( const Course &course, const ProgressT &progress, int today, const std::string &lastLesson )
+{
+    const NextT lesson = nextLesson( course, progress, lastLesson );
+    // 1. The Einstieg for a beginner, 2. the placement: before the repetition.
+    const bool einstieg = !lesson.m_lesson.empty() && lesson.m_lesson.rfind( "E", 0 ) == 0;
+    if ( lesson.m_kind == NextE::PLACEMENT || ( einstieg && beginnerPath( course, progress ) ) )
+        return lesson;
+    // 3. The repetition.
+    const int due = dueTasks( course, progress, today );
+    if ( due > 0 )
+    {
+        NextT next;
+        next.m_kind  = NextE::REPEAT;
+        next.m_count = std::min( due, RepeatMost );
+        return next;
+    }
+    // 4. and 5. A lesson.
+    if ( lesson.m_kind != NextE::FREE )
+        return lesson;
     // 6. Everything mastered (the Einstieg need not be).
+    NextT next;
     next.m_kind = progress.m_dailyDone != today ? NextE::DAILY : NextE::FREE;
     return next;
+}
+
+int dueTasks( const Course &course, const ProgressT &progress, int today )
+{
+    int n = 0;
+    for ( const std::string &key : course.due( today ) )
+    {
+        const std::optional<doko::Card> card =
+            key.rfind( "card:", 0 ) == 0 ? doko::parseCard( key.substr( 5 ) ) : std::nullopt;
+        n += card && !progress.m_rules.m_nines && card->m_rank == doko::RankE::NINE ? 0 : 1;
+    }
+    return n;
 }
 
 bool probeDue( const Course &course, const ProgressT &progress, int today )
@@ -122,7 +150,7 @@ TodoT todo( const Course &course, const ProgressT &progress, int today )
 {
     TodoT t;
     t.m_daily    = progress.m_dailyDone != today;
-    t.m_repeat   = std::min( static_cast<int>( course.due( today ).size() ), RepeatMost );
+    t.m_repeat   = std::min( dueTasks( course, progress, today ), RepeatMost );
     t.m_mistakes = static_cast<int>( dueMistakes( progress.m_mistakes, today ).size() );
     t.m_probe    = probeDue( course, progress, today );
     t.m_drill    = drillKind( progress );

@@ -23,11 +23,21 @@ nächsten Lektion oder Wiederholung, freies Spiel, Spiel des Tages, Meine Fehler
 sie anstehen, die sieben Lehrgänge mit dem Einstieg zuerst), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und
 Zählfrage, Spiel des Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik**
 (Wertung, Zählquote, Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben,
-Handbuch, Herkunft, Begriffe und Regeln, Einstellungen).
+Handbuch, Herkunft, Begriffe und Regeln, Einstellungen, Tempo messen).
 
 Beim ersten Start bietet die letzte Erklärseite die Einstufung, die Kartenwerte oder „Ich kenne Doppelkopf noch
 nicht“ an; dann führt „Weiter lernen“ durch den Einstieg (E1–E5) und danach ohne Einstufung zu den Kartenwerten. Wer
 Doppelkopf kennt, bekommt den Einstieg nie empfohlen.
+
+**Tagesziel:** Am Fuß von „Weiter lernen“ steht unter „Heute“, was ansteht: die fälligen Wiederholungen, die
+Einstufung oder eine neue Stufe, das Tagesspiel (ab drei geschafften Augen-Lektionen) und eine Runde „Meine Fehler“.
+Erledigtes bekommt einen grünen Haken; ist alles erledigt: „Für heute geschafft – alles Weitere ist Zugabe.“ Offenes
+verfällt ohne Folgen. Regeln in `src/trainer_core/Goal.h`.
+
+**Tempo messen** (Mehr, „Dieses Gerät“): etwa 30 Sekunden Messlauf mit Ring, abbrechbar; je teurer Lektion (S1,
+S4–S7, B8, B9, K9) die Zeit je Aufgabe und je Stufe der starken Figuren die Zeit je Zug, typisch und längste, mit
+Urteil flüssig/spürbar/langsam. Auf langsamen Geräten rechnen diese Lektionen danach mit weniger Stichproben (Faktor
+0,4 bis 1, je Gerät; schnelle Geräte bleiben bei 1). Startwerte und Regeln in `src/trainer_core/Tempo.h`.
 
 ## Steuerung
 
@@ -37,7 +47,9 @@ Spiel, eine angefangene Lektion und das Beenden von der Startseite fragen vor de
 | Eingabe | Wirkung |
 |---|---|
 | Tippen, Linksklick | Karten, Knöpfe, Stiche, Rasterfelder (knapp daneben trifft den nächsten) |
-| Karte nach oben ziehen / lange halten (Touch) | spielen / groß ansehen, ohne zu spielen |
+| Karte der Hand antippen, nochmal antippen (Touch) | Karte heben (sie liegt dann ganz frei), spielen |
+| Karte nach oben ziehen / lange halten (Touch) | sofort spielen / groß ansehen, ohne zu spielen |
+| Wischen zur Seite (erster Start) | Seite vor oder zurück |
 | Wischen, Mausrad | Listen rollen (mit Schwung, federn an den Enden; ein Tipp hält an) |
 | Rechtsklick, Esc, Zurück-Taste (Android), Pfeil oben links | einen Schritt zurück |
 | Pfeiltasten, Tab, Umschalt+Tab | goldenen Rahmen bewegen |

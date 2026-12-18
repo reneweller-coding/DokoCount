@@ -142,15 +142,8 @@ float App::widgetHeight( float width ) const
     const bool         wide  = m_ui.layer() == CanvasE::LANDSCAPE;
     const float        label = wide ? 26.0f : 32.0f;
     const std::string &kind  = m_session.m_task.m_widget;
-    if ( kind == "zaehlwerk" )
-        return label + ( width < 400.0f ? 96.0f : 112.0f );
-    if ( kind == "fehlt" )
-        return label + 3.0f * ( wide ? 42.0f : 52.0f );
-    if ( kind == "porzellan" )
-        return label + ( width < 560.0f ? 2.0f * 84.0f : 96.0f );
-    if ( kind == "waage" )
-        return label + 84.0f + ( wide ? 56.0f : 68.0f );
-    return wide ? 56.0f : 68.0f; // umstecken: the switch of the marks
+    // The sizes are those of Layout.h (each part a finger's width); umstecken is the switch alone, without a name.
+    return ( kind == "umstecken" ? 0.0f : label ) + widgetBody( kind, width, wide );
 }
 
 void App::drawWidget( RectT area )
@@ -164,6 +157,7 @@ void App::drawWidget( RectT area )
     const float alpha   = level >= 2 ? 1.0f : 0.45f;
     const bool  numbers = level >= 2;
     WidgetT    &w       = s.m_widget;
+    const int   count   = static_cast<int>( w.m_counters.size() );
     if ( t.m_widget == "umstecken" )
     {
         // The switch: taps on the hand raise cards as marks instead of playing them.
@@ -180,25 +174,26 @@ void App::drawWidget( RectT area )
                AlignE::LEFT, FontE::SEMIBOLD );
     RectT body = area;
     takeTop( body, label, 0.0f );
-    const Color ink = Fade( theme::Cream, alpha );
+    const Color              ink   = Fade( theme::Cream, alpha );
+    const std::vector<RectT> cells = widgetCells( t.m_widget, body, count, wide );
 
     if ( t.m_widget == "zaehlwerk" )
     {
         // A wheel per key card: its corner and the copies still out; a tap turns it down (past zero back to two).
-        const int   n  = static_cast<int>( w.m_counters.size() );
-        const float gap = 8.0f, tw = ( body.m_w - ( n - 1 ) * gap ) / std::max( 1, n );
-        int         i  = 0;
-        for ( auto &[ code, count ] : w.m_counters )
+        int i = 0;
+        for ( auto &[ code, copies ] : w.m_counters )
         {
-            const Rectangle box = { body.m_x + i * ( tw + gap ), body.m_y, tw, body.m_h };
+            const Rectangle box = rectOf( cells[ i ] );
+            const float     tw  = box.width;
             if ( m_ui.card( box, 14.0f, GlassE::HIGH ) )
-                count = count > 0 ? count - 1 : 2;
+                copies = copies > 0 ? copies - 1 : 2;
             const float cw = std::min( tw * 0.46f, 40.0f ), ch = cw * 1.6f;
             const bool  side = tw > 90.0f; // the number beside the corner, else below it
             m_ui.drawCorner( *doko::parseCard( code ),
-                             { side ? box.x + 10.0f : box.x + ( tw - cw ) * 0.5f, box.y + 10.0f, cw, ch } );
+                             { side ? box.x + 10.0f : box.x + ( tw - cw ) * 0.5f,
+                               side ? box.y + ( box.height - ch ) * 0.5f : box.y + 10.0f, cw, ch } );
             const float size = side ? 44.0f : 28.0f;
-            m_ui.draw( numbers ? std::to_string( count ) : "?",
+            m_ui.draw( numbers ? std::to_string( copies ) : "?",
                        side ? box.x + 10.0f + cw + ( tw - cw - 10.0f ) * 0.5f : box.x + tw * 0.5f,
                        side ? box.y + ( box.height - size ) * 0.5f : box.y + 14.0f + ch, size, ink, AlignE::CENTRE,
                        FontE::SEMIBOLD );
@@ -207,36 +202,32 @@ void App::drawWidget( RectT area )
     }
     else if ( t.m_widget == "fehlt" )
     {
-        // A bar per plain suit counting down; a tap takes one off.
-        const float rowH = body.m_h / 3.0f, size = wide ? 18.0f : 22.0f, nameW = wide ? 70.0f : 90.0f;
+        // A column per plain suit with its bar counting down; a tap takes one off.
+        const float size = wide ? 18.0f : 22.0f;
         for ( int suit = 0; suit < 3; ++suit )
         {
-            const Rectangle box  = { body.m_x, body.m_y + suit * rowH, body.m_w, rowH - 6.0f };
+            const Rectangle box  = rectOf( cells[ suit ] );
             const int       full = doko::groupSize( suit, doko::GameTypeE::NORMAL, t.m_rules );
             if ( m_ui.card( box, 12.0f, GlassE::HIGH ) && w.m_bars[ suit ] > 0 )
                 --w.m_bars[ suit ];
-            const float cy = box.y + box.height * 0.5f;
-            m_ui.draw( m_ui.text( "suit." + std::to_string( suit ) ), box.x + 12.0f, cy - size * 0.55f, size, ink,
+            m_ui.draw( m_ui.text( "suit." + std::to_string( suit ) ), box.x + 12.0f, box.y + 12.0f, size, ink,
                        AlignE::LEFT, FontE::MEDIUM );
-            const float frac = full > 0 ? static_cast<float>( w.m_bars[ suit ] ) / full : 0.0f;
-            m_ui.progressBar( { box.x + 12.0f + nameW, cy - 5.0f, box.width - nameW - 70.0f, 10.0f }, frac,
-                              Fade( theme::Gold, alpha ) );
             if ( numbers )
-                m_ui.draw( std::to_string( w.m_bars[ suit ] ), box.x + box.width - 14.0f, cy - size * 0.6f,
-                           size + 4.0f, theme::Cream, AlignE::RIGHT, FontE::SEMIBOLD );
+                m_ui.draw( std::to_string( w.m_bars[ suit ] ), box.x + box.width - 12.0f, box.y + 8.0f, size + 6.0f,
+                           theme::Cream, AlignE::RIGHT, FontE::SEMIBOLD );
+            const float frac = full > 0 ? static_cast<float>( w.m_bars[ suit ] ) / full : 0.0f;
+            m_ui.progressBar( { box.x + 12.0f, box.y + box.height - 26.0f, box.width - 24.0f, 10.0f }, frac,
+                              Fade( theme::Gold, alpha ) );
         }
     }
     else if ( t.m_widget == "porzellan" )
     {
         // Six pieces of china, in two rows of three where the panel is narrow; at the faded level they break by hand.
-        const int   perRow = body.m_w < 560.0f ? 3 : 6;
-        const float cellW = body.m_w / perRow, cellH = body.m_h / ( 6 / perRow );
         for ( int i = 0; i < 6; ++i )
         {
-            const Vector2 centre = { body.m_x + ( i % perRow + 0.5f ) * cellW,
-                                     body.m_y + ( i / perRow + 0.5f ) * cellH - 4.0f };
-            drawChina( i / 2, centre, w.m_broken[ i ], alpha );
-            if ( level == 1 && m_ui.tapped( { centre.x - cellW * 0.5f, centre.y - cellH * 0.5f, cellW, cellH } ) )
+            const Vector2 middle = middleOf( cells[ i ] );
+            drawChina( i / 2, { middle.x, middle.y - 4.0f }, w.m_broken[ i ], alpha );
+            if ( level == 1 && m_ui.tapped( rectOf( cells[ i ] ) ) )
                 w.m_broken[ i ] = !w.m_broken[ i ];
         }
     }
@@ -254,12 +245,10 @@ void App::drawWidget( RectT area )
         if ( numbers )
             m_ui.draw( m_ui.text( "ui.waage", { ( w.m_balance > 0 ? "+" : "" ) + std::to_string( w.m_balance ) } ),
                        centre.x, centre.y + 44.0f, wide ? 20.0f : 24.0f, theme::Cream, AlignE::CENTRE, FontE::MEDIUM );
-        const int   steps[] = { -5, -1, 1, 5 };
-        const float d = wide ? 54.0f : 66.0f, gap = std::min( 24.0f, ( body.m_w - 4.0f * d ) / 3.0f );
-        const float x0 = body.m_x + ( body.m_w - 4.0f * d - 3.0f * gap ) * 0.5f + d * 0.5f;
+        const int steps[] = { -5, -1, 1, 5 };
         for ( int i = 0; i < 4; ++i )
-            if ( m_ui.numberKey( { x0 + i * ( d + gap ), body.m_y + 84.0f + d * 0.5f },
-                                 ( steps[ i ] > 0 ? "+" : "" ) + std::to_string( steps[ i ] ), IconE::NONE, false, d ) )
+            if ( m_ui.numberKey( middleOf( cells[ i ] ), ( steps[ i ] > 0 ? "+" : "" ) + std::to_string( steps[ i ] ),
+                                 IconE::NONE, false, cells[ i ].m_w ) )
                 w.m_balance += steps[ i ];
     }
 }

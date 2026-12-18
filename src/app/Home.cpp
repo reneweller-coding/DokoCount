@@ -3,10 +3,11 @@
  *
  *  Lernen, Spielen, Kladde, Statistik and Mehr: in landscape a rail at the left (96 wide, the app's icon on top), in
  *  portrait a bar at the bottom; the area shown is gold. L1 and R1 on the gamepad and Ctrl+1 to Ctrl+5 switch it.
- *  Lernen shows the one recommendation („Weiter lernen“, trainer::recommend()), the free game, small cards for what
- *  has something to do today and the seven courses as tiles (the Einstieg first); a tile opens the course's lessons.
- *  Spielen holds the free game with its choices and the game of the day; Mehr the settings in four panels and the
- *  evening log, Blatt eingeben, the manual, the credits and „Begriffe und Regeln“ (Glossary.cpp); Kladde and
+ *  Lernen shows the one recommendation („Weiter lernen“, trainer::recommend()) with the day's goal at its foot
+ *  (trainer::dayGoal()), the free game, small cards for what has something to do today and the seven courses as tiles
+ *  (the Einstieg first); a tile opens the course's lessons. Spielen holds the free game with its choices and the game
+ *  of the day; Mehr the settings in four panels, the evening log, Blatt eingeben, the manual, the credits,
+ *  „Begriffe und Regeln“ (Glossary.cpp) and the panel „Dieses Gerät“ with „Tempo messen“ (TempoView.cpp); Kladde and
  *  Statistik are pages of their own (Notebook.cpp). The pages scroll (wheel, dragging, the gamepad's focus).
  *
  *  @author DokoCount
@@ -17,6 +18,7 @@
 #include "trainer_core/Extras.h"
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <fstream>
 #include <sstream>
@@ -50,6 +52,81 @@ std::string greetingKey()
     const std::time_t now  = std::time( nullptr );
     const int         hour = std::localtime( &now )->tm_hour;
     return hour >= 5 && hour < 11 ? "home.morning" : hour >= 11 && hour < 18 ? "home.day" : "home.evening";
+}
+
+/** @brief Lays out the day's goal and draws it: the heading, then the items flowing into lines, each with a round mark
+ *         (a mint tick when done, an empty ring when open); when every item is done, the friendly line instead.
+ *  @param[in] ui the shared parts
+ *  @param[in] items the items' words and whether each is done
+ *  @param[in] heading the heading („HEUTE“)
+ *  @param[in] doneLine the line when every item is done
+ *  @param[in] box where (its height is not used)
+ *  @param[in] wide the landscape canvas
+ *  @param[in] draw false: only measure
+ *  @return the height it takes, 0 without items
+ */
+float goalLayout( const Ui &ui, const std::vector<std::pair<std::string, bool>> &items, const std::string &heading,
+                  const std::string &doneLine, Rectangle box, bool wide, bool draw )
+{
+    if ( items.empty() )
+        return 0.0f;
+    const float size = wide ? 17.0f : 21.0f, head = wide ? 14.0f : 17.0f, lineH = wide ? 30.0f : 38.0f;
+    const float top = wide ? 11.0f : 14.0f, bottom = wide ? 13.0f : 18.0f, r = wide ? 9.0f : 11.0f;
+    const float mark = 2.0f * r + ( wide ? 7.0f : 9.0f ), gap = wide ? 20.0f : 24.0f;
+    // The round mark in front of an item.
+    auto markAt = [&]( Vector2 c, bool done )
+    {
+        if ( done )
+        {
+            DrawCircleV( c, r, theme::Mint );
+            ui.icon( IconE::CHECK, c, r * 1.45f, theme::FeltDark );
+        }
+        else
+            DrawRing( c, r - 1.8f, r, 0.0f, 360.0f, 36, Fade( theme::Soft, 0.75f ) );
+    };
+    bool all = true;
+    for ( const auto &item : items )
+        all = all && item.second;
+    if ( all )
+    {
+        // Everything done: a calm line in mint, no list.
+        const float room  = box.width - mark;
+        const float tall  = drawLines( ui, doneLine, 0, 0, room, size, BLANK, 2, false );
+        const float lines = std::max( 1.0f, std::round( tall / ( size * 1.2f ) ) );
+        if ( draw )
+        {
+            markAt( { box.x + r, box.y + top + lineH * 0.5f }, true );
+            drawLines( ui, doneLine, box.x + mark, box.y + top + ( lineH - size * 1.2f ) * 0.5f, room, size,
+                       theme::MintText, 2 );
+        }
+        return top + lines * lineH + bottom;
+    }
+    // The heading in its own column; the items flow to its right and wrap under the first.
+    const float left = box.x + ui.width( heading, head, FontE::SEMIBOLD, head * 0.06f ) + ( wide ? 16.0f : 18.0f );
+    const float right = box.x + box.width;
+    float       x = left, y = box.y + top;
+    int         lines = 1;
+    if ( draw )
+        ui.heading( heading, box.x, y + ( lineH - head ) * 0.5f, head, theme::GoldText );
+    for ( const auto &[ text, done ] : items )
+    {
+        const float size1 = ui.fitted( text, size, right - left - mark, FontE::MEDIUM );
+        const float w     = mark + ui.width( text, size1, FontE::MEDIUM );
+        if ( x > left && x + w > right )
+        {
+            x = left;
+            y += lineH;
+            ++lines;
+        }
+        if ( draw )
+        {
+            markAt( { x + r, y + lineH * 0.5f }, done );
+            ui.draw( text, x + mark, y + ( lineH - size1 ) * 0.5f - 1.0f, size1, done ? theme::MintText : theme::Cream,
+                     AlignE::LEFT, FontE::MEDIUM );
+        }
+        x += w + gap;
+    }
+    return top + lines * lineH + bottom;
 }
 
 } // namespace
@@ -198,6 +275,12 @@ void App::home()
     const bool        hints = wide && m_ui.hintsShown();
     const AreaLayoutT l     = areaLayout( m_ui.fit(), hints );
     areaKeys();
+    // „Tempo messen“ stops when its page is left (it would slow down whatever comes next and measure that).
+    if ( m_tempoRun && m_tempoRun->running() && !( m_area == AreaE::MORE && m_morePage == MorePageE::TEMPO ) )
+    {
+        m_tempoRun->cancel();
+        m_tempoStopped = true;
+    }
     if ( m_screen != ScreenE::HOME )
         return;
     // --screen holdscroll…, kladdeend, statsend: the page scrolled to its end (for pictures).
@@ -220,6 +303,7 @@ void App::home()
     case AreaE::MORE:
         height = m_morePage == MorePageE::MANUAL     ? textPage( page, "manual" )
                  : m_morePage == MorePageE::CREDITS  ? textPage( page, "credits" )
+                 : m_morePage == MorePageE::TEMPO    ? tempoPage( page, wide )
                  : m_morePage == MorePageE::GLOSSARY ? glossaryPage( page, wide )
                                                      : morePage( page, wide );
         break;
@@ -284,23 +368,67 @@ std::pair<std::string, std::string> App::heroText( const trainer::NextT &next ) 
     }
 }
 
-float App::heroHeight( float width, bool wide, const trainer::NextT &next ) const
+std::string App::goalText( const trainer::GoalItemT &item ) const
 {
-    const std::string sub = heroText( next ).second;
+    using trainer::GoalE;
+    switch ( item.m_kind )
+    {
+    case GoalE::REPEAT:
+        return m_ui.text( item.m_count == 1 ? "goal.repeat1" : "goal.repeat", { std::to_string( item.m_count ) } );
+    case GoalE::PLACEMENT: return m_ui.text( "goal.placement" );
+    case GoalE::DAILY: return m_ui.text( "goal.daily" );
+    case GoalE::MISTAKES: return m_ui.text( "goal.mistakes", { std::to_string( item.m_count ) } );
+    default: return m_ui.text( "goal.stage" );
+    }
+}
+
+float App::goalHeight( const trainer::DayGoalT &goal, float width, bool wide ) const
+{
+    std::vector<std::pair<std::string, bool>> items;
+    for ( const trainer::GoalItemT &item : goal.m_items )
+        items.push_back( { goalText( item ), item.m_done } );
+    return goalLayout( m_ui, items, m_ui.text( "goal.today" ), m_ui.text( "goal.done" ), { 0, 0, width, 0 }, wide,
+                       false );
+}
+
+void App::drawGoal( const trainer::DayGoalT &goal, Rectangle box, bool wide ) const
+{
+    std::vector<std::pair<std::string, bool>> items;
+    for ( const trainer::GoalItemT &item : goal.m_items )
+        items.push_back( { goalText( item ), item.m_done } );
+    goalLayout( m_ui, items, m_ui.text( "goal.today" ), m_ui.text( "goal.done" ), box, wide, true );
+}
+
+float App::heroHeight( float width, bool wide, const trainer::NextT &next, const trainer::DayGoalT &goal ) const
+{
+    const std::string sub  = heroText( next ).second;
+    const float       foot = goalHeight( goal, width - 2.0f * ( wide ? 26.0f : 24.0f ), wide );
     if ( wide )
     {
         const float room = width - 52.0f - 92.0f - 22.0f - 150.0f - 22.0f;
-        return std::max( 156.0f, 48.0f + 20.0f + 40.0f + drawLines( m_ui, sub, 0, 0, room, 19.0f, BLANK, 3, false ) );
+        return std::max( 156.0f, 48.0f + 20.0f + 40.0f + drawLines( m_ui, sub, 0, 0, room, 19.0f, BLANK, 3, false ) ) +
+               foot;
     }
     const float room = width - 48.0f - 104.0f - 20.0f;
     const float text = 22.0f + 44.0f + drawLines( m_ui, sub, 0, 0, room, 21.0f, BLANK, 3, false );
-    return 24.0f + std::max( 104.0f, text ) + 20.0f + 76.0f + 24.0f;
+    return 24.0f + std::max( 104.0f, text ) + 20.0f + 76.0f + 24.0f + foot;
 }
 
-void App::heroCard( Rectangle box, bool wide, const trainer::NextT &next )
+void App::heroCard( Rectangle box, bool wide, const trainer::NextT &next, const trainer::DayGoalT &goal )
 {
     using trainer::NextE;
     m_ui.glass( box, 22.0f, GlassE::GOLDEN );
+    // The day's goal at the foot of the card, under a fine line; the recommendation keeps the room above it.
+    {
+        const float pad  = wide ? 26.0f : 24.0f;
+        const float foot = goalHeight( goal, box.width - 2.0f * pad, wide );
+        if ( foot > 0.0f )
+        {
+            box.height -= foot;
+            DrawRectangleRec( { box.x + pad, box.y + box.height, box.width - 2.0f * pad, 1.0f }, theme::Line );
+            drawGoal( goal, { box.x + pad, box.y + box.height, box.width - 2.0f * pad, foot }, wide );
+        }
+    }
     const auto [ title, sub ] = heroText( next );
     // The ring: the stage of a lesson, the tasks due, or the sign of what it is.
     const float   r      = wide ? 46.0f : 52.0f;
@@ -464,23 +592,23 @@ float App::learnPage( RectT page, bool wide )
         y += chips.empty() ? 4.0f : 58.0f;
     }
 
-    // „Weiter lernen“ and the free game.
-    const trainer::NextT next =
-        trainer::recommend( m_course, m_progress, today(), m_progress.m_choices.count( "last.lesson" )
-                                                               ? m_progress.m_choices.at( "last.lesson" )
-                                                               : std::string() );
+    // „Weiter lernen“ with the day's goal at its foot, and the free game.
+    const std::string last =
+        m_progress.m_choices.count( "last.lesson" ) ? m_progress.m_choices.at( "last.lesson" ) : std::string();
+    const trainer::NextT    next = trainer::recommend( m_course, m_progress, today(), last );
+    const trainer::DayGoalT goal = trainer::dayGoal( m_course, m_progress, today(), last );
     if ( wide )
     {
         const std::vector<RectT> cols = columns( { x, y, w, 0.0f }, { 1.25f, 1.0f }, 20.0f );
-        const float              h    = heroHeight( cols[ 0 ].m_w, true, next );
-        heroCard( { cols[ 0 ].m_x, y, cols[ 0 ].m_w, h }, true, next );
+        const float              h    = heroHeight( cols[ 0 ].m_w, true, next, goal );
+        heroCard( { cols[ 0 ].m_x, y, cols[ 0 ].m_w, h }, true, next, goal );
         freeCard( { cols[ 1 ].m_x, y, cols[ 1 ].m_w, h }, true );
         y += h + 16.0f;
     }
     else
     {
-        const float h = heroHeight( w, false, next );
-        heroCard( { x, y, w, h }, false, next );
+        const float h = heroHeight( w, false, next, goal );
+        heroCard( { x, y, w, h }, false, next, goal );
         y += h + 18.0f;
         freeCard( { x, y, w, 112.0f }, false );
         y += 112.0f + 18.0f;
@@ -1153,7 +1281,8 @@ float App::morePage( RectT page, bool wide )
             trainer::ProgressT loaded;
             if ( in && trainer::loadProgress( content.str(), loaded ) )
             {
-                m_progress = loaded;
+                loaded.m_tempo = m_progress.m_tempo; // „Tempo messen“ belongs to this device, not to the file
+                m_progress     = loaded;
                 save();
                 m_toast = m_ui.text( "set.imported" );
             }
@@ -1161,6 +1290,11 @@ float App::morePage( RectT page, bool wide )
                 m_toast = m_ui.text( "set.import_failed", { exportPath() } );
             m_toastUntil = m_now + 4.0;
         }
+    }
+    // This device: „Tempo messen“ (TempoView.cpp).
+    {
+        panel( 0, m_ui.text( "more.device" ), devicePanelHeight( wide ? cols[ 0 ].m_w : w, wide ) );
+        devicePanel( { panelX, ry, panelW, 0.0f }, wide );
     }
     if ( changed )
     {

@@ -326,6 +326,23 @@ std::string saveProgress( const ProgressT &progress )
     for ( const auto &[ id, c ] : progress.m_characters )
         j[ "characters" ][ id ] = { c.m_games,      c.m_together,    c.m_wonTogether,
                                     c.m_against,    c.m_wonAgainst,  c.m_lostAgainst, c.m_score };
+    const TodayT &t = progress.m_today;
+    j[ "today" ]    = { t.m_day, t.m_repeats, t.m_steps, t.m_mistakes, t.m_placed };
+    if ( progress.m_tempo.m_day >= 0 )
+    {
+        nlohmann::json tempo = { { "day", progress.m_tempo.m_day },
+                                 { "effort", progress.m_tempo.m_effort },
+                                 { "msPerSample", progress.m_tempo.m_msPerSample } };
+        for ( const TempoItemT &item : progress.m_tempo.m_items )
+            tempo[ "items" ].push_back( { { "id", item.m_id },
+                                          { "move", item.m_kind == TempoKindE::MOVE },
+                                          { "median", item.m_medianMs },
+                                          { "slowest", item.m_slowestMs },
+                                          { "runs", item.m_runs },
+                                          { "samples", item.m_samples },
+                                          { "own", item.m_own } } );
+        j[ "tempo" ] = tempo;
+    }
     return j.dump( 1 );
 }
 
@@ -444,6 +461,37 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                     *fields[ i ] = n[ i ];
                 progress.m_characters[ id ] = c;
             }
+        // Since version 1.4: the day's goal and „Tempo messen“.
+        if ( j.contains( "today" ) )
+        {
+            const std::vector<int> n      = j[ "today" ].get<std::vector<int>>();
+            int                   *fields[] = { &progress.m_today.m_day, &progress.m_today.m_repeats,
+                                                &progress.m_today.m_steps, &progress.m_today.m_mistakes,
+                                                &progress.m_today.m_placed };
+            for ( size_t i = 0; i < n.size() && i < std::size( fields ); ++i )
+                *fields[ i ] = n[ i ];
+        }
+        if ( j.contains( "tempo" ) )
+        {
+            const nlohmann::json &tempo     = j[ "tempo" ];
+            progress.m_tempo.m_day         = tempo.value( "day", -1 );
+            progress.m_tempo.m_effort      = std::clamp( tempo.value( "effort", 1.0 ), MinEffort, 1.0 );
+            progress.m_tempo.m_msPerSample = tempo.value( "msPerSample", 0.0 );
+            if ( tempo.contains( "items" ) )
+                for ( const auto &v : tempo[ "items" ] )
+                {
+                    TempoItemT item;
+                    item.m_id        = v.value( "id", std::string() );
+                    item.m_kind      = v.value( "move", false ) ? TempoKindE::MOVE : TempoKindE::TASK;
+                    item.m_medianMs  = v.value( "median", 0.0 );
+                    item.m_slowestMs = v.value( "slowest", 0.0 );
+                    item.m_runs      = v.value( "runs", 0 );
+                    item.m_samples   = v.value( "samples", 0 );
+                    item.m_own       = v.value( "own", 0 );
+                    if ( !item.m_id.empty() )
+                        progress.m_tempo.m_items.push_back( item );
+                }
+        }
     }
     catch ( const nlohmann::json::exception & )
     {

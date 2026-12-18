@@ -11,9 +11,11 @@
  */
 #pragma once
 
+#include "app/Input.h"
 #include "app/Ui.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -126,6 +128,7 @@ struct FanT
     float              m_step = 0.0f; ///< the distance from one card's left edge to the next one's
     std::vector<RectT> m_cards;       ///< the cards' boxes before they are turned, left to right
     std::vector<float> m_angles;      ///< how far each is turned, in degrees clockwise
+    RectT              m_area;        ///< the area it was laid out in (openFan() keeps to it)
 };
 
 /** @brief Lays a hand out as a fan: the cards as wide as their count allows, overlapping, the middle ones highest
@@ -142,6 +145,7 @@ struct FanT
 inline FanT fanLayout( int count, RectT area, float widest, float narrowest, float spread = 6.0f, float arc = 12.0f )
 {
     FanT fan;
+    fan.m_area = area;
     if ( count <= 0 )
         return fan;
     const float share = std::clamp( ( count - 6 ) / 6.0f, 0.0f, 1.0f );
@@ -161,6 +165,57 @@ inline FanT fanLayout( int count, RectT area, float widest, float narrowest, flo
         fan.m_angles.push_back( turn * t );
     }
     return fan;
+}
+
+/** @brief The fan with one card picked by a first tap (touch: a second tap plays it): the picked card shows whole,
+ *         the cards right of it move aside and the others lie a little closer where the area is full, so the picked
+ *         card is as wide as a finger needs and every other card keeps its strip. The picked card stays where it was
+ *         as far as the area allows.
+ *  @param[in] fan the fan (fanLayout())
+ *  @param[in] picked the picked card's place in the fan, -1 for none
+ *  @return the fan as shown; unchanged without a pick and for the last card (it shows whole anyway)
+ */
+inline FanT openFan( const FanT &fan, int picked )
+{
+    const int n = static_cast<int>( fan.m_cards.size() );
+    if ( picked < 0 || picked >= n - 1 || fan.m_step >= fan.m_w )
+        return fan;
+    FanT        out   = fan;
+    const RectT area  = fan.m_area;
+    const float step  = n > 2 ? std::clamp( ( area.m_w - 2.0f * fan.m_w ) / ( n - 2 ), 0.0f, fan.m_step ) : 0.0f;
+    const float total = ( n - 2 ) * step + 2.0f * fan.m_w;
+    const float least = area.m_x, most = std::max( least, area.m_x + area.m_w - total );
+    const float left  = std::clamp( fan.m_cards[ picked ].m_x - picked * step, least, most );
+    for ( int i = 0; i < n; ++i )
+        out.m_cards[ i ].m_x = left + i * step + ( i > picked ? fan.m_w - step : 0.0f );
+    out.m_step = step;
+    return out;
+}
+
+/** @brief The boxes a tap on the hand hits: of a card overlapped by the next its visible strip, of the last card and
+ *         of the picked one the whole card (the picked one from where it is raised down to its foot).
+ *  @param[in] fan the fan as shown (openFan() when a card is picked)
+ *  @param[in] picked the picked card's place, -1 for none
+ *  @param[in] raise how far the picked card rises
+ *  @return a box per card, left to right, side by side without overlapping
+ */
+inline std::vector<RectT> handStrips( const FanT &fan, int picked, float raise )
+{
+    std::vector<RectT> out;
+    const size_t       n = fan.m_cards.size();
+    for ( size_t i = 0; i < n; ++i )
+    {
+        RectT r = fan.m_cards[ i ];
+        if ( i + 1 < n )
+            r.m_w = std::max( 0.0f, std::min( r.m_w, fan.m_cards[ i + 1 ].m_x - r.m_x ) );
+        if ( static_cast<int>( i ) == picked )
+        {
+            r.m_y -= raise;
+            r.m_h += raise;
+        }
+        out.push_back( r );
+    }
+    return out;
 }
 
 /** @brief The middle of a rectangle.
@@ -260,7 +315,7 @@ inline TableLayoutT tableLayout( const CanvasFitT &fit )
         l.m_chips          = { 20.0f, 94.0f, w - 40.0f, 80.0f };
         l.m_widest         = 112.0f;
         l.m_narrowest      = 100.0f;
-        l.m_hand           = { 28.0f, 610.0f, w - 56.0f, l.m_widest * CardRatio + 12.0f };
+        l.m_hand           = { 20.0f, 610.0f, w - 40.0f, l.m_widest * CardRatio + 12.0f };
         l.m_turn           = { 20.0f, 542.0f, w - 40.0f, 32.0f };
         const float cardW  = 104.0f, cardH = cardW * CardRatio;
         const float top = 258.0f, foot = 530.0f, mid = ( top + foot ) * 0.5f, cx = w * 0.5f;
@@ -427,6 +482,8 @@ struct LessonLayoutT
     RectT m_panel;        ///< the answer panel: the question, the entry or the choices, the main action
     RectT m_intro;        ///< the intro's panel (the principle of the stage), and the result's panels side by side
     RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+    float m_handWidest    = 118.0f; ///< a card of the hand when the player plays himself, up to six cards
+    float m_handNarrowest = 100.0f; ///< at twelve cards (as wide as a finger needs: a picked card is a whole card)
 };
 
 /** @brief The rectangles of a lesson's screens.
@@ -449,6 +506,8 @@ inline LessonLayoutT lessonLayout( const CanvasFitT &fit )
         l.m_count   = { l.m_panel.m_x, 24.0f, l.m_panel.m_w, 34.0f };
         l.m_stage   = { 24.0f, 92.0f, l.m_panel.m_x - 24.0f - 24.0f, h - 92.0f - HintH - 12.0f };
         l.m_intro   = { 24.0f, 96.0f, w - 48.0f, h - 96.0f - HintH - 20.0f };
+        l.m_handWidest    = 118.0f;
+        l.m_handNarrowest = 100.0f;
     }
     else
     {
@@ -460,6 +519,8 @@ inline LessonLayoutT lessonLayout( const CanvasFitT &fit )
         l.m_stage   = { 20.0f, 132.0f, w - 40.0f, 472.0f };
         l.m_panel   = { 20.0f, 616.0f, w - 40.0f, h - 616.0f - 18.0f };
         l.m_intro   = { 20.0f, 132.0f, w - 40.0f, h - 132.0f - 18.0f };
+        l.m_handWidest    = 106.0f;
+        l.m_handNarrowest = 96.0f;
     }
     return l;
 }
@@ -878,7 +939,8 @@ struct IntroLayoutT
     RectT m_back;         ///< the round back button (from the second page on)
     RectT m_visual;       ///< the picture of the page: cards, or a ring with a sign
     RectT m_text;         ///< the title and the text
-    RectT m_dots;         ///< the dots of the pages
+    RectT m_dots;         ///< the row of the pages' dots
+    RectT m_dot[ 3 ];     ///< where a tap goes to each page: a finger's width, its dot in the middle
     RectT m_actions;      ///< the actions: room for three pills, the main one on top
     RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
 };
@@ -901,8 +963,8 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
                                               { 1.0f, 1.15f }, 48.0f );
         l.m_visual                 = c[ 0 ];
         RectT side                 = c[ 1 ];
-        l.m_actions                = takeBottom( side, 3.0f * 60.0f + 2.0f * 12.0f, 18.0f );
-        l.m_dots                   = takeBottom( side, 16.0f, 18.0f );
+        l.m_actions                = takeBottom( side, 3.0f * 60.0f + 2.0f * 12.0f, 16.0f );
+        l.m_dots                   = takeBottom( side, MinTouchUnits, 8.0f );
         l.m_text                   = side;
     }
     else
@@ -911,10 +973,132 @@ inline IntroLayoutT introLayout( const CanvasFitT &fit )
         l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
         l.m_visual  = { 20.0f, 96.0f, w - 40.0f, 400.0f };
         l.m_actions = { 40.0f, h - 24.0f - 3.0f * 80.0f - 2.0f * 14.0f, w - 80.0f, 3.0f * 80.0f + 2.0f * 14.0f };
-        l.m_dots    = { 40.0f, l.m_actions.m_y - 18.0f - 16.0f, w - 80.0f, 16.0f };
-        l.m_text    = { 40.0f, 516.0f, w - 80.0f, l.m_dots.m_y - 18.0f - 516.0f };
+        l.m_dots    = { 40.0f, l.m_actions.m_y - 16.0f - MinTouchUnits, w - 80.0f, MinTouchUnits };
+        l.m_text    = { 40.0f, 516.0f, w - 80.0f, l.m_dots.m_y - 8.0f - 516.0f };
+    }
+    // The dots a finger's width apart and as high (Input.h: they are no buttons, so there is no slop round them); in
+    // landscape the first one under the text's left edge, in portrait the three in the middle.
+    for ( int i = 0; i < 3; ++i )
+    {
+        const float cx = l.m_wide ? l.m_dots.m_x + 8.0f + i * MinTouchUnits
+                                  : l.m_dots.m_x + l.m_dots.m_w * 0.5f + ( i - 1 ) * MinTouchUnits;
+        l.m_dot[ i ]   = { cx - MinTouchUnits * 0.5f, l.m_dots.m_y, MinTouchUnits, l.m_dots.m_h };
     }
     return l;
+}
+
+
+/** The tiles of a course's lessons on the Kladde (Notebook.cpp). */
+struct CourseTilesT
+{
+    std::vector<RectT> m_tiles;    ///< a tile per lesson, row by row, left to right
+    float              m_h = 0.0f; ///< the height of their rows
+};
+
+constexpr int CourseTilesPortrait = 6; ///< the most tiles of a course in a row on the portrait canvas
+
+/** @brief Lays out the tiles of a course's lessons on the Kladde: in landscape all in one row beside the course's
+ *         name, in portrait at most CourseTilesPortrait to a row below it, so that a tile with its gaps is as wide and
+ *         as high as a finger needs (Input.h); all tiles of a course alike, left-aligned.
+ *  @param[in] count the course's lessons
+ *  @param[in] x the rows' left
+ *  @param[in] y their top
+ *  @param[in] w their width
+ *  @param[in] wide the landscape canvas
+ *  @return the tiles and the height of their rows
+ */
+inline CourseTilesT courseTiles( int count, float x, float y, float w, bool wide )
+{
+    CourseTilesT out;
+    if ( count <= 0 )
+        return out;
+    const float tileH  = wide ? 60.0f : 70.0f, gap = 8.0f, rowGap = 14.0f;
+    const int   perRow = wide ? count : std::min( count, CourseTilesPortrait );
+    const int   rows   = ( count + perRow - 1 ) / perRow;
+    const float tw = std::max( 1.0f, std::min( wide ? 78.0f : 120.0f, ( w - gap * ( perRow - 1 ) ) / perRow ) );
+    for ( int i = 0; i < count; ++i )
+        out.m_tiles.push_back(
+            { x + ( i % perRow ) * ( tw + gap ), y + static_cast<float>( i / perRow ) * ( tileH + rowGap ), tw,
+              tileH } );
+    out.m_h = rows * tileH + ( rows - 1 ) * rowGap;
+    return out;
+}
+
+/** @brief The height of a technique's widget below its name (Widgets.cpp); „Umstecken“ is a switch without a name.
+ *  @param[in] kind the widget: zaehlwerk, fehlt, porzellan, waage or umstecken
+ *  @param[in] width its width
+ *  @param[in] wide the landscape canvas
+ *  @return the height of its body (of the whole switch for umstecken), 0 for an unknown kind
+ */
+inline float widgetBody( const std::string &kind, float width, bool wide )
+{
+    if ( kind == "zaehlwerk" )
+        return width < 400.0f ? 2.0f * 88.0f + 8.0f : 112.0f;
+    if ( kind == "fehlt" )
+        return wide ? 88.0f : 96.0f;
+    if ( kind == "porzellan" )
+        return width < 560.0f ? 2.0f * 96.0f : 96.0f;
+    if ( kind == "waage" )
+        return 84.0f + ( wide ? 54.0f : 66.0f );
+    if ( kind == "umstecken" )
+        return wide ? 56.0f : 68.0f;
+    return 0.0f;
+}
+
+/** @brief Where a tap hits a technique's widget (Widgets.cpp draws into the same boxes), each as large as a finger
+ *         needs (Input.h): Zählwerk a tile per key card (five to a row, three where the panel is narrow, the short row
+ *         in the middle), Was fehlt mir a column per plain suit, Porzellanladen a cell per piece (six to a row, three
+ *         where narrow), Waage its four round keys a finger's width apart (in the narrow landscape panel they reach a
+ *         little into its margin), Umstecken the switch.
+ *  @param[in] kind the widget: zaehlwerk, fehlt, porzellan, waage or umstecken
+ *  @param[in] body its body below its name (widgetBody() high; for umstecken the whole switch)
+ *  @param[in] count the tiles of the Zählwerk (its key cards)
+ *  @param[in] wide the landscape canvas
+ *  @return the boxes, row by row and left to right; none for an unknown kind
+ */
+inline std::vector<RectT> widgetCells( const std::string &kind, RectT body, int count, bool wide )
+{
+    std::vector<RectT> out;
+    if ( kind == "zaehlwerk" && count > 0 )
+    {
+        const int   perRow = std::min( count, body.m_w < 400.0f ? 3 : 5 );
+        const int   rows   = ( count + perRow - 1 ) / perRow;
+        const float gap    = 8.0f;
+        const float tw     = ( body.m_w - ( perRow - 1 ) * gap ) / perRow;
+        const float th     = ( body.m_h - ( rows - 1 ) * gap ) / rows;
+        for ( int i = 0; i < count; ++i )
+        {
+            const int   row   = i / perRow;
+            const int   inRow = std::min( perRow, count - row * perRow );
+            const float shift = ( perRow - inRow ) * ( tw + gap ) * 0.5f;
+            out.push_back(
+                { body.m_x + shift + ( i % perRow ) * ( tw + gap ), body.m_y + row * ( th + gap ), tw, th } );
+        }
+    }
+    else if ( kind == "fehlt" )
+    {
+        const float gap = 8.0f, cw = ( body.m_w - 2.0f * gap ) / 3.0f;
+        for ( int i = 0; i < 3; ++i )
+            out.push_back( { body.m_x + i * ( cw + gap ), body.m_y, cw, body.m_h } );
+    }
+    else if ( kind == "porzellan" )
+    {
+        const int   perRow = body.m_w < 560.0f ? 3 : 6;
+        const float cellW = body.m_w / perRow, cellH = body.m_h / static_cast<float>( 6 / perRow );
+        for ( int i = 0; i < 6; ++i )
+            out.push_back( { body.m_x + ( i % perRow ) * cellW, body.m_y + static_cast<float>( i / perRow ) * cellH,
+                             cellW, cellH } );
+    }
+    else if ( kind == "waage" )
+    {
+        const float d = wide ? 54.0f : 66.0f, pitch = std::max( MinTouchUnits, d + 12.0f );
+        const float x0 = body.m_x + body.m_w * 0.5f - 1.5f * pitch - d * 0.5f;
+        for ( int i = 0; i < 4; ++i )
+            out.push_back( { x0 + i * pitch, body.m_y + 84.0f, d, d } );
+    }
+    else if ( kind == "umstecken" )
+        out.push_back( body );
+    return out;
 }
 
 } // namespace app

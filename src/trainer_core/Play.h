@@ -32,6 +32,15 @@ int computeAnswer( const QuestionT &question, const doko::Game &game );
  */
 void computeQuestion( QuestionT &question, const doko::Game &game );
 
+/** @brief A figure's turn in a play task's game as the session plays it (Lesson.cpp): it says Re or Kontra first when
+ *         its hand is strong (doko::botCalls(); not in the guided first game E5), then plays its card; the random
+ *         numbers come from the deal and the place in the game, so a task plays the same every time.
+ *  @param[in] task the task
+ *  @param[in,out] game its game
+ *  @pre a figure (seat 1 to 3) is to play
+ */
+void botTurn( const TaskT &task, doko::Game &game );
+
 /** @brief Plays a play task's game with a bot in seat 0 and fills in all answers (tests, simulated learners,
  *         autoplay); the tricks become the task's steps.
  *  @param[in,out] task the task
