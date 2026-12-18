@@ -1151,3 +1151,18 @@ credits.3 = Schriften: Barlow (Jeremy Tribby) und Fraunces (Undercase Type), bei
 credits.4 = Bibliotheken: raylib (zlib-Lizenz), JSON for Modern C++ (MIT), doctest für die Tests (MIT).
 credits.5 = Regeln nach den Turnier-Spielregeln des Deutschen Doppelkopf-Verbands; die Signale folgen seiner Zusammenstellung üblicher Konventionen. Kein Text daraus ist enthalten.
 credits.6 = Alle Mitspieler und die Rahmengeschichte sind erfunden. Die ausführliche Liste steht in CREDITS.txt in den Paketen für Windows und Linux.
+
+# Spieltisch von 1.4 (FreePlay.cpp, Table.cpp, CribView.cpp)
+free.trick_of = Stich {0} von {1}
+free.chip_by = {0} · {1}
+free.cards_left = {0} Karten
+free.card_left = 1 Karte
+free.your_turn = Du bist dran
+free.their_turn = {0} ist dran
+free.with = du spielst mit {0}
+free.alone = du spielst allein
+free.you_are = du bist {0}
+free.ask_head = ZÄHLFRAGE
+crib.title = SPICKZETTEL
+hint.play = Spielen
+hint.card = Karte wählen

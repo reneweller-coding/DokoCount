@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include "app/Layout.h"
 #include "app/Ui.h"
 
 #include "trainer_core/Analysis.h"
@@ -439,8 +440,10 @@ private:
     void beginFreeGame( doko::ReserveE reserve, doko::GameTypeE type );
     /** @brief The bot's or the autoplay's move in the free game, timed for the device. */
     void freeBotMove();
-    /** @brief Draws and handles the counting question over the table. */
-    void freeQuestion();
+    /** @brief Draws and handles the counting question during the game: a glass panel with round number keys.
+     *  @param[in] panel where the panel lies (the right column in landscape, over the hand in portrait)
+     */
+    void freeQuestion( RectT panel );
     /** @brief Writes the finished game onto the list and counts it. */
     void freeFinish();
     /** @brief The free game as text (the deal, the announcements, the tricks, the result).
@@ -474,10 +477,13 @@ private:
     /** @brief Draws the speech bubbles at the seats and plays their sound; they fade by themselves and never hold up
      *         the game (Table.cpp). */
     void freeBubbles();
-    /** @brief The Spickzettel on the free game's table: its switch, and when on the panel under the buttons with the
-     *         high trumps still out, the trumps and plain suits left and who has shown to be out of what
-     *         (CribView.cpp). A game it was open in is marked for the statistics. */
-    void freeCrib();
+    /** @brief The Spickzettel on the free game's table, when it is on: a glass panel with the high trumps still out,
+     *         the trumps and plain suits left and who has shown to be out of what (CribView.cpp). A game it was open
+     *         in is marked for the statistics. Its switch is the tool „Zettel“ (freeTable()).
+     *  @param[in] area where it may lie: its left edge, top and width, and the most height it may take
+     *  @return the height it took (0 when it is off)
+     */
+    float freeCrib( RectT area );
     /** @brief Whether the Spickzettel is switched on (the choice "free.crib"; the autoplay screen "freeaids" too).
      *  @return true when it is shown on the table
      */
@@ -488,11 +494,44 @@ private:
     void freeReserve();
     /** @brief The deal of the free game, shown: backs fly from the dealer to the seats, then the own hand turns
      *         open and fans out (Table.cpp). A tap ends it.
-     *  @param[in] handY the top of the hand
-     *  @param[in] width the width of a card of the hand
+     *  @param[in] fan where the cards of the hand will lie
+     *  @param[in] seats the four seats' medallions (seat 0: the middle of the hand)
      *  @return true while the deal is shown (the hand is then drawn by it)
      */
-    bool freeDeal( float handY, float width );
+    bool freeDeal( const FanT &fan, const RectT *seats );
+    /** @brief Draws the player's hand of the free game as a fan (Table.cpp): the cards that may be played bright,
+     *         the others dimmed, the one under the mouse or the gamepad's cursor raised with a gold rim.
+     *  @param[in] cards the hand
+     *  @param[in] fan where its cards lie (fanLayout(), as many cards as the hand)
+     *  @param[in] legal the cards that may be played now (empty: none to play, all bright)
+     *  @param[in] raised per card of cards: raised (the tip's card)
+     *  @param[in] game the game whose order the cards are sorted in (trumps first)
+     *  @param[out] boxes where each card of cards lies (not turned), for the motion of a card played
+     *  @return the index into cards of the card tapped, -1 for none
+     */
+    int freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
+                  const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes );
+    /** @brief The head of the free game's screens: the round back button, the title and a line below it.
+     *  @param[in] back where the back button lies
+     *  @param[in] title where the title and the line lie
+     *  @param[in] heading the title
+     *  @param[in] big a large title in Fraunces (the result) instead of the small one in Barlow
+     *  @param[in] line the line below the title
+     *  @param[in] lineColour its colour
+     *  @return true when the back button was tapped (the round is saved, the home screen comes)
+     */
+    bool freeHead( RectT back, RectT title, const std::string &heading, bool big, const std::string &line,
+                   Color lineColour );
+    /** @brief The tip and its reason as a glass panel (FreePlay.cpp).
+     *  @param[in] area where it may lie: its left edge, top and width, and the most height it may take
+     *  @return the height it took
+     */
+    float freeTipPanel( RectT area );
+    /** @brief The hint line of the free game's screens (landscape, after a gamepad or the keyboard was used).
+     *  @param[in] hint where it lies
+     *  @param[in] cards the hand's cards may be chosen and played (L1/R1, A)
+     */
+    void freeHints( RectT hint, bool cards );
     /** @brief A seat's medallion: the character's disc with its emblem, or for the player a disc saying "Du"
      *         (Table.cpp).
      *  @param[in] c the middle
@@ -501,11 +540,6 @@ private:
      *  @param[in] glow how strong a golden glow around it is, 0 for none
      */
     void freeMedal( Vector2 c, int seat, float radius, float glow ) const;
-    /** @brief Where an opponent's medallion sits on the reservation screen (and where the deal's backs fly to).
-     *  @param[in] seat 1 to 3 (0 gives the middle of the hand)
-     *  @return the point
-     */
-    static Vector2 reserveSeat( int seat );
     /** @brief The kind of the free game in words ("Normalspiel", "Solo von Greta: Herz-Solo").
      *  @return the text
      */

@@ -270,6 +270,7 @@ CanvasE App::canvasOf() const
     {
     case ScreenE::HOME:
     case ScreenE::TITLE:
+    case ScreenE::FREE:
     case ScreenE::BAUSTEINE: return CanvasE::LANDSCAPE;
     default: return CanvasE::SPLIT;
     }

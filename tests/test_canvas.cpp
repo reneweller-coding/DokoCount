@@ -5,6 +5,9 @@
  */
 #include "doctest.h"
 
+#include <cmath>
+#include <iterator>
+
 #include "app/IconAtlas.h"
 #include "app/Layout.h"
 
@@ -177,5 +180,167 @@ TEST_CASE( "canvas: icons are found by their names" )
         CHECK( IconPlaces[i].m_y + IconPixels <= IconAtlasSide );
         for ( int j = 0; j < i; ++j )
             CHECK( ( IconPlaces[i].m_x != IconPlaces[j].m_x || IconPlaces[i].m_y != IconPlaces[j].m_y ) );
+    }
+}
+
+namespace
+{
+
+/** The window sizes the layouts are checked in: phone, 16:9, the Steam Deck's 16:10, full HD, ultra wide. */
+const float Sizes[][ 2 ] = {
+    { 720.0f, 1280.0f }, { 1280.0f, 720.0f }, { 1280.0f, 800.0f }, { 1920.0f, 1080.0f }, { 2560.0f, 1080.0f }
+};
+
+/** @brief A rectangle grown upwards (a card of the hand raised).
+ *  @param[in] r the rectangle
+ *  @param[in] by how far
+ *  @return the taller rectangle
+ */
+RectT raisedBy( RectT r, float by )
+{
+    return { r.m_x, r.m_y - by, r.m_w, r.m_h + by };
+}
+
+} // namespace
+
+/** @brief Test: a fan of 1 to 12 cards stays in its area, in order, with a strip wide enough to tap. */
+TEST_CASE( "canvas: a fan of 1 to 12 cards stays in its area, in order, with a strip wide enough to tap" )
+{
+    CHECK( fanLayout( 0, { 0.0f, 0.0f, 700.0f, 250.0f }, 150.0f, 128.0f ).m_cards.empty() );
+    for ( const auto &size : Sizes )
+    {
+        const TableLayoutT l = tableLayout( fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] ) );
+        for ( int n = 1; n <= 12; ++n )
+        {
+            const FanT fan = fanLayout( n, l.m_hand, l.m_widest, l.m_narrowest );
+            REQUIRE( fan.m_cards.size() == static_cast<size_t>( n ) );
+            REQUIRE( fan.m_angles.size() == static_cast<size_t>( n ) );
+            CHECK( fan.m_w <= l.m_widest + 0.01f );
+            CHECK( fan.m_w >= l.m_narrowest - 0.01f );
+            CHECK( fan.m_h == doctest::Approx( fan.m_w * CardRatio ) );
+            for ( int i = 0; i < n; ++i )
+            {
+                CHECK( inside( fan.m_cards[ i ], l.m_hand ) );
+                CHECK( std::fabs( fan.m_angles[ i ] ) <= 6.01f );
+                // Symmetric: the outer cards turn outwards alike, the middle stands highest.
+                CHECK( fan.m_angles[ i ] == doctest::Approx( -fan.m_angles[ n - 1 - i ] ) );
+                CHECK( fan.m_cards[ i ].m_y >= fan.m_cards[ n / 2 ].m_y - 0.01f );
+                if ( i > 0 )
+                    CHECK( fan.m_cards[ i ].m_x - fan.m_cards[ i - 1 ].m_x == doctest::Approx( fan.m_step ) );
+            }
+            // In the middle of the area.
+            const float left = fan.m_cards.front().m_x - l.m_hand.m_x;
+            const float right = l.m_hand.m_x + l.m_hand.m_w - ( fan.m_cards.back().m_x + fan.m_w );
+            CHECK( left == doctest::Approx( right ).epsilon( 0.001 ) );
+            // A strip to tap: at least 40 units of each covered card show (the index and a finger's width).
+            if ( n > 1 )
+                CHECK( fan.m_step >= 40.0f );
+            // Few cards do not overlap more than a little.
+            if ( n > 1 && n <= 6 )
+                CHECK( fan.m_step >= fan.m_w * 0.7f );
+        }
+    }
+}
+
+/** @brief Test: the table's rectangles stay on the canvas and apart in every size. */
+TEST_CASE( "canvas: the table's rectangles stay on the canvas and apart in every size" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const CanvasFitT   fit    = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const RectT        canvas = { 0.0f, 0.0f, fit.m_w, fit.m_h };
+        const TableLayoutT l      = tableLayout( fit );
+        const RectT        hand   = raisedBy( l.m_hand, l.m_raise );
+        const RectT        fixed[] = { l.m_back, l.m_title, l.m_chips, l.m_turn, hand, l.m_crib, l.m_call, l.m_tip,
+                                       l.m_ask, l.m_tools[ 0 ], l.m_tools[ 1 ], l.m_tools[ 2 ] };
+        for ( const RectT &r : fixed )
+            CHECK( inside( r, canvas ) );
+        for ( int s = 1; s < Seats; ++s )
+            CHECK( inside( l.m_seat[ s ], canvas ) );
+        // The hand clear of the line above it, the tools, the panels and the hint line.
+        CHECK( !overlap( hand, l.m_turn ) );
+        CHECK( !overlap( hand, l.m_hint ) );
+        CHECK( !overlap( hand, l.m_call ) );
+        for ( const RectT &t : l.m_tools )
+        {
+            CHECK( !overlap( hand, t ) );
+            CHECK( !overlap( t, l.m_call ) );
+            CHECK( !overlap( t, l.m_tip ) );
+        }
+        CHECK( !overlap( l.m_tools[ 0 ], l.m_tools[ 1 ] ) );
+        CHECK( !overlap( l.m_tools[ 1 ], l.m_tools[ 2 ] ) );
+        if ( l.m_wide )
+        {
+            CHECK( !overlap( hand, l.m_crib ) );
+            CHECK( !overlap( hand, l.m_tip ) );
+            CHECK( !overlap( hand, l.m_ask ) );
+            CHECK( !overlap( l.m_crib, l.m_tip ) );
+            CHECK( l.m_hint.m_h == doctest::Approx( HintH ) );
+        }
+        // The trick between the head and the line above the hand, clear of the medallions and the side columns.
+        for ( int s = 0; s < Seats; ++s )
+        {
+            const RectT card = l.m_trickCard[ s ];
+            CHECK( inside( card, canvas ) );
+            CHECK( !overlap( card, l.m_turn ) );
+            CHECK( !overlap( card, hand ) );
+            CHECK( !overlap( card, l.m_title ) );
+            CHECK( !overlap( card, l.m_chips ) );
+            for ( int m = 1; m < Seats; ++m )
+                CHECK( !overlap( card, l.m_seat[ m ] ) );
+            if ( l.m_wide )
+            {
+                CHECK( !overlap( card, l.m_crib ) );
+                CHECK( !overlap( card, l.m_call ) );
+                CHECK( !overlap( card, l.m_tip ) );
+            }
+        }
+        for ( int s = 1; s < Seats; ++s )
+        {
+            CHECK( !overlap( l.m_seat[ s ], l.m_chips ) );
+            CHECK( !overlap( l.m_seat[ s ], l.m_title ) );
+            CHECK( !overlap( l.m_seat[ s ], hand ) );
+            if ( l.m_wide )
+            {
+                CHECK( !overlap( l.m_seat[ s ], l.m_crib ) );
+                CHECK( !overlap( l.m_seat[ s ], l.m_tip ) );
+            }
+        }
+    }
+}
+
+/** @brief Test: the reservation's and the result's rectangles stay on the canvas and apart in every size. */
+TEST_CASE( "canvas: the reservation's and the result's rectangles stay on the canvas and apart in every size" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const CanvasFitT     fit    = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const RectT          canvas = { 0.0f, 0.0f, fit.m_w, fit.m_h };
+        const ReserveLayoutT r      = reserveLayout( fit );
+        const RectT          hand   = raisedBy( r.m_hand, 30.0f );
+        const RectT parts[] = { r.m_settings, r.m_seats, r.m_handLabel, r.m_hand, r.m_ask, r.m_choice, r.m_title };
+        for ( const RectT &p : parts )
+            CHECK( inside( p, canvas ) );
+        CHECK( !overlap( r.m_hand, r.m_handLabel ) );
+        const RectT apart[] = { r.m_settings, r.m_seats, hand, r.m_ask, r.m_choice, r.m_title };
+        for ( size_t i = 0; i < std::size( apart ); ++i )
+            for ( size_t j = i + 1; j < std::size( apart ); ++j )
+                CHECK( !overlap( apart[ i ], apart[ j ] ) );
+        for ( int s = 1; s < Seats; ++s )
+            CHECK( inside( r.m_seat[ s ], r.m_seats ) );
+        CHECK( r.m_choice.m_h >= 440.0f );
+        CHECK( r.m_hand.m_h >= r.m_narrowest * CardRatio );
+
+        const ResultLayoutT o = resultLayout( fit );
+        const RectT panels[] = { o.m_title, o.m_augen, o.m_scoring, o.m_list, o.m_actions };
+        for ( size_t i = 0; i < std::size( panels ); ++i )
+        {
+            CHECK( inside( panels[ i ], canvas ) );
+            CHECK( !overlap( panels[ i ], o.m_hint ) );
+            for ( size_t j = i + 1; j < std::size( panels ); ++j )
+                CHECK( !overlap( panels[ i ], panels[ j ] ) );
+        }
+        // Room for five actions of 56 (landscape) or one of 74 and two rows of 68 (portrait).
+        CHECK( o.m_actions.m_h >= ( o.m_wide ? 5 * 56.0f + 4 * 12.0f : 74.0f + 2 * 68.0f + 2 * 12.0f ) );
     }
 }

@@ -1,9 +1,10 @@
 /** @file CribView.cpp
- *  @brief The Spickzettel (Zählhilfe) on the free game's table: a slip of paper under the buttons that shows what the
- *         player could have counted so far (trainer::cribSheet), and the switch for it beside the hand.
+ *  @brief The Spickzettel (Zählhilfe) on the free game's table: a glass panel that shows what the player could have
+ *         counted so far (trainer::cribSheet).
  *
- *  A learning aid, off unless chosen (settings or the switch on the table). It lies wholly in the lower part of the
- *  canvas, so the split landscape view shows it on the right half with the hand and the buttons.
+ *  A learning aid, off unless chosen (settings or the tool „Zettel“ on the table). In landscape it stands in the
+ *  left column beside the table, in portrait below the tools. Its entries flow into as many lines as the width
+ *  needs; no text is smaller than 16.
  *
  *  @author DokoCount
  */
@@ -21,14 +22,12 @@ namespace app
 namespace
 {
 
-constexpr Rectangle Slip      = { 16.0f, 1172.0f, CanvasW - 32.0f, 102.0f }; ///< the slip of paper
-constexpr Rectangle Switch    = { 556.0f, 890.0f, 148.0f, 50.0f };           ///< the switch beside "your turn"
-constexpr float     RowH      = 31.0f;                                       ///< the height of one of its three rows
-constexpr float     LabelW    = 92.0f;                                       ///< the room of a row's label
-constexpr float     TextSize  = 22.0f;                                       ///< its writing
-constexpr float     BadgeR    = 12.0f;                                       ///< the radius of a count's disc
-constexpr float     SmallR    = 11.0f;                                       ///< the radius of a seat's small medallion
-constexpr Color     RedPip    = { 186, 40, 40, 255 };                        ///< Herz and Karo on the paper
+constexpr float TextSize  = 18.0f;                  ///< an entry's writing (landscape; portrait a tenth larger)
+constexpr float LabelSize = 16.0f;                  ///< a row's label
+constexpr float LineH     = 30.0f;                  ///< the height of a line of entries
+constexpr float BadgeR    = 12.0f;                  ///< the radius of a count's disc
+constexpr float SmallR    = 10.0f;                  ///< the radius of a seat's small medallion
+constexpr Color RedPip    = { 240, 128, 128, 255 }; ///< Herz and Karo on the dark glass
 
 /** One entry of a row: a sign (a suit's pip and a rank, or a word), the count in a disc, the seats out of it. */
 struct ItemT
@@ -59,19 +58,12 @@ bool App::cribOn() const
     return it != m_progress.m_choices.end() && it->second == "1";
 }
 
-void App::freeCrib()
+float App::freeCrib( RectT area )
 {
-    const doko::Round &r  = m_free.m_round;
-    const doko::Game  &g  = *r.m_game;
-    const bool         on = cribOn();
-    if ( m_ui.button( Switch, m_ui.text( "crib.button" ), 22.0f, true, on ? colours::Gold : colours::Paper ) )
-    {
-        m_progress.m_choices[ "free.crib" ] = on ? "0" : "1";
-        save();
-        return;
-    }
-    if ( !on )
-        return;
+    if ( !cribOn() || area.m_h < 60.0f )
+        return 0.0f;
+    const doko::Round &r = m_free.m_round;
+    const doko::Game  &g = *r.m_game;
     // A game the slip was open in is marked for the statistics (kept with the progress, so it survives a restart).
     const std::string mark = std::to_string( r.m_seed );
     if ( !r.m_practice && m_progress.m_choices[ "free.cribGame" ] != mark )
@@ -79,87 +71,12 @@ void App::freeCrib()
         m_progress.m_choices[ "free.cribGame" ] = mark;
         save();
     }
-
     const trainer::CribT crib = trainer::cribSheet( g, 0 );
-    DrawRectangleRounded( { Slip.x + 3.0f, Slip.y + 4.0f, Slip.width, Slip.height }, 0.12f, 8, Fade( BLACK, 0.3f ) );
-    DrawRectangleRounded( Slip, 0.12f, 8, colours::Paper );
-    DrawRectangleRoundedLinesEx( Slip, 0.12f, 8, 2.0f, colours::Gold );
+    // In portrait everything a tenth larger (the phone).
+    const float k = m_ui.layer() == CanvasE::LANDSCAPE ? 1.0f : 1.1f;
+    const float textSize = TextSize * k, labelSize = LabelSize * k, lineH = LineH * k, badgeR = BadgeR * k,
+                smallR = SmallR * k;
 
-    const Color faint = Fade( colours::Ink, 0.55f );
-    // The width an entry needs.
-    auto widthOf = [&]( const ItemT &item )
-    {
-        float w = item.m_pip >= 0 ? 20.0f : 0.0f;
-        w += item.m_word.empty() ? 0.0f : m_ui.width( item.m_word, TextSize ) + 5.0f;
-        w += item.m_count >= 0 ? 2.0f * BadgeR : 0.0f;
-        w += item.m_seats.empty() ? 0.0f : 4.0f + item.m_seats.size() * ( 2.0f * SmallR + 2.0f );
-        return w;
-    };
-    // Draws an entry from x on the row with the middle line at y; what is no longer out is faint.
-    auto drawItem = [&]( const ItemT &item, float x, float y )
-    {
-        const bool  gone = item.m_count == 0;
-        const float fade = gone ? 0.4f : 1.0f;
-        if ( item.m_pip >= 0 )
-        {
-            const bool red = item.m_pip == static_cast<int>( doko::SuitE::HEARTS ) ||
-                             item.m_pip == static_cast<int>( doko::SuitE::DIAMONDS );
-            m_ui.drawPip( static_cast<PipE>( item.m_pip ), { x + 9.0f, y }, 17.0f,
-                          Fade( red ? RedPip : colours::Ink, fade ) );
-            x += 20.0f;
-        }
-        if ( !item.m_word.empty() )
-        {
-            m_ui.draw( item.m_word, x, y - TextSize * 0.5f, TextSize, Fade( colours::Ink, fade ) );
-            x += m_ui.width( item.m_word, TextSize ) + 5.0f;
-        }
-        if ( item.m_count >= 0 )
-        {
-            const Vector2 c = { x + BadgeR, y };
-            if ( gone )
-                DrawRing( c, BadgeR - 1.5f, BadgeR, 0.0f, 360.0f, 24, Fade( colours::Ink, 0.35f ) );
-            else
-                DrawCircleV( c, BadgeR, colours::FeltDark );
-            const float digits = item.m_count > 9 ? 17.0f : 20.0f;
-            m_ui.draw( std::to_string( item.m_count ), c.x, c.y - digits * 0.5f, digits, gone ? faint : colours::Light,
-                       AlignE::CENTRE );
-            x += 2.0f * BadgeR;
-        }
-        x += 4.0f;
-        for ( const int seat : item.m_seats )
-        {
-            drawCharacterMedal( { x + SmallR, y }, r.characterAt( seat ), SmallR );
-            x += 2.0f * SmallR + 2.0f;
-        }
-    };
-    // Lays a row's entries out from the label's end; the gaps shrink when the row is full.
-    auto drawRow = [&]( int row, const std::string &label, const std::vector<ItemT> &items, bool spread )
-    {
-        const float y = Slip.y + 5.0f + RowH * ( row + 0.5f );
-        m_ui.draw( label, Slip.x + 12.0f, y - 10.0f, 20.0f, faint );
-        const float left  = Slip.x + LabelW;
-        const float avail = Slip.x + Slip.width - 10.0f - left;
-        if ( items.empty() )
-            return;
-        if ( spread )
-        {
-            // Equal columns: the plain suits stand under each other from game to game.
-            const float column = avail / std::max<size_t>( items.size(), 3 );
-            for ( size_t i = 0; i < items.size(); ++i )
-                drawItem( items[ i ], left + i * column, y );
-            return;
-        }
-        float sum = 0.0f;
-        for ( const ItemT &item : items )
-            sum += widthOf( item );
-        const float gap = items.size() > 1 ? std::clamp( ( avail - sum ) / ( items.size() - 1 ), 3.0f, 18.0f ) : 0.0f;
-        float       x   = left;
-        for ( const ItemT &item : items )
-        {
-            drawItem( item, x, y );
-            x += widthOf( item ) + gap;
-        }
-    };
     // The seats of the others that have shown to be out of a group.
     auto outOf = [&]( int group )
     {
@@ -169,7 +86,6 @@ void App::freeCrib()
                 seats.push_back( seat );
         return seats;
     };
-
     // Row 1: the high trumps in the other hands.
     std::vector<ItemT> high;
     for ( const trainer::CribTrumpT &line : crib.m_high )
@@ -187,8 +103,6 @@ void App::freeCrib()
         }
         high.push_back( item );
     }
-    drawRow( 0, m_ui.text( "crib.out" ), high, false );
-
     // Row 2: the trumps as a whole and who has none left.
     std::vector<ItemT> trumps;
     if ( crib.m_trumps == 0 )
@@ -203,14 +117,114 @@ void App::freeCrib()
         if ( !seats.empty() )
             trumps.push_back( { -1, m_ui.text( "crib.void" ), -1, seats } );
     }
-    drawRow( 1, m_ui.text( "crib.trump" ), trumps, false );
-
     // Row 3: the plain suits: cards in the other hands, and who is out of the suit.
     std::vector<ItemT> plain;
     for ( int s = 0; s < doko::SuitCount; ++s )
         if ( crib.m_suit[ s ] > 0 )
             plain.push_back( { s, std::string(), crib.m_suitOut[ s ], outOf( s ) } );
-    drawRow( 2, m_ui.text( "crib.plain" ), plain, true );
+    const std::pair<std::string, const std::vector<ItemT> *> rows[] = {
+        { m_ui.text( "crib.out" ), &high },
+        { m_ui.text( "crib.trump" ), &trumps },
+        { m_ui.text( "crib.plain" ), &plain } };
+
+    // The width an entry needs.
+    auto widthOf = [&]( const ItemT &item )
+    {
+        float w = item.m_pip >= 0 ? 20.0f * k : 0.0f;
+        w += item.m_word.empty() ? 0.0f : m_ui.width( item.m_word, textSize, FontE::MEDIUM ) + 5.0f;
+        w += item.m_count >= 0 ? 2.0f * badgeR : 0.0f;
+        w += item.m_seats.empty() ? 0.0f : 4.0f + item.m_seats.size() * ( 2.0f * smallR + 2.0f );
+        return w;
+    };
+    // Draws an entry from x on the line with the middle at y; what is no longer out is faint.
+    auto drawItem = [&]( const ItemT &item, float x, float y )
+    {
+        const bool  gone = item.m_count == 0;
+        const float fade = gone ? 0.45f : 1.0f;
+        if ( item.m_pip >= 0 )
+        {
+            const bool red = item.m_pip == static_cast<int>( doko::SuitE::HEARTS ) ||
+                             item.m_pip == static_cast<int>( doko::SuitE::DIAMONDS );
+            m_ui.drawPip( static_cast<PipE>( item.m_pip ), { x + 9.0f * k, y }, 17.0f * k,
+                          Fade( red ? RedPip : theme::Cream, fade ) );
+            x += 20.0f * k;
+        }
+        if ( !item.m_word.empty() )
+        {
+            m_ui.draw( item.m_word, x, y - textSize * 0.55f, textSize, Fade( theme::Cream, fade ), AlignE::LEFT,
+                       FontE::MEDIUM );
+            x += m_ui.width( item.m_word, textSize, FontE::MEDIUM ) + 5.0f;
+        }
+        if ( item.m_count >= 0 )
+        {
+            const Vector2 c = { x + badgeR, y };
+            if ( gone )
+                DrawRing( c, badgeR - 1.5f, badgeR, 0.0f, 360.0f, 24, Fade( theme::Cream, 0.3f ) );
+            else
+                DrawCircleV( c, badgeR, Color{ 237, 187, 76, 56 } );
+            const float digits = ( item.m_count > 9 ? 16.0f : 17.0f ) * k;
+            m_ui.draw( std::to_string( item.m_count ), c.x, c.y - digits * 0.56f, digits,
+                       gone ? theme::Mute : theme::GoldText, AlignE::CENTRE, FontE::SEMIBOLD );
+            x += 2.0f * badgeR;
+        }
+        x += 4.0f;
+        for ( const int seat : item.m_seats )
+        {
+            drawCharacterMedal( { x + smallR, y }, r.characterAt( seat ), smallR );
+            x += 2.0f * smallR + 2.0f;
+        }
+    };
+    // Lays the rows out (and draws them when asked): in a narrow panel each row's label on a line of its own, in a
+    // wide one the labels in a column at the left; the entries flow into new lines when the width is used up.
+    const float pad = 16.0f, inner = area.m_w - 2.0f * pad;
+    const bool  narrow = inner < 400.0f;
+    const float labelW = narrow ? 0.0f : 96.0f * k;
+    auto        layout = [&]( float top, bool draw )
+    {
+        float y = top;
+        if ( draw )
+            m_ui.heading( m_ui.text( "crib.title" ), area.m_x + pad, y, 16.0f * k, theme::GoldText );
+        y += 28.0f * k;
+        for ( int row = 0; row < 3; ++row )
+        {
+            if ( row > 0 )
+            {
+                if ( draw )
+                    DrawRectangleRec( { area.m_x + pad, y + 3.0f, inner, 1.0f }, theme::Line );
+                y += 8.0f;
+            }
+            if ( draw )
+                m_ui.draw( rows[ row ].first, area.m_x + pad, y + ( narrow ? 0.0f : ( lineH - labelSize ) * 0.5f ),
+                           labelSize, theme::Soft, AlignE::LEFT, FontE::SEMIBOLD );
+            if ( narrow )
+                y += labelSize + 6.0f;
+            const float left = area.m_x + pad + labelW, right = area.m_x + pad + inner;
+            float       x    = left;
+            for ( ItemT item : *rows[ row ].second )
+            {
+                if ( x > left && x + widthOf( item ) > right )
+                {
+                    x = left;
+                    y += lineH;
+                }
+                // A word that joins on ("· gespielt …") drops its dot at the start of a line.
+                if ( x <= left && item.m_word.rfind( "\xC2\xB7 ", 0 ) == 0 )
+                    item.m_word.erase( 0, 3 );
+                const float w = widthOf( item );
+                if ( draw )
+                    drawItem( item, x, y + lineH * 0.5f );
+                x += w + 10.0f * k;
+            }
+            y += lineH;
+        }
+        return y - top;
+    };
+    const float h = std::min( area.m_h, layout( 0.0f, false ) + 2.0f * pad - 4.0f );
+    m_ui.glass( { area.m_x, area.m_y, area.m_w, h }, 18.0f, GlassE::FLOATING );
+    m_ui.clip( { area.m_x, area.m_y, area.m_w, h } );
+    layout( area.m_y + pad - 2.0f, true );
+    EndScissorMode();
+    return h;
 }
 
 } // namespace app

@@ -628,6 +628,16 @@ public:
      */
     void drawCorner( doko::Card card, Rectangle box ) const;
 
+    /** @brief Turns what is drawn next about a point (the cards of a trick or a fan): until unturn(), drawing happens
+     *         in coordinates whose origin is that point, turned by the angle. Nothing may be tapped in between.
+     *  @param[in] centre the point on the canvas
+     *  @param[in] degrees the angle, clockwise
+     */
+    void turn( Vector2 centre, float degrees ) const;
+
+    /** @brief Ends what turn() began. */
+    void unturn() const;
+
     /** @brief Draws a card's back.
      *  @param[in] box where
      */
