@@ -22,8 +22,20 @@ extern "C" struct android_app *GetAndroidApp( void );
 namespace app
 {
 
+namespace
+{
+std::string g_exportFolder; ///< automatic runs: the folder of the profile instead of the user's documents
+} // namespace
+
+void App::setExportFolder( const std::string &folder )
+{
+    g_exportFolder = folder;
+}
+
 std::string App::exportFolder()
 {
+    if ( !g_exportFolder.empty() )
+        return g_exportFolder;
 #if defined( __ANDROID__ )
     const char *dir = GetAndroidApp()->activity->externalDataPath;
     return std::string( dir ? dir : "." );
@@ -112,12 +124,9 @@ void App::title()
                                        wide ? 24.0f : 32.0f );
     m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.start" ) },
                      { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.quit" ) } } );
-    // Enter, the space bar or A start; Alt+Enter is the fullscreen and starts nothing.
-    const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
-    const bool key = ( !alt && ( IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) ) ) ||
-                     IsKeyPressed( KEY_SPACE ) ||
-                     ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) );
-    if ( hit || key || ( m_ui.released() && !m_ui.dragged() && !m_options.m_autoplay ) )
+    // Enter, the space bar and A tap „Los geht's“ (the main action; Alt+Enter is the fullscreen and starts nothing), a
+    // tap anywhere starts too.
+    if ( hit || ( m_ui.released() && !m_ui.dragged() && !m_options.m_autoplay ) )
     {
         UnloadTexture( m_titleArt );
         UnloadTexture( m_titleLogo );
@@ -227,7 +236,8 @@ void App::intro()
             startSession( "A1" );
     }
     if ( wide && m_ui.hintsShown() )
-        m_ui.hintLine( { { { PadE::A }, {}, m_ui.text( "hint.press" ) },
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) },
+                         { {}, { m_ui.text( "key.arrows" ), m_ui.text( "key.tab" ) }, m_ui.text( "hint.move" ) },
                          { { PadE::B }, { m_ui.text( "key.esc" ) },
                            m_ui.text( page > 0 ? "hint.back" : "intro.skip" ) } },
                        l.m_hint.m_x );
@@ -346,6 +356,9 @@ void App::logScreen()
             }
             else if ( i == 11 )
             {
+                // Enter taps the tick while „Eintragen“ cannot yet (to the next field).
+                if ( !ready && !entry.empty() )
+                    m_ui.markPrimary();
                 if ( m_ui.numberKey( keys.m_key[ i ], "", IconE::CHECK, true, keys.m_d, !entry.empty() ) )
                 {
                     if ( ready )
@@ -363,21 +376,13 @@ void App::logScreen()
                     entry += digitsOf[ i ];
             }
         }
-        // The keyboard: digits, the rubber, Tab to the other field, Enter.
-        for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
+        // The keyboard: digits, the rubber (X on the gamepad); Enter taps the tick or „Eintragen“ (the main action),
+        // Tab goes round the fields and keys like the arrows.
+        for ( const char c : m_ui.typed() )
             if ( c >= '0' && c <= '9' && entry.size() < 3 )
-                entry += static_cast<char>( c );
-        if ( IsKeyPressed( KEY_BACKSPACE ) && !entry.empty() )
+                entry += c;
+        if ( ( m_ui.key( KEY_BACKSPACE ) || m_ui.padPressed( PadE::X ) ) && !entry.empty() )
             entry.pop_back();
-        if ( IsKeyPressed( KEY_TAB ) )
-            m_logActualField = !m_logActualField;
-        if ( IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_KP_ENTER ) )
-        {
-            if ( ready )
-                add = true;
-            else if ( !entry.empty() )
-                m_logActualField = !m_logActualField;
-        }
         const float     py   = box.y + box.height - pad - pillH;
         const float     main = ( w - 12.0f ) * 0.58f;
         add = m_ui.pill( { box.x + pad, py, main, pillH }, m_ui.text( "log.add" ), PillE::PRIMARY, IconE::PLUS,
@@ -402,9 +407,10 @@ void App::logScreen()
         }
     }
     if ( wide && m_ui.hintsShown() )
-        m_ui.hintLine( { { { PadE::A }, {}, m_ui.text( "hint.press" ) },
-                         { {}, { m_ui.text( "key.digits" ) }, m_ui.text( "hint.digit" ) },
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.digits" ) }, m_ui.text( "hint.digit" ) },
+                         { { PadE::X }, { m_ui.text( "key.bksp" ) }, m_ui.text( "hint.delete" ) },
                          { {}, { m_ui.text( "key.enter" ) }, m_ui.text( "log.add" ) },
+                         { {}, { m_ui.text( "key.arrows" ), m_ui.text( "key.tab" ) }, m_ui.text( "hint.move" ) },
                          { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.back" ) } },
                        l.m_hint.m_x );
 }

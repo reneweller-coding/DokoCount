@@ -82,6 +82,31 @@ int bestAhead( const std::vector<FocusBoxT> &boxes, int from, int dx, int dy, in
     return best;
 }
 
+/** @brief The card of the hand nearest below a point (the hand reached from a button).
+ *  @param[in] boxes the boxes
+ *  @param[in] x the point's x
+ *  @param[in] y the point's y
+ *  @return the card, -1 when no card lies below the point
+ */
+int nearestCard( const std::vector<FocusBoxT> &boxes, float x, float y )
+{
+    int   best = -1;
+    float near = 0.0f;
+    for ( size_t i = 0; i < boxes.size(); ++i )
+    {
+        const FocusBoxT &b = boxes[ i ];
+        if ( !b.m_card || b.m_y + b.m_h * 0.5f <= y )
+            continue;
+        const float d = std::fabs( b.m_x + b.m_w * 0.5f - x );
+        if ( best < 0 || d < near )
+        {
+            best = static_cast<int>( i );
+            near = d;
+        }
+    }
+    return best;
+}
+
 } // namespace
 
 int nextFocus( const std::vector<FocusBoxT> &boxes, int from, int dx, int dy )
@@ -102,8 +127,38 @@ int nextFocus( const std::vector<FocusBoxT> &boxes, int from, int dx, int dy )
             to = bestAhead( boxes, from, 0, dy, 0 );
     }
     else
+    {
         to = bestAhead( boxes, from, dx, dy, 0 );
+        // Down from a button always reaches the hand: when nothing lies below it, the card nearest beside it.
+        if ( dy > 0 && to < 0 )
+            to = nearestCard( boxes, boxes[ from ].m_x + boxes[ from ].m_w * 0.5f,
+                              boxes[ from ].m_y + boxes[ from ].m_h * 0.5f );
+    }
     return to < 0 ? from : to;
+}
+
+int tabFocus( const std::vector<FocusBoxT> &boxes, int from, int dir )
+{
+    const int n = static_cast<int>( boxes.size() );
+    if ( n == 0 )
+        return -1;
+    // The reading order: by rows from the top (centres closer than half a box' height share a row), left to right.
+    std::vector<int> order( n );
+    for ( int i = 0; i < n; ++i )
+        order[ i ] = i;
+    std::stable_sort( order.begin(), order.end(),
+                      [&]( int a, int b )
+                      {
+                          const FocusBoxT &p = boxes[ a ], &q = boxes[ b ];
+                          const float      pa = p.m_y + p.m_h * 0.5f, qa = q.m_y + q.m_h * 0.5f;
+                          if ( std::fabs( pa - qa ) >= std::min( p.m_h, q.m_h ) * 0.5f )
+                              return pa < qa;
+                          return p.m_x < q.m_x;
+                      } );
+    if ( from < 0 || from >= n )
+        return order[ dir < 0 ? n - 1 : 0 ];
+    const int at = static_cast<int>( std::find( order.begin(), order.end(), from ) - order.begin() );
+    return order[ ( at + ( dir < 0 ? n - 1 : 1 ) ) % n ];
 }
 
 int nearestFocus( const std::vector<FocusBoxT> &boxes, float x, float y )

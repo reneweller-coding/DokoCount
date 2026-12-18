@@ -28,7 +28,8 @@ struct FocusBoxT
  *
  *  A box counts when its centre lies ahead in the direction; boxes whose span across the direction overlaps the
  *  start's come first, then the nearest. From a card, left and right only look at the cards of the same row, up and
- *  down first at the boxes that are no cards.
+ *  down first at the boxes that are no cards. Down from a button with nothing below it goes into the hand (the card
+ *  nearest beside it), so the hand is always reached from the buttons.
  *  @param[in] boxes the boxes
  *  @param[in] from the box the focus is on
  *  @param[in] dx -1 left, 1 right, 0 neither
@@ -53,5 +54,14 @@ int nearestFocus( const std::vector<FocusBoxT> &boxes, float x, float y );
  *  @return the card to go to, or from when there is none
  */
 int nextCard( const std::vector<FocusBoxT> &boxes, int from, int dx );
+
+/** @brief The box Tab (dir 1) or Shift+Tab (dir -1) goes to: the next in reading order (rows from the top, each from
+ *         the left), round at the ends.
+ *  @param[in] boxes the boxes
+ *  @param[in] from the box the focus is on (-1: none yet)
+ *  @param[in] dir 1 forward, -1 back
+ *  @return the box, -1 when there are none
+ */
+int tabFocus( const std::vector<FocusBoxT> &boxes, int from, int dir );
 
 } // namespace app

@@ -6,10 +6,14 @@
  *  the canvas of the frame (Layout.h). The canvas texture has about twice the window's pixels and is reduced when
  *  shown (smooth edges and text). The felt with its lamp light is drawn over the whole window, so it fills the bars
  *  beside the canvas without an edge. Touch and mouse are mapped back onto the canvas. A gamepad moves a focus between
- *  everything that can be tapped (D-pad or left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder
- *  buttons go along the hand (Steam Deck). The focus shows once the gamepad is used (on the Steam Deck from the start)
- *  and hides again on touch or mouse. Ui remembers the kind of input used last (input()); hover effects and the hint
- *  line follow it.
+ *  everything that can be tapped (D-pad or left stick, Focus.h), A taps it, B goes back, the shoulder buttons go
+ *  along the hand (Steam Deck), the triggers scroll a page. The arrow keys move the same focus, Tab and Shift+Tab go
+ *  round it in reading order, Enter and Space tap it, or the screen's main action while the focus is hidden. The focus
+ *  shows once the gamepad or those keys are used (on the Steam Deck from the start) and hides again on touch, the mouse
+ *  or typing. A touch beside the boxes still hits the nearest within TouchSlop (Input.h); a press resting 0.4 s is a
+ *  long press, a press that moves a drag (neither is a tap); lists glide on with momentum and spring back at their
+ *  ends. The pointer, the keys and the gamepad can also come from scripts (automatic runs). Ui remembers the kind of
+ *  input used last (input()); hover effects and the hint line follow it.
  *
  *  @author DokoCount
  */
@@ -18,6 +22,7 @@
 #include "app/Audio.h"
 #include "app/Canvas.h"
 #include "app/IconAtlas.h"
+#include "app/Input.h"
 #include "app/Theme.h"
 
 #include "doko_core/Card.h"
@@ -213,24 +218,139 @@ public:
      */
     float scale() const { return m_scale; }
 
-    /** @brief Whether the gamepad's B button asks to go back this frame.
+    /** @brief Whether back is asked for this frame: Esc, the phone's back key, the gamepad's B, a right click (also
+     *         while the screen is blocked: the dialogs need it).
      *  @return true then
      */
-    bool padBack() const;
+    bool backRequested() const;
 
-    /** @brief Whether the gamepad's Start button asks for the home screen this frame.
+    /** @brief Whether the gamepad's Start button was pressed this frame (also while blocked).
      *  @return true then
      */
-    bool padHome() const;
+    bool startPressed() const;
+
+    /** @brief Whether a key was pressed this frame (the keyboard or the script of it); Enter does not count while Alt
+     *         is held (Alt+Enter is fullscreen). Nothing while the screen is blocked.
+     *  @param[in] key the key (raylib's KeyboardKey)
+     *  @return true then
+     */
+    bool key( int key ) const;
+
+    /** @brief Whether a key was pressed this frame, also while the screen is blocked (the dialogs, fullscreen).
+     *  @param[in] key the key
+     *  @return true then
+     */
+    bool keyRaw( int key ) const;
+
+    /** @brief Whether F11 or Alt+Enter was pressed this frame (fullscreen; Enter then counts for nothing else).
+     *  @return true then
+     */
+    bool fullscreenKey() const;
+
+    /** @brief The characters typed this frame (digits and letters; none while Ctrl or Alt is held or blocked).
+     *  @return them
+     */
+    const std::string &typed() const { return m_blocked ? m_none : m_typed; }
+
+    /** @brief Whether Ctrl is held (the keyboard or the script).
+     *  @return true then
+     */
+    bool ctrl() const { return m_ctrl; }
+
+    /** @brief Whether Alt is held.
+     *  @return true then
+     */
+    bool alt() const { return m_alt; }
+
+    /** @brief Blocks the screen's input (a dialog lies over it): taps, keys, the gamepad's buttons are not seen, and no
+     *         box becomes a place for the focus, until it is unblocked.
+     *  @param[in] on true to block
+     */
+    void setBlocked( bool on ) { m_blocked = on; }
+
+    /** @brief Whether the screen's input is blocked.
+     *  @return true then
+     */
+    bool blocked() const { return m_blocked; }
+
+    /** @brief The next box handed to tapped() is the screen's main action: Enter and Space tap it while the focus is
+     *         hidden (pill() does this for a primary pill by itself). */
+    void markPrimary() const { m_primaryNext = true; }
+
+    /** @brief The next primary pill is no main action for Enter and Space (the announcement at the table: Enter
+     *         must not announce by mistake). */
+    void notPrimary() const { m_primarySkip = true; }
+
+    /** @brief Moves the focus to a box handed to tapped() this frame (from the next frame on) and shows it: a card
+     *         chosen by its key.
+     *  @param[in] box the box as handed to tapped()
+     */
+    void requestFocus( Rectangle box ) const
+    {
+        m_wantFocus    = box;
+        m_wantFocusSet = true;
+    }
+
+    /** @brief Forgets the focus: the next frame places it anew (the preferred box, the hand's first card, the main
+     *         action, the box at the top left). For a new screen or page. */
+    void resetFocus()
+    {
+        m_focus   = { -1, -1, 0, 0 };
+        m_focusAt = -1;
+    }
+
+    /** @brief Whether the focus shows (after the gamepad or the keys that move it).
+     *  @return true then
+     */
+    bool focusShown() const { return m_padUsed; }
+
+    /** @brief Whether the pointer (finger or mouse button) is down.
+     *  @return true then
+     */
+    bool pointerDown() const { return !m_blocked && m_ptrDown; }
+
+    /** @brief Whether the pointer went down this frame.
+     *  @return true then
+     */
+    bool pointerPressed() const { return !m_blocked && m_ptrPressed; }
+
+    /** @brief Whether the pointer went up this frame (a tap, the end of a drag or of a long press).
+     *  @return true then
+     */
+    bool pointerReleased() const { return !m_blocked && m_ptrReleased; }
+
+    /** @brief Where the pointer went down last.
+     *  @return the point on the canvas
+     */
+    Vector2 pressPoint() const { return m_pressAtPointer; }
+
+    /** @brief Whether the pointer is held down without moving since LongPress seconds (a long press).
+     *  @return true then
+     */
+    bool held() const;
+
+    /** @brief A screen shows something for the long press (the card enlarged): the release is then no tap. */
+    void claimHold() const { m_holdClaimed = true; }
+
+    /** @brief Whether this runs on the Steam Deck (Steam sets SteamDeck=1).
+     *  @return true then
+     */
+    bool deck() const { return m_deck; }
+
+    /** @brief Runs on a fixed time step (automatic runs): the frame time is 1/60 s, whatever the clock says.
+     *  @param[in] on true for the fixed step
+     */
+    void setFixedStep( bool on ) { m_fixedStep = on; }
 
     /** @brief A shoulder button pressed this frame (the gamepad or the autoplay's script of it): L1 goes left, R1
      *         right; the hand's cards and the areas of the home screen follow it.
      *  @return -1 for L1, 1 for R1, 0 for none
      */
-    int shoulder() const { return m_shoulder; }
+    int shoulder() const { return m_blocked ? 0 : m_shoulder; }
 
-    /** @brief Whether a face button of the gamepad was pressed this frame (the screens' own buttons: Y, X).
-     *  @param[in] pad the button (A, B, X or Y)
+    /** @brief Whether a button of the gamepad was pressed this frame (the gamepad or its script; nothing while
+     *         blocked): the screens' own buttons X, Y, Select, the triggers.
+     *  @param[in] pad the button
      *  @return true then
      */
     bool padPressed( PadE pad ) const;
@@ -257,13 +377,36 @@ public:
 
     /** @brief Moves the gamepad's focus as if the gamepad had been used, for pictures of the autoplay: one step every
      *         third frame.
-     *  @param[in] moves u, d, l, r (the D-pad), the shoulder buttons as less and greater signs, a (the A button)
+     *  @param[in] moves u, d, l, r (the D-pad), the shoulder buttons as less and greater signs, [ and ] the triggers,
+     *             a, b, x, y the face buttons, v View (Select), s Start, a dot for a step of nothing (padStep())
      *  @param[in] from the frame of the first step
      */
     void setPadScript( const std::string &moves, long from )
     {
         m_padScript     = moves;
         m_padScriptFrom = from;
+    }
+
+    /** @brief Presses keys as if the keyboard had been used (automatic runs): one step every third frame.
+     *  @param[in] steps the steps (parseKeyScript())
+     *  @param[in] from the frame of the first step
+     */
+    void setKeyScript( const std::vector<KeyStepT> &steps, long from )
+    {
+        m_keyScript     = steps;
+        m_keyScriptFrom = from;
+    }
+
+    /** @brief Moves the pointer as a script says (automatic runs): taps, drags, long presses, the wheel.
+     *  @param[in] steps the steps (parsePointerScript())
+     *  @param[in] mouse whether it is the mouse (else a finger)
+     *  @param[in] from the frame of the first step
+     */
+    void setPointerScript( const std::vector<PointerStepT> &steps, bool mouse, long from )
+    {
+        m_tapScript     = steps;
+        m_tapMouse      = mouse;
+        m_tapScriptFrom = from;
     }
 
     /** @brief The pointer on the canvas.
@@ -274,7 +417,7 @@ public:
     /** @brief Whether the pointer was released this frame (a tap or a click) or the gamepad tapped.
      *  @return true on release
      */
-    bool released() const { return IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) || m_padTap; }
+    bool released() const { return !m_blocked && ( m_ptrReleased || m_padTap ); }
 
     /** @brief A text by its key, with {0}, {1} replaced.
      *  @param[in] key the key in assets/text/de.txt
@@ -797,6 +940,52 @@ private:
     long                               m_frame    = 0;      ///< frames counted by beginFrame()
     mutable long                       m_tapFrame = -1;     ///< the frame of the last tap on a box
     mutable Rectangle                  m_tapBox   = {};     ///< and its box
+
+    // The input of 1.4 (P6): the pointer, the keys and the gamepad's buttons of this frame, real or from a script.
+    Vector2                            m_ptr      = {};     ///< the pointer on the canvas
+    Vector2                            m_ptrDelta = {};     ///< its way since the last frame, in canvas units
+    bool                               m_ptrDown  = false;  ///< the finger or the left button is down
+    bool                               m_ptrPressed = false; ///< it went down this frame
+    bool                               m_ptrReleased = false; ///< it went up this frame
+    float                              m_wheel    = 0.0f;   ///< the wheel's ticks this frame
+    bool                               m_rightClick = false; ///< a right click this frame
+    double                             m_pressTime = 0.0;   ///< when the pointer went down (m_time)
+    mutable bool                       m_holdClaimed = false; ///< a screen showed something for the long press
+    bool                               m_pressStopped = false; ///< the press only stopped a gliding list (no tap)
+    bool                               m_slopHit  = false;  ///< a release beside the boxes meant m_slopBox
+    Rectangle                          m_slopBox  = {};     ///< the box it meant
+    std::vector<int>                   m_keys;              ///< the keys pressed this frame
+    std::string                        m_typed;             ///< the characters typed this frame
+    std::string                        m_none;              ///< nothing typed (while blocked)
+    bool                               m_ctrl     = false;  ///< Ctrl is held
+    bool                               m_shift    = false;  ///< Shift is held
+    bool                               m_alt      = false;  ///< Alt is held
+    bool                               m_pads[ 10 ] = {};   ///< the gamepad's buttons pressed this frame, by PadE
+    bool                               m_blocked  = false;  ///< a dialog lies over the screen
+    mutable bool                       m_primaryNext = false; ///< the next box handed to tapped() is the main action
+    mutable int                        m_primaryAt = -1;    ///< the main action's index among this frame's boxes
+    mutable Rectangle                  m_wantFocus = {};    ///< a box the focus is to go to (requestFocus())
+    mutable bool                       m_wantFocusSet = false; ///< and whether there is one
+    mutable bool                       m_primarySkip = false; ///< the next primary pill is no main action for Enter
+    bool                               m_hadCards = false;  ///< the last frame but one had cards of the hand to play
+    bool                               m_focusAuto = true;  ///< the focus was placed by itself, not moved by the player
+    mutable bool                       m_backNext = false;  ///< the next box handed to tapped() is a round back button
+    mutable int                        m_backAt   = -1;     ///< the back button's index among this frame's boxes
+    int                                m_page     = 0;      ///< a page to scroll this frame: -1 up, 1 down
+    bool                               m_paged    = false;  ///< a scrolling part has taken it
+    bool                               m_refocus  = false;  ///< the focus goes near m_refocusAt next frame
+    Vector2                            m_refocusAt = {};    ///< after a page was scrolled
+    Rectangle                          m_refocusView = {};  ///< inside this part
+    std::map<const float *, float>     m_velocity;          ///< the glide of each scrolling part, by its offset
+    bool                               m_deck     = false;  ///< the Steam Deck
+    bool                               m_fixedStep = false; ///< automatic runs: 1/60 s a frame
+    double                             m_time     = 0.0;    ///< the clock of this frame (fixed in automatic runs)
+    float                              m_dt       = 1.0f / 60.0f; ///< the frame's seconds
+    std::vector<KeyStepT>              m_keyScript;         ///< the keyboard's script still to come
+    long                               m_keyScriptFrom = 0; ///< and the frame it starts at
+    std::vector<PointerStepT>          m_tapScript;         ///< the pointer's script
+    bool                               m_tapMouse = false;  ///< it is the mouse (else a finger)
+    long                               m_tapScriptFrom = 0; ///< and the frame it starts at
 };
 
 } // namespace app

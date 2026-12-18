@@ -127,9 +127,9 @@ void App::areaKeys()
 {
     const int count = static_cast<int>( AreaE::COUNT );
     int       to    = -1;
-    if ( IsKeyDown( KEY_LEFT_CONTROL ) || IsKeyDown( KEY_RIGHT_CONTROL ) )
+    if ( m_ui.ctrl() )
         for ( int i = 0; i < count; ++i )
-            if ( IsKeyPressed( KEY_ONE + i ) || IsKeyPressed( KEY_KP_1 + i ) )
+            if ( m_ui.key( KEY_ONE + i ) || m_ui.key( KEY_KP_1 + i ) )
                 to = i;
     const int now = static_cast<int>( m_area );
     if ( m_ui.shoulder() != 0 )
@@ -209,6 +209,8 @@ void App::home()
     RectT page = l.m_page;
     page.m_y += m_pageScroll;
     float height = 0.0f;
+    // The focus starts on the page's first box (not on the rail), unless the page prefers another (later wins).
+    m_ui.preferFocus();
     switch ( m_area )
     {
     case AreaE::PLAY: height = playPage( page, wide ); break;
@@ -230,8 +232,10 @@ void App::home()
     if ( hints )
     {
         std::vector<HintT> line = {
-            { { PadE::A }, {}, m_ui.text( "hint.open" ) },
+            { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.open" ) },
+            { {}, { m_ui.text( "key.arrows" ), m_ui.text( "key.tab" ) }, m_ui.text( "hint.move" ) },
             { { PadE::L1, PadE::R1 }, { m_ui.text( "key.ctrl15" ) }, m_ui.text( "hint.switch" ) } };
+        line.push_back( { { PadE::L2, PadE::R2 }, { m_ui.text( "key.pages" ) }, m_ui.text( "hint.page" ) } );
         if ( top )
             line.push_back( { { PadE::Y }, {}, m_ui.text( "hint.free" ) } );
         line.push_back( { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( top ? "hint.quit" : "hint.back" ) } );
@@ -784,7 +788,7 @@ float App::playPage( RectT page, bool wide )
             r.m_level       = keep;
             r.m_tournament  = mode == 1;
             r.m_dealer      = 3;
-            r.castFrom( m_options.m_autoplay ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
+            r.castFrom( m_options.automatic() ? 7 : static_cast<std::uint64_t>( std::time( nullptr ) ) + m_seed++ );
             dealFreeGame();
             m_screen        = ScreenE::HOME;
             m_free.m_dealAt = -1.0;

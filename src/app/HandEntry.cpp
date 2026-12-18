@@ -307,7 +307,8 @@ void App::handEntry()
         }
     }
     if ( wide && m_ui.hintsShown() )
-        m_ui.hintLine( { { { PadE::A }, {}, m_ui.text( "hint.press" ) },
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.press" ) },
+                         { {}, { m_ui.text( "key.arrows" ), m_ui.text( "key.tab" ) }, m_ui.text( "hint.move" ) },
                          { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.back" ) } },
                        l.m_hint.m_x );
 }

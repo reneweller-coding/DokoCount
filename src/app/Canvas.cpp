@@ -34,6 +34,34 @@ CanvasFitT fitCanvas( CanvasE wanted, float w, float h )
     return fit;
 }
 
+CanvasFitT fitCanvas( CanvasE wanted, float w, float h, InsetsT safe )
+{
+    const float iw  = std::max( 1.0f, w - safe.m_left - safe.m_right );
+    const float ih  = std::max( 1.0f, h - safe.m_top - safe.m_bottom );
+    CanvasFitT  fit = fitCanvas( wanted, iw, ih );
+    fit.m_x += safe.m_left;
+    fit.m_y += safe.m_top;
+    return fit;
+}
+
+InsetsT safeInsets( CanvasE wanted, float w, float h, InsetsT system, float share )
+{
+    // Where the canvas, fitted inside the system's margins, comes closer to an edge than the least margin, that edge
+    // gets the least margin (a letterbox bar already keeps it clear).
+    const float least = share * std::min( w, h );
+    const CanvasFitT fit = fitCanvas( wanted, w, h, system );
+    InsetsT          out = system;
+    if ( fit.m_x < least )
+        out.m_left = std::max( out.m_left, least );
+    if ( w - ( fit.m_x + fit.m_w * fit.m_scale ) < least )
+        out.m_right = std::max( out.m_right, least );
+    if ( fit.m_y < least )
+        out.m_top = std::max( out.m_top, least );
+    if ( h - ( fit.m_y + fit.m_h * fit.m_scale ) < least )
+        out.m_bottom = std::max( out.m_bottom, least );
+    return out;
+}
+
 void toCanvas( const CanvasFitT &fit, float px, float py, float &x, float &y )
 {
     x = ( px - fit.m_x ) / fit.m_scale;

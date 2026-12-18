@@ -43,11 +43,24 @@ struct OptionsT
     int         m_height   = 960;   ///< the window's height on Windows
     bool        m_sized    = true;  ///< --size was given (else the desktop opens a landscape window, see main.cpp)
     std::string m_pad;              ///< gamepad steps for pictures of the focus (Ui::setPadScript())
+    std::string m_keys;             ///< keyboard steps (Ui::setKeyScript(), parseKeyScript())
+    std::string m_taps;             ///< pointer steps (Ui::setPointerScript(), parsePointerScript())
     std::string m_record;           ///< record a video's frames into this folder (Record.h); implies the autoplay
     int         m_seconds  = 10;    ///< recording: the longest it runs, in seconds of the app's clock
     int         m_fps      = 30;    ///< recording: frames a second; the app's clock advances 1 / m_fps a frame
     std::string m_until;            ///< recording: stop earlier, "result:<s>" or "detail:<s>" (s seconds after it)
     std::string m_from;             ///< recording: no frames before result, review, detail, ask, tip or game:n
+
+    /** @brief Whether a script drives the input without the simulated learner (--keys, --taps, or --pad without
+     *         --autoplay): the window is hidden, the clock runs on a fixed step, the deals are fixed.
+     *  @return true then
+     */
+    bool scripted() const { return !m_autoplay && ( !m_keys.empty() || !m_taps.empty() || !m_pad.empty() ); }
+
+    /** @brief Whether the run is automatic (the autoplay or a script): hidden, on a fixed step, with fixed deals.
+     *  @return true then
+     */
+    bool automatic() const { return m_autoplay || scripted(); }
 };
 
 /** The screens. */
@@ -74,6 +87,16 @@ enum class AreaE
     STATS,  ///< Statistik: the rating, the counting curve, the error profile, the characters, the games (Notebook.cpp)
     MORE,   ///< Mehr: the settings, the evening log, Blatt eingeben, the manual, the credits
     COUNT   ///< the number of areas
+};
+
+/** What a confirmation dialog asks (docs/PLAN_1.4.md section 6). */
+enum class ConfirmE
+{
+    NONE,         ///< no dialog
+    LEAVE_GAME,   ///< leave a running free game (it is saved and goes on later)
+    LEAVE_LESSON, ///< leave a session in progress (the task begun does not count)
+    QUIT,         ///< close the app (from the home areas and the title)
+    CALL          ///< make the announcement chosen by its key (A at the table)
 };
 
 /** The pages of the area „Mehr“ besides the settings. */
@@ -354,6 +377,11 @@ public:
      */
     static std::string exportFolder();
 
+    /** @brief Sends the exports elsewhere (automatic runs: beside the profile, never into the user's documents).
+     *  @param[in] folder the folder, empty for the usual one
+     */
+    static void setExportFolder( const std::string &folder );
+
 private:
     /** @brief The autoplay runs as fast as it can (not while a video is recorded: that one keeps a human pace).
      *  @return true for a plain autoplay
@@ -366,6 +394,37 @@ private:
      *  @return the seconds
      */
     double pause( double quick, double calm ) const { return m_options.m_record.empty() ? quick : calm; }
+
+    /** @brief Back: what Esc, the phone's back key, the gamepad's B, a right click and the round back buttons do. Out
+     *         of a running free game or a session in progress, and quitting from the home areas, it asks first (the
+     *         dialog of confirmDialog()); everything else goes back at once. */
+    void goBack();
+
+    /** @brief Opens a confirmation dialog (the clock stands and the screen takes no input while it is open).
+     *  @param[in] kind what it asks
+     */
+    void openConfirm( ConfirmE kind );
+
+    /** @brief Draws the open confirmation dialog over the dimmed screen and handles it: the main action (Enter, A)
+     *         does what it asks, the other (Esc, B, a tap beside it) closes it. */
+    void confirmDialog();
+
+    /** @brief Whether the free game is running (dealt, not over, no practice position): leaving it asks first.
+     *  @return true then
+     */
+    bool freeRunning() const;
+
+    /** @brief Whether leaving the session loses something (a task begun: a step watched, an answer given, a game
+     *         played; a probe or a game of the day under way): leaving it asks first.
+     *  @return true then
+     */
+    bool sessionAtStake() const;
+
+    /** @brief Where the screen stands for the gamepad's and the keys' focus (screen, area, page, phase): when it
+     *         changes, the focus is placed anew.
+     *  @return a text naming it
+     */
+    std::string focusContext() const;
 
     // Screens (App.cpp, Screens.cpp). Every screen draws on the canvas of 1.4: landscape on a wide window, portrait
     // otherwise (Ui::beginFrame( CanvasE::LANDSCAPE )), into the rectangles of its layout (Layout.h).
@@ -575,7 +634,9 @@ private:
      */
     bool freeDeal( const FanT &fan, const RectT *seats );
     /** @brief Draws the player's hand of the free game as a fan (Table.cpp): the cards that may be played bright,
-     *         the others dimmed, the one under the mouse or the gamepad's cursor raised with a gold rim.
+     *         the others dimmed, the one under the mouse or the gamepad's cursor raised with a gold rim. A card is
+     *         played by a tap, by dragging it up out of the fan (let go over the table), by its key (1 to 9, 0, Q, W
+     *         choose it, the same key or Enter plays it) or by A; a long press shows it enlarged and plays nothing.
      *  @param[in] cards the hand
      *  @param[in] fan where its cards lie (fanLayout(), as many cards as the hand)
      *  @param[in] legal the cards that may be played now (empty: none to play, all bright)
@@ -589,6 +650,9 @@ private:
     int freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
                   const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes,
                   bool any = false, bool passive = false );
+    /** @brief Draws the card of the hand held by the pointer over the whole screen (dragged, or enlarged by a long
+     *         press; Table.cpp), once a frame after the screen. */
+    void drawLifted();
     /** @brief The head of the free game's screens: the round back button, the title and a line below it.
      *  @param[in] back where the back button lies
      *  @param[in] title where the title and the line lie
@@ -607,9 +671,10 @@ private:
     float freeTipPanel( RectT area );
     /** @brief The hint line of the free game's screens (landscape, after a gamepad or the keyboard was used).
      *  @param[in] hint where it lies
-     *  @param[in] cards the hand's cards may be chosen and played (L1/R1, A)
+     *  @param[in] cards the hand's cards may be chosen and played (L1/R1, A, their keys)
+     *  @param[in] table the game runs: the tools' keys and buttons too (X/T, Y/S, View/Z, A, Start)
      */
-    void freeHints( RectT hint, bool cards );
+    void freeHints( RectT hint, bool cards, bool table = false );
     /** @brief A seat's medallion: the character's disc with its emblem, or for the player a disc saying "Du"
      *         (Table.cpp).
      *  @param[in] c the middle
@@ -708,13 +773,18 @@ private:
      *  @return the text
      */
     std::string sessionLine() const;
-    /** @brief The hint line of a session's screens (landscape, after a gamepad or the keyboard was used): only what
-     *         works today.
+    /** @brief The hint line of a session's screens (landscape, after a gamepad or the keyboard was used): what works
+     *         on the screen now, in the language of the input used last.
      *  @param[in] l the layout
      *  @param[in] digits the number pad is open (digits, Enter)
      *  @param[in] cards the hand's cards may be chosen and played (L1/R1)
      */
     void lessonHints( const LessonLayoutT &l, bool digits, bool cards );
+    /** @brief The choice typed this frame: the keys 1 to 9 for the first to ninth choice.
+     *  @param[in] count the choices there are
+     *  @return the choice, 0 for the first; -1 when none was typed
+     */
+    int typedChoice( int count ) const;
     /** @brief The intro of a session: the technique, or the principle of the stage (Spielführung), in a wide panel
      *         with the main action „Los geht's“.
      *  @param[in] l the layout
@@ -962,6 +1032,15 @@ private:
     double              m_autoAt = 0.0;    ///< autoplay: when to act next
     bool                m_autoDone = false; ///< autoplay: nothing left to play
     bool                m_quit   = false;  ///< close the app
+    ConfirmE            m_confirm = ConfirmE::NONE; ///< the confirmation dialog open over the screen
+    int                 m_confirmCall = 0; ///< CALL: the announcement asked about (doko::CallE)
+    bool                m_confirmFresh = false; ///< the dialog opened this frame (the release that opened it is no tap)
+    double              m_pausedFor = 0.0; ///< the seconds the clock stood while a dialog was open
+    double              m_rawLast = -1.0;  ///< the clock before the pauses, last frame
+    std::string         m_focusContext;    ///< where the screen stood for the focus (a change places it anew)
+    std::optional<doko::Card> m_grab;      ///< the card of the hand held by the pointer (dragged up to play it)
+    std::optional<doko::Card> m_lifted;    ///< a card drawn over the screen this frame (dragged, or a long press)
+    Rectangle           m_liftedBox = {};  ///< and where
 
     // Motion around the screens (App.cpp): the fade between screens, the answer's flash, the celebration.
     /** @brief Fades a new screen in from the bare felt (short, and not in the autoplay). */

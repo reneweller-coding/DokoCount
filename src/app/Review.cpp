@@ -56,7 +56,10 @@ void App::reviewScreen()
                    theme::Soft );
     }
     if ( wide && m_ui.hintsShown() )
-        m_ui.hintLine( { { { PadE::A }, {}, m_ui.text( "hint.open" ) },
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, m_ui.text( "hint.open" ) },
+                         { {}, { m_ui.text( "key.arrows" ), m_ui.text( "key.tab" ) }, m_ui.text( "hint.move" ) },
+                         { { PadE::L1, PadE::R1 }, {}, m_ui.text( "hint.trick" ) },
+                         { { PadE::L2, PadE::R2 }, { m_ui.text( "key.pages" ) }, m_ui.text( "hint.page" ) },
                          { { PadE::B }, { m_ui.text( "key.esc" ) }, m_ui.text( "hint.back" ) } },
                        l.m_hint.m_x );
 
@@ -388,12 +391,15 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
     const float pillH   = l.m_tools.m_h;
     const float half    = ( l.m_tools.m_w - 12.0f ) * 0.5f;
     const float text    = wide ? 18.0f : 22.0f;
+    // L1 and R1 step through the tricks too.
     const bool  back    = m_ui.pill( { l.m_tools.m_x, l.m_tools.m_y, half, pillH }, m_ui.text( "review.prev" ),
                                      PillE::SECONDARY, IconE::CHEVRON_LEFT, shownTrick > 0, text ) ||
+                      ( m_ui.shoulder() < 0 && shownTrick > 0 ) ||
                       ( m_options.m_autoplay && m_options.m_screen == "freestelle" && !browsed && mine &&
                         shownTrick > 0 && m_now > m_autoAt + 0.5 );
     const bool on = m_ui.pill( { l.m_tools.m_x + half + 12.0f, l.m_tools.m_y, half, pillH },
-                               m_ui.text( "review.next" ), PillE::SECONDARY, IconE::CHEVRON_RIGHT, !atMove, text );
+                               m_ui.text( "review.next" ), PillE::SECONDARY, IconE::CHEVRON_RIGHT, !atMove, text ) ||
+                    ( m_ui.shoulder() > 0 && !atMove );
     if ( back || on )
     {
         if ( !mine )
