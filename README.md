@@ -39,9 +39,11 @@ Der Name „DokoCount“ ist ein Arbeitstitel.
 
 ## Was drin ist
 
-- **Sechs Lehrgänge** mit 52 Lektionen: Augen, Karten, Partner, Blatt, Spielführung und Merktechniken. Stufen werden
-  schwerer oder leichter, je nachdem, wie sicher du bist; eine Einstufung lässt dich Bekanntes überspringen, und
-  „Weiter lernen“ sagt, was als Nächstes dran ist.
+- **„Doppelkopf von null“:** ein Einstieg in fünf Lektionen für alle, die das Spiel noch nicht kennen.
+- **Sechs weitere Lehrgänge**, zusammen 57 Lektionen: Augen, Karten, Partner, Blatt, Spielführung und Merktechniken.
+  Stufen werden schwerer oder leichter, je nachdem, wie sicher du bist; eine Einstufung lässt dich Bekanntes
+  überspringen, und „Weiter lernen“ sagt mit einem ruhigen Tagesziel, was als Nächstes dran ist.
+- **Begriffe und Regeln** zum Nachschlagen, mit den Abschnitten der Turnierregeln und den Hausregeln.
 - **Freies Spiel** gegen drei von acht erfundenen Figuren mit eigenem Charakter und eigener Stimme (fünf Stufen),
   auch als Turnier mit 24 Spielen. Dazu Tipp mit Begründung, Spickzettel, Zurücknehmen, Zählfragen und eine
   Auswertung jeder Partie mit „Von hier neu spielen“.
