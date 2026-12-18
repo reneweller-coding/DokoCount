@@ -311,7 +311,7 @@ float App::kladdePage( RectT page, bool wide )
             if ( count > most && kind != "none" )
             {
                 most  = count;
-                error = m_ui.text( "err." + kind ) + " · " +
+                error = m_ui.text( "errname." + kind ) + " · " +
                         m_ui.text( "kladde.ov.times", { std::to_string( count ) } );
             }
         std::string probes;

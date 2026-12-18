@@ -230,6 +230,13 @@ err.carry = Genau 10 daneben: Achte auf den Zehnerübergang.
 err.trick_value = Ein Stich ist anders zusammengezählt.
 err.card_value = Der Kartenwert stimmt nicht.
 err.wrong_choice = Leider nicht.
+errname.missed_trick = vergessene Stiche
+errname.wrong_side = Stich der anderen Seite mitgezählt
+errname.ace_as_ten = Ass als 10 gezählt
+errname.carry = Zehnerübergang
+errname.trick_value = Stich falsch zusammengezählt
+errname.card_value = Kartenwert
+errname.wrong_choice = falsche Auswahl
 
 ui.right = Richtig!
 ui.near = Gut geschätzt!
