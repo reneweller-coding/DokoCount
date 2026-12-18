@@ -1635,6 +1635,18 @@ void Ui::drawCorner( doko::Card card, Rectangle box ) const
     DrawTexturePro( t, source, box, { 0, 0 }, 0.0f, WHITE );
 }
 
+void Ui::turn( Vector2 centre, float degrees ) const
+{
+    rlPushMatrix();
+    rlTranslatef( centre.x, centre.y, 0.0f );
+    rlRotatef( degrees, 0.0f, 0.0f, 1.0f );
+}
+
+void Ui::unturn() const
+{
+    rlPopMatrix();
+}
+
 void Ui::drawBack( Rectangle box ) const
 {
     shadow( box, box.width * 0.07f, box.width * 0.15f, 0.36f, box.width * 0.06f );

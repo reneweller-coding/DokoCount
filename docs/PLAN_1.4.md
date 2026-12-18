@@ -375,3 +375,79 @@ Offen für Renes Spielprobe (Deck, PC, Telefon):
 - Kladde und Statistik sind noch die alten Bildschirme (P5); ihr Zurück führt in den Bereich, aus dem man kam.
 - Handbuch und Herkunft sind kurze Texte; das Handbuch selbst (Bilder, Kapitel) wird erst mit P7 neu gemacht.
 - APK nach P2: 30 578 KB (Android-Build ohne Installation).
+
+### P3 Spieltisch, Vorbehalt, Ergebnis (18.12.2026)
+
+Fertig: Das freie Spiel (`ScreenE::FREE`) zeichnet auf der Querformat-Leinwand: Spieltisch, Vorbehalt und Ergebnis
+quer wie im Entwurf, hoch mit denselben Bausteinen. Angesehen in 720 × 1280, 1280 × 720, 1280 × 800 und
+1920 × 1080: Geben, Vorbehalt (auch mit Hochzeit), erster Stich, Stich mit Sprechblase, Karte im Flug, Stich auf dem
+Weg zum Gewinner, Tipp (`freetip`), Spickzettel (`freeaids`), Zählfrage (mit `--record`, Frage und Antwort), Ergebnis,
+Übungsstellung; mit Neunen (12 Karten, Hochzeit) und mit einem Solo einer Figur.
+
+- **Layouts** in `Layout.h`: `fanLayout()` (n Karten in einer Fläche: Breite nach Anzahl 150 bis 128 quer, 112 bis
+  100 hoch, Überlappung, Bogen, äußere Karten bis 6° gedreht), `tableLayout()`, `reserveLayout()`,
+  `resultLayout()`, je für beide Lagen; Tests in `tests/test_canvas.cpp` (Fächer mit 1 bis 12 Karten in allen
+  Größen: in der Fläche, geordnet, mittig, Streifen zum Tippen mindestens 40; Rechtecke des Tisches, des Vorbehalts
+  und des Ergebnisses auf der Leinwand und überschneidungsfrei).
+- **Spieltisch quer:** links oben der runde Zurück-Knopf, „Freies Spiel“ und „Spiel n · Stich k von m“; rechts oben
+  Marken für die Ansagen („Re angesagt · Greta“, „Re: keine 90 · …“; gold für Re), Schweine und die Spielart; Gegner
+  oben, links, rechts mit Medaillon (64), Name (20, halbfett; wer dran ist, gold mit atmendem Ring), Partei (wenn
+  bekannt, in ihrer Farbe) und „n Karten“ als Text; der Stich groß in der Mitte (112 breit, 120 auf 16:10, je Platz
+  leicht gedreht, die führende Karte mit Goldrand, die gewinnende leuchtet); die Hand als Fächer zwischen den
+  Seitenspalten; darüber die Zeile „Du bist dran · du spielst mit Greta“ (bzw. „Anton ist dran · du bist Kontra“,
+  „du spielst allein“); links die Tafel „Spickzettel“, rechts die Ansage als goldene Pille (nur wenn erlaubt), drei
+  runde Werkzeuge Tipp, Zettel (gold, wenn an), Zurück, darunter der Tipp mit Grund als Tafel; unten die
+  Hinweiszeile (Pad: A Spielen, L1 R1 Karte wählen, B Zurück; Tastatur: Esc Zurück).
+- **Hand:** spielbare Karten hell, die übrigen abgedunkelt (62 %); die Karte unter der Maus bzw. am Cursor des Pads
+  hebt sich, bekommt einen Goldrand und liegt obenauf; die Karte des Tipps ist angehoben. Getippt wird der sichtbare
+  Streifen jeder Karte. Schweine-Sortierung wie bisher (`handOrder`).
+- **Bewegung:** Geben (Päckchen vom Geber, die Hand fächert und dreht sich auf), Karte aus der Hand oder vom Platz in
+  den Stich (dreht sich dabei in ihre Lage), Stich zum Gewinner, Leuchten der Gewinnkarte, „Fuchs!“, „Karlchen!“,
+  „Doppelkopf!“, Klänge und Stimmen, das Tempo unter `--record` – alles an den neuen Plätzen. Neu in `Ui`:
+  `turn()`/`unturn()` (gedreht zeichnen).
+- **Sprechblasen** aus Papier mit Goldrand: quer an der inneren oberen Ecke der seitlichen Medaillons, links neben dem
+  gegenüber, für den Spieler über der Hand links; hoch über den seitlichen Medaillons.
+- **Zählfrage:** Glastafel mit runden Zifferntasten (`numberKey`), Löschen und OK; quer in der rechten Spalte (Ansage,
+  Werkzeuge und Tipp weichen solange), hoch über Hand und Werkzeugen. Ergebnis als Marke in Minze bzw. Bernstein,
+  dann „Weiter“. Ziffern, Rücktaste und Enter auf der Tastatur.
+- **Spickzettel:** Inhalt wie bisher (hohe Trümpfe draußen, Trumpf draußen/gespielt/bei dir mit den Freien,
+  Fehlfarben), als Glastafel; die Einträge fließen in neue Zeilen; Schrift 16 bis 18 (hoch ein Zehntel größer).
+  Der Schalter ist jetzt das Werkzeug „Zettel“.
+- **Vorbehalt quer** in drei Spalten: Figuren (Medaillon, Name, „gibt“ als Marke, Spielweise, Liste,
+  „Pflichtsolo offen“ als Marke), das eigene Blatt groß (Karten 160 bis 130) mit Gegner/Spielart darüber und
+  Zählfrage darunter als Wahlleisten, die Wahl (Gesund bzw. „Hochzeit ansagen“ als Hauptaktion, stille Hochzeit und
+  die sieben Soli als Nebenaktionen). Hoch dieselben Teile untereinander.
+- **Ergebnis quer:** links Augenbalken (Re gold von links, Kontra blau von rechts, 30/60/90, 120 | 121) und Wertung,
+  Mitte die Punkteliste mit Medaillons, rechts „Nächstes Spiel“ und die Nebenaktionen „Partie auswerten“, „Als
+  Text“, „Spielstatistik“, „Zurück“. Übungsstellungen: „Neues Spiel“, „Zur Auswertung“, „Zurück“ und der Hinweis
+  „Übungsstellung – zählt nicht“ (auch in der Kopfzeile).
+- **Prüfhaken:** `--screen free`, `freedeal`, `freetip`, `freeaids`, `freereview`, `freestelle`, `freepractice`,
+  `freelist`, `--record`, `--pad` laufen wie zuvor; die Zeitpunkte des Ablaufs sind unverändert, daher brauchten
+  `tools/manual/shots.txt` und `tools/video/make_video.py` keine Änderung. Auswertungsliste und „Stelle“ sind noch
+  die geteilte Ansicht von 1.3 (P5).
+
+Abweichungen vom Entwurf:
+
+- **Hand nur im mittleren Band** (quer 272 bis 1008): So bleiben Spickzettel und Tipp links und rechts bis zur
+  Hinweiszeile frei; bei 12 Karten liegen sie dafür enger (Streifen 57).
+- **Hinweiszeile quer immer eingeplant:** Der Fächer endet über ihr, auch wenn sie (Touch, Maus) nicht erscheint; im
+  Entwurf liegen die Karten unter ihr.
+- **Ansage-Pille** so breit wie die rechte Spalte (236) statt nach Textbreite – gleiche Kante wie die Werkzeuge.
+- **Keine X/Y-Hinweise:** Die Hinweiszeile nennt nur, was heute geht (X Tipp, Y Zettel kommen mit P6).
+- **Kartenzahl als Text** („7 Karten“) statt des kleinen Fächers aus Rücken.
+- **Hochformat:** keine Hinweiszeile (wie P2); Stichkarten 104 breit, Hand 112 bis 100, Schrift größer als quer
+  (Namen 24, Zeile über der Hand 26, Tipp 24/26, Spickzettel 20); Tipp und Spickzettel teilen sich den Platz unter
+  den Werkzeugen.
+- **Zeile über der Hand** nennt auch, wer dran ist, wenn es nicht der Spieler ist, und den Partner, sobald er
+  bekannt ist (Entwurf: nur „Du bist dran · du spielst mit Greta“).
+
+Offen für Renes Spielprobe:
+
+- Größe der Hand und des Stichs auf dem Deck; ob die gedrehten Karten beim Tippen am Rand stören (getippt wird der
+  ungedrehte Streifen).
+- Mit dem Pad landet der Fokus zu Beginn auf dem Zurück-Knopf, solange keine Karte spielbar ist; L1/R1 springen in
+  die Hand, sobald der Spieler dran ist (Feinschliff mit P6). Das Handbuchbild `padfree` zeigt deshalb den
+  Zurück-Knopf mit Fokus.
+- Spickzettel und Tipp zugleich im Hochformat: Bei langen Gründen wird der Spickzettel unten abgeschnitten (selten).
+- Ein eigenes Solo des Spielers ließ sich im Autoplay nicht herbeiführen; Solo einer Figur und Hochzeit sind
+  angesehen.

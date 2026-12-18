@@ -666,35 +666,15 @@ namespace
 constexpr double GlideTime   = 0.25;   ///< seconds a played card glides to its place
 constexpr double CollectTime = 0.35;   ///< seconds a taken trick glides to its winner
 constexpr double Settled     = -1.0e9; ///< the moment of a card that lies still
-constexpr float  MedalR      = 30.0f;  ///< the radius of an opponent's medallion
-constexpr float  BackW       = 25.0f;  ///< a card back in an opponent's fan
+constexpr float  MedalR      = 32.0f;  ///< the radius of an opponent's medallion (64 across, as in the design)
 constexpr Color  Ivory       = { 247, 242, 229, 255 }; ///< the emblems and the medallions' rims
+constexpr Color  Dimmed      = { 158, 158, 158, 255 }; ///< a card of the hand that may not be played (62 %)
 constexpr int    DealPackets = 12;     ///< the packets dealt: three rounds of four
 constexpr double DealGap     = 0.065;  ///< seconds between two packets
 constexpr double DealFlight  = 0.28;   ///< seconds a packet flies
 constexpr double FlipGap     = 0.03;   ///< seconds between two cards of the hand turning open
 constexpr double FlipTime    = 0.3;    ///< seconds a card of the hand takes to fan out and turn
 constexpr float  PacketW     = 46.0f;  ///< a flying packet's width
-
-/** @brief Where a seat's card of a trick lies in the free game (lower than in the lessons: the medallions sit above).
- *  @param[in] seat 0 to 3
- *  @return the card's box
- */
-Rectangle freeTrickBox( int seat )
-{
-    static const Vector2 places[] = { { 300.0f, 462.0f }, { 115.0f, 330.0f }, { 300.0f, 206.0f }, { 485.0f, 330.0f } };
-    return { places[ seat ].x, places[ seat ].y, TrickW, TrickW * CardRatio };
-}
-
-/** @brief The centre of an opponent's medallion.
- *  @param[in] seat 1 to 3 (0 gives the middle of the table)
- *  @return the point
- */
-Vector2 medalCentre( int seat )
-{
-    static const Vector2 places[] = { { 360.0f, 430.0f }, { 57.0f, 432.0f }, { 360.0f, 166.0f }, { 663.0f, 432.0f } };
-    return places[ seat ];
-}
 
 /** @brief A card's box of a width around a point.
  *  @param[in] centre the middle
@@ -895,23 +875,85 @@ void drawMedal( Vector2 c, int who, float glow, float r = MedalR )
     drawEmblem( who, c, r * 0.58f );
 }
 
-/** @brief A small fan of card backs: how many cards a player still holds.
+/** @brief Draws a card turned about its middle, with a gold rim or a soft gold glow around it.
  *  @param[in] ui the drawing
- *  @param[in] middle the fan's middle at its top
- *  @param[in] count the cards
+ *  @param[in] card the card
+ *  @param[in] box where it lies before it is turned
+ *  @param[in] degrees how far it is turned, clockwise
+ *  @param[in] tint the card's tint (WHITE: as it is)
+ *  @param[in] rim the gold rim's thickness, 0 for none
+ *  @param[in] glow how strong the glow of a trick's winning card is, 0 for none
  */
-void drawBacks( const Ui &ui, Vector2 middle, int count )
+void drawTurned( const Ui &ui, doko::Card card, Rectangle box, float degrees, Color tint, float rim, float glow )
 {
-    if ( count <= 0 )
-        return;
-    const float step  = count > 1 ? std::min( 8.0f, 80.0f / ( count - 1 ) ) : 0.0f;
-    const float total = step * ( count - 1 ) + BackW;
-    const float half  = std::max( 1.0f, ( count - 1 ) * 0.5f );
-    for ( int i = 0; i < count; ++i )
+    ui.turn( { box.x + box.width * 0.5f, box.y + box.height * 0.5f }, degrees );
+    const Rectangle local = { -box.width * 0.5f, -box.height * 0.5f, box.width, box.height };
+    for ( int ring = 0; glow > 0.0f && ring < 3; ++ring )
     {
-        const float t = ( i - ( count - 1 ) * 0.5f ) / half;
-        ui.drawBack( { middle.x - total * 0.5f + i * step, middle.y + 5.0f * t * t, BackW, BackW * CardRatio } );
+        const float out = 3.0f + ring * 3.0f;
+        DrawRectangleRoundedLinesEx( { local.x - out, local.y - out, local.width + 2 * out, local.height + 2 * out },
+                                     0.1f, 8, 3.0f, Fade( colours::Gold, glow * ( 0.6f - ring * 0.18f ) ) );
     }
+    ui.drawCard( card, local, tint );
+    if ( rim > 0.0f )
+        DrawRectangleRoundedLinesEx( { local.x - rim, local.y - rim, local.width + 2.0f * rim,
+                                       local.height + 2.0f * rim },
+                                     0.09f, 8, rim, colours::Gold );
+    ui.unturn();
+}
+
+/** @brief Draws a card's back turned about its middle.
+ *  @param[in] ui the drawing
+ *  @param[in] box where it lies before it is turned
+ *  @param[in] degrees how far it is turned, clockwise
+ */
+void drawBackTurned( const Ui &ui, Rectangle box, float degrees )
+{
+    ui.turn( { box.x + box.width * 0.5f, box.y + box.height * 0.5f }, degrees );
+    ui.drawBack( { -box.width * 0.5f, -box.height * 0.5f, box.width, box.height } );
+    ui.unturn();
+}
+
+/** @brief A speech bubble of paper with a gold rim, its tail pointing at a point below it or beside it.
+ *  @param[in] ui the drawing
+ *  @param[in] box the bubble
+ *  @param[in] tip where the tail points (below the box, or left or right of it)
+ *  @param[in] text the word
+ *  @param[in] size the text's height
+ *  @param[in] alpha how visible it is, 0 to 1
+ *  @param[in] pop how far it has popped up (0.55 to 1; the tail's width)
+ */
+void drawBubble( const Ui &ui, Rectangle box, Vector2 tip, const std::string &text, float size, float alpha, float pop )
+{
+    const Color     paper = Fade( colours::Paper, alpha );
+    const Color     gold  = Fade( colours::Gold, alpha );
+    const Rectangle shade = { box.x + 2.0f, box.y + 5.0f, box.width, box.height };
+    const Rectangle rim   = { box.x - 2.0f, box.y - 2.0f, box.width + 4.0f, box.height + 4.0f };
+    const float     t     = 10.0f * pop, inner = 7.0f * pop;
+    DrawRectangleRounded( shade, 0.6f, 10, Fade( BLACK, 0.3f * alpha ) );
+    DrawRectangleRounded( rim, 0.6f, 10, gold );
+    // The tail from the edge facing the point: the bottom, or the left or right side.
+    Vector2 a, b, a2, b2;
+    if ( tip.y > box.y + box.height )
+    {
+        const float x = std::clamp( tip.x, box.x + 18.0f, box.x + box.width - 18.0f );
+        const float y = box.y + box.height;
+        a = { x - t, y }, b = { x + t, y }, a2 = { x - inner, y - 1.0f }, b2 = { x + inner, y - 1.0f };
+    }
+    else
+    {
+        const float x  = tip.x < box.x ? box.x : box.x + box.width;
+        const float in = tip.x < box.x ? 1.0f : -1.0f;
+        const float y  = std::clamp( tip.y, box.y + 12.0f, box.y + box.height - 12.0f );
+        a = { x, y - t }, b = { x, y + t }, a2 = { x + in, y - inner }, b2 = { x + in, y + inner };
+    }
+    triangle( a, b, { tip.x, tip.y }, gold );
+    DrawRectangleRounded( box, 0.6f, 10, paper );
+    const Vector2 back = { tip.x + ( a.x == b.x ? ( tip.x < box.x ? 3.0f : -3.0f ) : 0.0f ),
+                           tip.y - ( a.x == b.x ? 0.0f : 3.0f ) };
+    triangle( a2, b2, back, paper );
+    ui.draw( text, box.x + box.width * 0.5f, box.y + ( box.height - size ) * 0.5f - 1.0f, size,
+             Fade( colours::Ink, alpha ), AlignE::CENTRE, FontE::SEMIBOLD );
 }
 
 /** @brief The special points of the trick just finished that the player may see (TSR 7.2.3): a Doppelkopf always,
@@ -978,12 +1020,6 @@ void drawCharacterMedal( Vector2 c, int who, float r )
     drawMedal( c, who, 0.0f, r );
 }
 
-Vector2 App::reserveSeat( int seat )
-{
-    static const Vector2 places[] = { { 360.0f, 520.0f }, { 140.0f, 236.0f }, { 360.0f, 236.0f }, { 580.0f, 236.0f } };
-    return places[ std::clamp( seat, 0, doko::PlayerCount - 1 ) ];
-}
-
 void App::freeMedal( Vector2 c, int seat, float radius, float glow ) const
 {
     if ( seat > 0 )
@@ -997,7 +1033,7 @@ void App::freeMedal( Vector2 c, int seat, float radius, float glow ) const
     m_ui.draw( seatName( 0 ), c.x, c.y - size * 0.52f, size, colours::Gold, AlignE::CENTRE );
 }
 
-bool App::freeDeal( float handY, float width )
+bool App::freeDeal( const FanT &fan, const RectT *seats )
 {
     FreeT             &f    = m_free;
     const doko::Round &r    = f.m_round;
@@ -1007,17 +1043,19 @@ bool App::freeDeal( float handY, float width )
         return false;
     const double t        = m_now - f.m_dealAt;
     const double flipFrom = ( DealPackets - 1 ) * DealGap + DealFlight;
-    if ( n == 0 || t >= flipFrom + ( n - 1 ) * FlipGap + FlipTime || m_ui.released() )
+    if ( n == 0 || static_cast<int>( fan.m_cards.size() ) != n || t >= flipFrom + ( n - 1 ) * FlipGap + FlipTime ||
+         m_ui.released() )
     {
         f.m_dealAt = -1.0;
         return false;
     }
-    const float     h     = width * CardRatio;
-    const Vector2   mid   = { CanvasW * 0.5f, handY + h * 0.5f };
-    const Rectangle stack = cardAround( mid, width );
+    // The pile in the middle of the fan.
+    const RectT     middle = fan.m_cards[ n / 2 ];
+    const Rectangle stack  = { middle.m_x + ( n % 2 == 0 ? -fan.m_step * 0.5f : 0.0f ), middle.m_y, fan.m_w, fan.m_h };
     // The dealer deals from the seat; the player from just under the own cards.
-    const Vector2 from = r.m_dealer == 0 ? Vector2{ mid.x, handY + h + 30.0f } : reserveSeat( r.m_dealer );
-    int           home = 0; // packets that have reached the player
+    const Vector2 from = r.m_dealer == 0 ? Vector2{ stack.x + stack.width * 0.5f, stack.y + stack.height + 30.0f }
+                                         : middleOf( seats[ r.m_dealer ] );
+    int home = 0; // packets that have reached the player
     for ( int i = 0; i < DealPackets; ++i )
     {
         const int   seat = ( r.m_dealer + 1 + i ) % doko::PlayerCount;
@@ -1029,14 +1067,14 @@ bool App::freeDeal( float handY, float width )
             ++home;
             continue;
         }
-        const Rectangle start = cardAround( from, PacketW );
-        const Rectangle seatBox = cardAround( reserveSeat( seat ), PacketW * 0.8f );
+        const Rectangle start   = cardAround( from, PacketW );
+        const Rectangle seatBox = cardAround( middleOf( seats[ seat ] ), PacketW * 0.8f );
         if ( seat == 0 )
             m_ui.drawBack( between( start, stack, easeOut( p ) ) );
         else if ( p < 1.0f )
             m_ui.drawBack( between( start, seatBox, easeOut( p ) ) );
         else if ( p < 1.4f )
-            m_ui.drawBack( cardAround( reserveSeat( seat ), seatBox.width * ( 1.4f - p ) / 0.4f ) ); // into the seat
+            m_ui.drawBack( cardAround( middleOf( seats[ seat ] ), seatBox.width * ( 1.4f - p ) / 0.4f ) ); // into it
     }
     if ( t < flipFrom )
     {
@@ -1048,32 +1086,84 @@ bool App::freeDeal( float handY, float width )
     // The hand fans out from the pile and turns open card by card, in the order it will lie in.
     const doko::Game          normal( r.m_rules, r.m_hands, 0 );
     const std::vector<size_t> order = handOrder( hand, &normal );
-    const float               span  = CanvasW - 40.0f - width;
-    const float               step  = n > 1 ? std::min( width + 6.0f, span / ( n - 1 ) ) : 0.0f;
-    const float               left  = ( CanvasW - ( step * ( n - 1 ) + width ) ) * 0.5f;
     for ( int k = 0; k < n; ++k )
     {
         const float     q    = fraction( m_now, f.m_dealAt + flipFrom + k * FlipGap, FlipTime );
-        const Rectangle goal = { left + k * step, handY, width, h };
-        const Rectangle box  = between( stack, goal, easeOut( std::min( 1.0f, q * 1.5f ) ) );
+        const float     e    = easeOut( std::min( 1.0f, q * 1.5f ) );
+        const Rectangle box  = between( stack, rectOf( fan.m_cards[ k ] ), e );
         const float     s    = std::abs( 1.0f - 2.0f * q ); // the card's width while it turns
         if ( s < 0.02f )
             continue;
         const Rectangle thin = { box.x + box.width * ( 1.0f - s ) * 0.5f, box.y, box.width * s, box.height };
         if ( q < 0.5f )
-            m_ui.drawBack( thin );
+            drawBackTurned( m_ui, thin, fan.m_angles[ k ] * e );
         else
-            m_ui.drawCard( hand[ order[ k ] ], thin );
+            drawTurned( m_ui, hand[ order[ k ] ], thin, fan.m_angles[ k ] * e, WHITE, 0.0f, 0.0f );
     }
     return true;
 }
 
+int App::freeHand( const std::vector<doko::Card> &cards, const FanT &fan, const std::vector<doko::Card> &legal,
+                   const std::vector<bool> &raised, const doko::Game &game, std::vector<Rectangle> *boxes )
+{
+    const size_t n = cards.size();
+    if ( boxes )
+        boxes->assign( n, Rectangle{} );
+    if ( n == 0 || fan.m_cards.size() != n )
+        return -1;
+    // The order on screen; the indices stay those of cards.
+    const std::vector<size_t> order = handOrder( cards, &game );
+    const float               raise = std::min( 24.0f, fan.m_w * 0.17f ); // TableLayoutT::m_raise
+    const bool                mouse = m_ui.input() == InputE::MOUSE;
+    int                       hit   = -1;
+    int                       top   = -1; // the card under the mouse or the cursor: drawn last, on top
+    std::vector<Rectangle>    shown( n );
+    std::vector<bool>         ok( n ), rim( n );
+    // First the boxes to tap (in the order of the cards, for the gamepad), then the drawing.
+    for ( size_t at = 0; at < n; ++at )
+    {
+        const size_t i  = order[ at ];
+        ok[ at ]        = std::find( legal.begin(), legal.end(), cards[ i ] ) != legal.end();
+        Rectangle box   = rectOf( fan.m_cards[ at ] );
+        // The visible strip of an overlapped card is what a tap hits; the gamepad goes along the cards to play.
+        Rectangle strip = box;
+        if ( at + 1 < n )
+            strip.width = fan.m_step;
+        const TargetE kind = ok[ at ] ? TargetE::CARD : TargetE::NONE;
+        if ( m_ui.tapped( strip, kind ) )
+            hit = static_cast<int>( i );
+        const bool cursor = kind == TargetE::CARD && m_ui.focused();
+        const bool hover  = ok[ at ] && mouse && CheckCollisionPointRec( m_ui.pointer(), strip );
+        const bool lift   = ( i < raised.size() && raised[ i ] ) || cursor || hover;
+        if ( lift )
+            box.y -= raise;
+        rim[ at ]   = cursor || hover;
+        top         = rim[ at ] ? static_cast<int>( at ) : top;
+        shown[ at ] = box;
+        if ( boxes )
+            ( *boxes )[ i ] = box;
+    }
+    auto drawOne = [&]( size_t at )
+    {
+        const Color tint = legal.empty() || ok[ at ] ? WHITE : Dimmed;
+        drawTurned( m_ui, cards[ order[ at ] ], shown[ at ], fan.m_angles[ at ], tint, rim[ at ] ? 3.0f : 0.0f,
+                    0.0f );
+    };
+    for ( size_t at = 0; at < n; ++at )
+        if ( static_cast<int>( at ) != top )
+            drawOne( at );
+    if ( top >= 0 )
+        drawOne( static_cast<size_t>( top ) );
+    return hit;
+}
+
 void App::freeMotion()
 {
-    FreeT            &f     = m_free;
-    MotionT          &mo    = f.m_motion;
-    const doko::Game &g     = *f.m_round.m_game;
-    const int         count = g.trickIndex() * doko::PlayerCount + g.current().m_played;
+    FreeT              &f     = m_free;
+    MotionT            &mo    = f.m_motion;
+    const doko::Game   &g     = *f.m_round.m_game;
+    const TableLayoutT  l     = tableLayout( m_ui.fit() );
+    const int           count = g.trickIndex() * doko::PlayerCount + g.current().m_played;
     // The sounds waiting for their moment: the swish when the trick starts to glide, the chime once it lies whole.
     if ( mo.m_swishAt > 0.0 && m_now >= mo.m_swishAt )
     {
@@ -1102,20 +1192,19 @@ void App::freeMotion()
     const doko::TrickT &trick = done ? g.tricks().back() : g.current();
     const int           slot  = done ? doko::PlayerCount - 1 : trick.m_played - 1;
     const int           seat  = trick.playerAt( slot );
+    const float         cardW = l.m_trickCard[ 0 ].m_w;
     mo.m_at[ slot ]           = m_now;
     if ( seat == 0 )
     {
-        // From the hand; in the split view from the table's lower edge, the hand being on the other half.
-        Rectangle from = cardAround( { CanvasW * 0.5f, 790.0f }, 100.0f );
+        // From the hand, where the card lay when it was drawn last.
+        Rectangle from = cardAround( middleOf( l.m_hand ), cardW );
         for ( size_t i = 0; i < mo.m_handCards.size() && i < mo.m_handBoxes.size(); ++i )
             if ( mo.m_handCards[ i ] == trick.m_cards[ slot ] )
                 from = mo.m_handBoxes[ i ];
-        if ( m_ui.split() )
-            from = cardAround( { CanvasW * 0.5f, SplitAt - 40.0f }, TrickW * 0.35f );
         mo.m_from[ slot ] = from;
     }
     else
-        mo.m_from[ slot ] = cardAround( medalCentre( seat ), TrickW * 0.2f );
+        mo.m_from[ slot ] = cardAround( middleOf( l.m_seat[ seat ] ), cardW * 0.2f );
     if ( done )
     {
         // The trick shown whole, then gliding to its winner at the end of the time it is shown; without that time
@@ -1132,16 +1221,20 @@ void App::freeMotion()
 
 void App::freeTrick( bool showingLast, int layer )
 {
-    FreeT            &f  = m_free;
-    const MotionT    &mo = f.m_motion;
-    const doko::Game &g  = *f.m_round.m_game;
-    // Where a card of the trick on the table is now: gliding from where it came from, or still.
-    auto place = [&]( int slot, int seat )
+    FreeT             &f  = m_free;
+    const MotionT     &mo = f.m_motion;
+    const doko::Game  &g  = *f.m_round.m_game;
+    const TableLayoutT l  = tableLayout( m_ui.fit() );
+    // Where a card of the trick on the table is now: gliding from where it came from (and turning), or still.
+    auto place = [&]( int slot, int seat, float &angle )
     {
-        const Rectangle rest = freeTrickBox( seat );
+        const Rectangle rest = rectOf( l.m_trickCard[ seat ] );
+        angle                = l.m_trickAngle[ seat ];
         if ( mo.m_at[ slot ] <= Settled )
             return rest;
-        return between( mo.m_from[ slot ], rest, easeOut( fraction( m_now, mo.m_at[ slot ], GlideTime ) ) );
+        const float t = easeOut( fraction( m_now, mo.m_at[ slot ], GlideTime ) );
+        angle *= t;
+        return between( mo.m_from[ slot ], rest, t );
     };
     const bool glides = mo.m_collectTo > 0.0;
     if ( f.m_last && ( glides ? m_now < mo.m_collectTo : showingLast ) )
@@ -1151,28 +1244,29 @@ void App::freeTrick( bool showingLast, int layer )
         // Gliding to the winner it lies under the hand (the player's tricks go there) and the medallions.
         if ( ( layer == 0 ) == collecting )
         {
-            const float     t  = fraction( m_now, mo.m_collectFrom, CollectTime );
-            const float     e  = t * t * ( 3.0f - 2.0f * t );
-            const Rectangle to = trick.m_winner != 0 ? cardAround( medalCentre( trick.m_winner ), TrickW * 0.2f )
-                                 : m_ui.split()      ? cardAround( { CanvasW * 0.5f, SplitAt - 40.0f }, TrickW * 0.25f )
-                                                     : cardAround( { CanvasW * 0.5f, 800.0f }, TrickW * 0.5f );
+            const float     t   = fraction( m_now, mo.m_collectFrom, CollectTime );
+            const float     e   = t * t * ( 3.0f - 2.0f * t );
+            const float     w   = l.m_trickCard[ 0 ].m_w;
+            const Rectangle to  = trick.m_winner != 0
+                                      ? cardAround( middleOf( l.m_seat[ trick.m_winner ] ), w * 0.2f )
+                                      : cardAround( { l.m_hand.m_x + l.m_hand.m_w * 0.5f,
+                                                      l.m_hand.m_y + l.m_hand.m_h * 0.6f },
+                                                    w * 0.5f );
             for ( int i = 0; i < doko::PlayerCount; ++i )
             {
-                const int       seat = trick.playerAt( i );
-                const Rectangle box  = collecting ? between( freeTrickBox( seat ), to, e ) : place( i, seat );
-                // The winning card glows softly once the trick lies whole.
-                if ( !collecting && seat == trick.m_winner )
+                const int seat  = trick.playerAt( i );
+                float     angle = 0.0f;
+                Rectangle box   = place( i, seat, angle );
+                if ( collecting )
                 {
-                    const float k =
-                        mo.m_at[ 3 ] <= Settled ? 1.0f : fraction( m_now, mo.m_at[ 3 ] + GlideTime, 0.25 );
-                    for ( int ring = 0; ring < 3; ++ring )
-                    {
-                        const float out = 3.0f + ring * 3.0f;
-                        DrawRectangleRoundedLinesEx( { box.x - out, box.y - out, box.width + 2 * out, box.height + 2 * out },
-                                                     0.1f, 6, 3.0f, Fade( colours::Gold, k * ( 0.6f - ring * 0.18f ) ) );
-                    }
+                    box = between( rectOf( l.m_trickCard[ seat ] ), to, e );
+                    angle *= 1.0f - e;
                 }
-                m_ui.drawCard( trick.m_cards[ i ], box );
+                // The winning card glows softly once the trick lies whole; the leading card has its gold rim.
+                float glow = 0.0f;
+                if ( !collecting && seat == trick.m_winner )
+                    glow = mo.m_at[ 3 ] <= Settled ? 1.0f : fraction( m_now, mo.m_at[ 3 ] + GlideTime, 0.25 );
+                drawTurned( m_ui, trick.m_cards[ i ], box, angle, WHITE, i == 0 && !collecting ? 3.0f : 0.0f, glow );
             }
             // The special points it brings, once it lies whole: on the lower edge of their card (the index stays
             // free), a Doppelkopf in the middle of the table.
@@ -1180,13 +1274,14 @@ void App::freeTrick( bool showingLast, int layer )
             {
                 const double whole = mo.m_at[ 3 ] <= Settled ? Settled : mo.m_at[ 3 ] + GlideTime;
                 const float  grow  = whole <= Settled ? 1.0f : fraction( m_now, whole, 0.2 );
+                const RectT  low = l.m_trickCard[ 0 ], high = l.m_trickCard[ 2 ];
                 for ( const auto &[ slot, key ] : mo.m_labels )
                 {
-                    Vector2 at = { CanvasW * 0.5f, 426.0f };
+                    Vector2 at = { l.m_hand.m_x + l.m_hand.m_w * 0.5f, ( high.m_y + low.m_y + low.m_h ) * 0.5f };
                     if ( slot >= 0 )
                     {
-                        const Rectangle box = freeTrickBox( trick.playerAt( slot ) );
-                        at                  = { box.x + box.width * 0.5f, box.y + box.height - 10.0f };
+                        const RectT box = l.m_trickCard[ trick.playerAt( slot ) ];
+                        at              = { box.m_x + box.m_w * 0.5f, box.m_y + box.m_h - 10.0f };
                     }
                     drawLabel( m_ui, m_ui.text( key ), at, grow );
                 }
@@ -1195,12 +1290,18 @@ void App::freeTrick( bool showingLast, int layer )
     }
     if ( layer == 1 && !showingLast )
         for ( int i = 0; i < g.current().m_played; ++i )
-            m_ui.drawCard( g.current().m_cards[ i ], place( i, g.current().playerAt( i ) ) );
+        {
+            float           angle = 0.0f;
+            const Rectangle box   = place( i, g.current().playerAt( i ), angle );
+            drawTurned( m_ui, g.current().m_cards[ i ], box, angle, WHITE, i == 0 ? 3.0f : 0.0f, 0.0f );
+        }
 }
 
 void App::freeBubbles()
 {
     std::vector<BubbleT> &bubbles = m_free.m_say.m_bubbles;
+    const TableLayoutT    l       = tableLayout( m_ui.fit() );
+    const float           cw      = m_ui.canvasWidth();
     std::erase_if( bubbles, [&]( const BubbleT &b ) { return m_now >= b.m_at + BubbleTime; } );
     for ( BubbleT &b : bubbles )
     {
@@ -1224,39 +1325,41 @@ void App::freeBubbles()
         // It pops up from its tail's tip, stays, and fades at the end.
         const float pop   = 0.55f + 0.45f * easeOut( fraction( m_now, b.m_at, 0.16 ) );
         const float alpha = 1.0f - fraction( m_now, b.m_at + BubbleTime - 0.4, 0.4 );
-        const float size  = 26.0f * pop;
-        const float w     = std::max( 70.0f, m_ui.width( b.m_text, 26.0f ) + 30.0f ) * pop;
-        const float h     = 40.0f * pop;
-        const float tail  = 9.0f * pop;
-        // The tail's tip sits just above the seat's medallion (for the player above the "Du" label); the box stays
-        // inside the table: at the sides it leans inwards.
-        Vector2 tip;
-        float   left = 0.0f;
+        const float text  = l.m_wide ? 22.0f : 26.0f;
+        const float size  = text * pop;
+        const float w     = std::max( 70.0f, m_ui.width( b.m_text, text, FontE::SEMIBOLD ) + 32.0f ) * pop;
+        const float h     = 42.0f * pop;
+        const float tail  = 10.0f * pop;
+        // The tail points at the seat's medallion: from above at the sides (in landscape from its inner top
+        // corner), from the left at the opposite seat, from above the hand at the player. The box stays on the
+        // canvas.
+        const Vector2 c = middleOf( l.m_seat[ b.m_seat ] );
+        const float   r = l.m_medalR;
+        Vector2       tip;
+        Rectangle     box;
         if ( b.m_seat == 0 )
         {
-            tip  = { 252.0f, 534.0f };
-            left = 284.0f - w;
+            tip = { l.m_hand.m_x + 72.0f, l.m_turn.m_y + l.m_turn.m_h + 4.0f };
+            box = { l.m_hand.m_x + 24.0f, tip.y - tail - h, w, h };
+        }
+        else if ( b.m_seat == 2 )
+        {
+            tip = { c.x - r - 4.0f, c.y };
+            box = { tip.x - tail - w, c.y - h * 0.5f, w, h };
+        }
+        else if ( l.m_wide )
+        {
+            const float in = b.m_seat == 1 ? 1.0f : -1.0f;
+            tip            = { c.x + in * r * 0.7f, c.y - r * 0.7f - 2.0f };
+            box            = { b.m_seat == 1 ? tip.x - 14.0f : tip.x + 14.0f - w, tip.y - tail - h, w, h };
         }
         else
         {
-            const Vector2 c = medalCentre( b.m_seat );
-            tip             = { c.x, c.y - MedalR - 4.0f };
-            left            = b.m_seat == 1 ? 8.0f : b.m_seat == 3 ? CanvasW - 8.0f - w : c.x - w * 0.5f;
+            tip = { c.x, c.y - r - 6.0f };
+            box = { b.m_seat == 1 ? 8.0f : cw - 8.0f - w, tip.y - tail - h, w, h };
         }
-        const Rectangle box = { left, tip.y - tail - h, w, h };
-        const Color     paper = Fade( colours::Paper, alpha );
-        const Color     gold  = Fade( colours::Gold, alpha );
-        const Rectangle shade = { box.x + 2.0f, box.y + 4.0f, box.width, box.height };
-        const Rectangle rim   = { box.x - 2.0f, box.y - 2.0f, box.width + 4.0f, box.height + 4.0f };
-        const float     foot  = box.y + h;
-        DrawRectangleRounded( shade, 0.6f, 10, Fade( BLACK, 0.3f * alpha ) );
-        DrawRectangleRounded( rim, 0.6f, 10, gold );
-        triangle( { tip.x - 10.0f * pop, foot }, { tip.x + 10.0f * pop, foot }, { tip.x, tip.y + 3.0f }, gold );
-        DrawRectangleRounded( box, 0.6f, 10, paper );
-        triangle( { tip.x - 7.0f * pop, box.y + h - 1.0f }, { tip.x + 7.0f * pop, box.y + h - 1.0f },
-                  { tip.x, tip.y - 1.0f }, paper );
-        m_ui.draw( b.m_text, box.x + w * 0.5f, box.y + ( h - size ) * 0.5f - 1.0f, size, Fade( colours::Ink, alpha ),
-                   AlignE::CENTRE );
+        box.x = std::clamp( box.x, 8.0f, cw - 8.0f - box.width );
+        drawBubble( m_ui, box, tip, b.m_text, size, alpha, pop );
     }
 }
 
@@ -1265,47 +1368,69 @@ void App::freeSeats()
     const doko::Round    &r = m_free.m_round;
     const doko::Game     &g = *r.m_game;
     const doko::PartyView view( g, 0 );
+    const TableLayoutT    l = tableLayout( m_ui.fit() );
     // The glow of the player to move breathes slowly.
-    const float glow  = 0.75f + 0.25f * std::sin( static_cast<float>( m_now ) * 2.6f );
-    auto        party = [&]( int seat )
-    {
-        const std::optional<doko::PartyE> p = view.partyOf( seat );
-        return p ? m_ui.text( "party." + std::to_string( static_cast<int>( *p ) ) ) : std::string();
-    };
+    const float glow = 0.75f + 0.25f * std::sin( static_cast<float>( m_now ) * 2.6f );
     for ( int seat = 1; seat < doko::PlayerCount; ++seat )
     {
-        const Vector2 c    = medalCentre( seat );
+        const Vector2 c    = middleOf( l.m_seat[ seat ] );
+        const float   rad  = l.m_medalR;
         const bool    move = seat == g.toPlay() && !g.isOver();
         const int     held = static_cast<int>( g.hand( seat ).size() );
-        if ( seat == 2 )
+        drawMedal( c, r.characterAt( seat ), move ? glow : 0.0f, rad );
+        // The name, the party when the player knows it, the cards still held.
+        const std::string name  = seatName( seat );
+        const Color       ink   = move ? theme::TitleGold : theme::Cream;
+        const std::string cards = m_ui.text( held == 1 ? "free.card_left" : "free.cards_left",
+                                             { std::to_string( held ) } );
+        const std::optional<doko::PartyE> p = view.partyOf( seat );
+        const std::string party = p ? m_ui.text( "party." + std::to_string( static_cast<int>( *p ) ) ) : "";
+        const Color partyInk    = p && *p == doko::PartyE::RE ? theme::GoldText : theme::Kontra;
+        const float nameSize = l.m_wide ? 20.0f : 24.0f, lineSize = l.m_wide ? 16.0f : 20.0f;
+        if ( l.m_nameBeside && seat == 2 )
         {
-            drawBacks( m_ui, { c.x - MedalR - 70.0f, c.y - 20.0f }, held );
-            drawMedal( c, r.characterAt( seat ), move ? glow : 0.0f );
-            m_ui.draw( seatName( seat ), c.x + MedalR + 16.0f, c.y - 27.0f, 24.0f, move ? colours::Gold : colours::Light );
-            m_ui.draw( party( seat ), c.x + MedalR + 16.0f, c.y + 1.0f, 20.0f, colours::Soft );
+            const float x = c.x + rad + 14.0f;
+            m_ui.draw( name, x, c.y - 30.0f, nameSize, ink, AlignE::LEFT, FontE::SEMIBOLD );
+            float at = x;
+            if ( !party.empty() )
+            {
+                m_ui.draw( party + " · ", at, c.y + 3.0f, lineSize, partyInk, AlignE::LEFT, FontE::MEDIUM );
+                at += m_ui.width( party + " · ", lineSize, FontE::MEDIUM );
+            }
+            m_ui.draw( cards, at, c.y + 3.0f, lineSize, theme::Soft );
+        }
+        else if ( seat == 2 )
+        {
+            // One line under the medallion: the trick lies just below.
+            const std::string rest = " · " + ( party.empty() ? "" : party + " · " ) + cards;
+            const float total = m_ui.width( name, nameSize, FontE::SEMIBOLD ) + m_ui.width( rest, lineSize + 2.0f );
+            const float x     = c.x - total * 0.5f;
+            const float y     = c.y + rad + 4.0f;
+            m_ui.draw( name, x, y, nameSize, ink, AlignE::LEFT, FontE::SEMIBOLD );
+            m_ui.draw( rest, x + m_ui.width( name, nameSize, FontE::SEMIBOLD ), y + 2.0f, lineSize + 2.0f,
+                       theme::Soft );
         }
         else
         {
-            drawBacks( m_ui, { c.x, c.y - MedalR - 72.0f }, held );
-            drawMedal( c, r.characterAt( seat ), move ? glow : 0.0f );
-            m_ui.draw( seatName( seat ), c.x, c.y + MedalR + 10.0f, 22.0f, move ? colours::Gold : colours::Light,
-                       AlignE::CENTRE );
-            m_ui.draw( party( seat ), c.x, c.y + MedalR + 36.0f, 20.0f, colours::Soft, AlignE::CENTRE );
+            const float y = c.y + rad + 6.0f;
+            m_ui.draw( name, c.x, y, nameSize, ink, AlignE::CENTRE, FontE::SEMIBOLD );
+            if ( l.m_wide )
+            {
+                // Party and cards on one line, the party in its colour.
+                const std::string lead = party.empty() ? "" : party + " · ";
+                const float       wl   = m_ui.width( lead, lineSize, FontE::MEDIUM );
+                const float       x    = c.x - ( wl + m_ui.width( cards, lineSize ) ) * 0.5f;
+                m_ui.draw( lead, x, y + 26.0f, lineSize, partyInk, AlignE::LEFT, FontE::MEDIUM );
+                m_ui.draw( cards, x + wl, y + 26.0f, lineSize, theme::Soft );
+            }
+            else
+            {
+                if ( !party.empty() )
+                    m_ui.draw( party, c.x, y + 30.0f, lineSize, partyInk, AlignE::CENTRE, FontE::MEDIUM );
+                m_ui.draw( cards, c.x, y + ( party.empty() ? 30.0f : 54.0f ), lineSize, theme::Soft, AlignE::CENTRE );
+            }
         }
     }
-    // The player: the name beside the own card, on a soft gold ground when it is the player's turn.
-    std::string label = seatName( 0 );
-    if ( !party( 0 ).empty() )
-        label += " · " + party( 0 );
-    const float x = 284.0f, y = 540.0f, size = 26.0f;
-    const bool  mine = g.toPlay() == 0 && !g.isOver();
-    if ( mine )
-    {
-        const float w = m_ui.width( label, size );
-        DrawRectangleRounded( { x - w - 16.0f, y - 6.0f, w + 32.0f, size + 14.0f }, 1.0f, 12,
-                              Fade( colours::Gold, 0.22f * glow ) );
-    }
-    m_ui.draw( label, x, y, size, mine ? colours::Gold : colours::Light, AlignE::RIGHT );
 }
 
 } // namespace app
