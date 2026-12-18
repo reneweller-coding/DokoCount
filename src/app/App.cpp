@@ -104,10 +104,19 @@ App::App( Ui &ui, const OptionsT &options )
         m_auto           = trainer::SimLearner( strong, 11 );
         m_seed           = 1;
     }
-    if ( m_options.m_screen == "kladde" )
-        m_screen = ScreenE::KLADDE;
-    else if ( m_options.m_screen == "log" )
+    if ( m_options.m_screen == "kladde" || m_options.m_screen == "kladdeend" )
+        m_area = AreaE::KLADDE;
+    else if ( m_options.m_screen == "log" || m_options.m_screen == "logtyped" )
+    {
+        m_area   = AreaE::MORE; // the log returns to „Mehr“
         m_screen = ScreenE::LOG;
+        if ( m_options.m_screen == "logtyped" )
+        {
+            m_logOwn         = "96";
+            m_logActual      = "1";
+            m_logActualField = true;
+        }
+    }
     else if ( m_options.m_screen == "settings" || m_options.m_screen == "holdmehr" )
         m_area = AreaE::MORE;
     else if ( m_options.m_screen == "holdmanual" || m_options.m_screen == "holdcredits" )
@@ -126,10 +135,13 @@ App::App( Ui &ui, const OptionsT &options )
         m_area       = m_options.m_screen[ 10 ] == 'M' ? AreaE::MORE : AreaE::LEARN;
         m_pageScroll = -100000.0f;
     }
-    else if ( m_options.m_screen == "stats" )
-        m_screen = ScreenE::STATS;
-    else if ( m_options.m_screen == "handentry" )
+    else if ( m_options.m_screen == "stats" || m_options.m_screen == "statsend" )
+        m_area = AreaE::STATS;
+    else if ( m_options.m_screen.rfind( "hand", 0 ) == 0 ) // handentry, handfresh, handbusy
+    {
+        m_area   = AreaE::MORE;
         m_screen = ScreenE::HANDENTRY;
+    }
     else if ( m_options.m_screen == "title" )
         m_screen = ScreenE::TITLE;
     else if ( m_options.m_screen == "bausteine" )
@@ -139,7 +151,7 @@ App::App( Ui &ui, const OptionsT &options )
         m_screen    = ScreenE::INTRO;
         m_introPage = m_options.m_screen.size() > 5 ? m_options.m_screen[ 5 ] - '1' : 0;
     }
-    else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice, freetip
+    else if ( m_options.m_screen.rfind( "free", 0 ) == 0 ) // free, freereview, freestelle, freepractice, freewait …
         startFreeGame();
     if ( m_options.m_lesson == "probe" )
         startProbe();
@@ -190,8 +202,24 @@ bool App::frame()
     if ( IsKeyPressed( KEY_BACK ) || IsKeyPressed( KEY_ESCAPE ) || m_ui.padBack() )
     {
         // Back: out of a course's lessons or a page of „Mehr“, then from an area to „Lernen“, from there it quits.
+        // The review goes back to its list (portrait) or where it came from; the statistics opened from a game's
+        // result back to it; the intro a page back.
         if ( m_screen == ScreenE::TITLE )
             m_quit = true;
+        else if ( m_screen == ScreenE::REVIEW )
+        {
+            if ( m_ui.layer() != CanvasE::LANDSCAPE && m_reviewPick >= 0 )
+                m_reviewPick = -1;
+            else
+                m_screen = m_reviewBack;
+        }
+        else if ( m_screen == ScreenE::INTRO && m_introPage > 0 )
+            --m_introPage;
+        else if ( m_screen == ScreenE::HOME && m_area == AreaE::STATS && m_statsBack == ScreenE::FREE )
+        {
+            m_statsBack = ScreenE::HOME;
+            m_screen    = ScreenE::FREE;
+        }
         else if ( m_screen != ScreenE::HOME )
             m_screen = ScreenE::HOME;
         else if ( m_courseOpen != 0 || m_morePage != MorePageE::MAIN )
@@ -208,11 +236,8 @@ bool App::frame()
     // Start on the gamepad: home from anywhere, but it never quits.
     if ( m_ui.padHome() )
         m_screen = ScreenE::HOME;
-    // The canvas once the screen of this frame is known.
-    if ( canvasOf() == CanvasE::LANDSCAPE )
-        m_ui.beginFrame( CanvasE::LANDSCAPE );
-    else
-        m_ui.beginFrame( true, seamOf() );
+    // Every screen is drawn for the canvas of 1.4: landscape on a wide window, portrait otherwise.
+    m_ui.beginFrame( CanvasE::LANDSCAPE );
 
     if ( m_screen != m_shownScreen )
     {
@@ -229,11 +254,9 @@ bool App::frame()
     case ScreenE::HOME: home(); break;
     case ScreenE::SESSION: session(); break;
     case ScreenE::RESULT: result(); break;
-    case ScreenE::KLADDE: kladde(); break;
     case ScreenE::LOG: logScreen(); break;
     case ScreenE::FREE: freePlay(); break;
     case ScreenE::REVIEW: reviewScreen(); break;
-    case ScreenE::STATS: statsScreen(); break;
     case ScreenE::HANDENTRY: handEntry(); break;
     case ScreenE::BAUSTEINE: bausteine(); break;
     }
@@ -244,41 +267,25 @@ bool App::frame()
     drawTransition();
     if ( m_now < m_toastUntil )
     {
+        // A short message as a floating glass pill near the foot, above the hint line and the bar.
         const float w = m_ui.canvasWidth(), h = m_ui.canvasHeight();
-        DrawRectangleRounded( { 60.0f, h - 100.0f, w - 120.0f, 70.0f }, 1.0f, 16, Fade( theme::FeltDark, 0.92f ) );
-        m_ui.draw( m_toast, w * 0.5f, h - 82.0f, 32.0f, colours::Gold, AlignE::CENTRE );
+        const bool  wide = m_ui.layer() == CanvasE::LANDSCAPE;
+        const float size = wide ? 20.0f : 24.0f, room = w - ( wide ? 160.0f : 64.0f );
+        const float text = m_ui.fitted( m_toast, size, room - 48.0f, FontE::MEDIUM );
+        const float tw   = std::min( room, m_ui.width( m_toast, text, FontE::MEDIUM ) + 48.0f );
+        const float th   = wide ? 52.0f : 64.0f;
+        const Rectangle box = { ( w - tw ) * 0.5f, h - ( wide ? HintH + 24.0f : BarH + 24.0f ) - th, tw, th };
+        m_ui.shadow( box, th * 0.5f, 22.0f, 0.45f, 8.0f );
+        DrawRectangleRounded( box, 1.0f, 24, Fade( theme::FeltDark, 0.94f ) );
+        DrawRectangleRoundedLinesEx( box, 1.0f, 24, 1.5f, Fade( theme::Gold, 0.55f ) );
+        m_ui.draw( m_toast, w * 0.5f, box.y + ( th - text ) * 0.5f - 1.0f, text, theme::GoldText, AlignE::CENTRE,
+                   FontE::MEDIUM );
     }
     m_ui.endCanvas();
     BeginDrawing();
     ClearBackground( ColorBrightness( m_ui.felt(), -0.3f ) );
     m_ui.present();
     return !m_quit;
-}
-
-CanvasE App::canvasOf() const
-{
-    switch ( m_screen )
-    {
-    case ScreenE::HOME:
-    case ScreenE::TITLE:
-    case ScreenE::FREE:
-    case ScreenE::SESSION:
-    case ScreenE::RESULT:
-    case ScreenE::BAUSTEINE: return CanvasE::LANDSCAPE;
-    default: return CanvasE::SPLIT;
-    }
-}
-
-float App::seamOf() const
-{
-    switch ( m_screen )
-    {
-    case ScreenE::KLADDE: return 650.0f;
-    case ScreenE::STATS: return 668.0f;
-    case ScreenE::LOG: return 547.0f;
-    case ScreenE::REVIEW: return m_reviewPick >= 0 && m_review ? SplitAt : 640.0f;
-    default: return SplitAt;
-    }
 }
 
 void App::musicFrame()

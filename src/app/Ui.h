@@ -1,16 +1,15 @@
 /** @file Ui.h
  *  @brief What the screens share: the virtual canvas, texts, the font, card pictures, buttons and sounds.
  *
- *  Everything is drawn on a canvas (Canvas.h) that is then shown in the window. The screens of 1.3 draw on 720 x
- *  1280: in portrait as a whole, with bars at the sides; in landscape split in two at a seam (700 at the table): the
- *  top part on the left, the rest on the right. Screens of the look of 1.4 opt into the landscape canvas
- *  (beginFrame( CanvasE::LANDSCAPE )): 1280 x 720 to 800 on a wide window, 720 x 1280 otherwise, without a seam.
- *  The canvas texture has about twice the window's pixels and is reduced when shown (smooth edges and text). The
- *  felt with its lamp light is drawn over the whole window, so it fills the bars and the halves join without an
- *  edge. Touch and mouse are mapped back onto the canvas. A gamepad moves a focus between everything that can be
- *  tapped (D-pad or left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder buttons go along the
- *  hand (Steam Deck). The focus shows once the gamepad is used (on the Steam Deck from the start) and hides again on
- *  touch or mouse. Ui remembers the kind of input used last (input()); hover effects and the hint line follow it.
+ *  Everything is drawn on a canvas (Canvas.h) that is then shown in the window: 1280 x 720 to 800 on a wide window,
+ *  720 x 1280 otherwise (beginFrame( CanvasE::LANDSCAPE )); each screen draws into the rectangles its layout gives for
+ *  the canvas of the frame (Layout.h). The canvas texture has about twice the window's pixels and is reduced when
+ *  shown (smooth edges and text). The felt with its lamp light is drawn over the whole window, so it fills the bars
+ *  beside the canvas without an edge. Touch and mouse are mapped back onto the canvas. A gamepad moves a focus between
+ *  everything that can be tapped (D-pad or left stick, Focus.h), A taps it, B goes back, Start goes home, the shoulder
+ *  buttons go along the hand (Steam Deck). The focus shows once the gamepad is used (on the Steam Deck from the start)
+ *  and hides again on touch or mouse. Ui remembers the kind of input used last (input()); hover effects and the hint
+ *  line follow it.
  *
  *  @author DokoCount
  */
@@ -32,10 +31,7 @@
 namespace app
 {
 
-constexpr float CanvasW   = PortraitW;     ///< the width of the canvas of the old screens (SPLIT, PORTRAIT)
-constexpr float CanvasH   = PortraitH;     ///< the height of the canvas of the old screens (SPLIT, PORTRAIT)
 constexpr float CardRatio = 91.0f / 59.0f; ///< height over width of a Doppelkopf card
-constexpr float SplitAt   = 700.0f;        ///< in the split landscape view: where the canvas is cut
 
 /** The colours of the screens of 1.3, now names for the palette of Theme.h. */
 namespace colours
@@ -167,21 +163,14 @@ public:
     /** @brief Frees everything loaded. */
     void unload();
 
-    /** @brief Fits the canvas to the window and reads the gamepad; call at the start of each frame.
-     *  @param[in] split the screen may be split in landscape (every screen is)
-     *  @param[in] seam where the canvas is cut in the split view (300 to 980); nothing may cross it
-     */
-    void beginFrame( bool split, float seam = SplitAt );
-
-    /** @brief Fits the new canvas to the window and reads the input; call at the start of each frame of a screen
-     *         that is drawn for the landscape canvas.
+    /** @brief Fits the canvas to the window and reads the input; call at the start of each frame.
      *  @param[in] wanted LANDSCAPE: 1280 x 720 to 800 on a wide window, 720 x 1280 otherwise; PORTRAIT: always
-     *             720 x 1280 (SPLIT counts as LANDSCAPE)
+     *             720 x 1280
      */
     void beginFrame( CanvasE wanted );
 
     /** @brief The canvas of this frame.
-     *  @return SPLIT, PORTRAIT or LANDSCAPE
+     *  @return PORTRAIT or LANDSCAPE
      */
     CanvasE layer() const { return m_fit.m_layer; }
 
@@ -223,16 +212,6 @@ public:
      *  @return the scale
      */
     float scale() const { return m_scale; }
-
-    /** @brief Whether this frame shows the canvas split in two (landscape): nothing may then cross SplitAt.
-     *  @return true then
-     */
-    bool split() const { return m_split; }
-
-    /** @brief Where the split view cuts the canvas this frame (SplitAt unless the screen chose another).
-     *  @return the canvas y of the cut
-     */
-    float seam() const { return m_seam; }
 
     /** @brief Whether the gamepad's B button asks to go back this frame.
      *  @return true then
@@ -557,8 +536,7 @@ public:
     float keyCap( const std::string &key, float x, float cy, float size = 26.0f ) const;
 
     /** @brief Draws the felt: the lamp light from the top middle to the dark rim, with a fine grain; the same
-     *         texture lies under the whole window, so the canvas (and both halves of the split view) join it without
-     *         an edge.
+     *         texture lies under the whole window, so the canvas joins it without an edge.
      *  @param[in] alpha how opaque (below 1 for the fade between screens)
      */
     void drawBackground( float alpha = 1.0f ) const;
@@ -589,18 +567,6 @@ public:
      *  @return true when something was tapped this frame
      */
     bool tappedNow( Rectangle &box ) const;
-
-    /** @brief A button of the screens of 1.3, drawn as a pill of 1.4: a gold fill (colours::Gold) makes it the
-     *         primary pill, any other the secondary (glass); the fill's alpha fades it. The text shrinks to fit.
-     *  @param[in] box where
-     *  @param[in] label its text
-     *  @param[in] size the text's height
-     *  @param[in] enabled whether it reacts
-     *  @param[in] fill its colour (gold or not, and how opaque)
-     *  @return true when tapped
-     */
-    bool button( Rectangle box, const std::string &label, float size = 40.0f, bool enabled = true,
-                 Color fill = colours::Paper ) const;
 
     /** @brief Whether the pointer was released over a box, or the gamepad tapped it; the box becomes a place the
      *         gamepad's focus can go to.
@@ -738,24 +704,10 @@ private:
      */
     PressT pressOf( Rectangle box, bool enabled ) const;
 
-    /** @brief Draws a pill (pill(), button()).
-     *  @param[in] box where
-     *  @param[in] label its text
-     *  @param[in] rank primary or secondary
-     *  @param[in] icon the icon before the text, or IconE::NONE
-     *  @param[in] enabled whether it reacts
-     *  @param[in] size the text's height (0: from the height)
-     *  @param[in] alpha how opaque the whole, 0 to 1
-     *  @param[in] radius the corner radius (half the height for a pill)
-     *  @return true when tapped
-     */
-    bool pillWith( Rectangle box, const std::string &label, PillE rank, IconE icon, bool enabled, float size,
-                   float alpha, float radius ) const;
-
     /** @brief Reads which kind of input was used this frame. */
     void readInput();
 
-    /** @brief Reads the gamepad (or the autoplay's script of it) and moves the focus; the end of both beginFrame(). */
+    /** @brief Reads the gamepad (or the autoplay's script of it) and moves the focus; the end of beginFrame(). */
     void readPad();
 
     /** @brief Makes the canvas texture fit this frame's canvas and detail (made anew when either changed). */
@@ -814,8 +766,6 @@ private:
     mutable float                      m_nextRadius = -1.0f; ///< the radius of the box handed to tapped() next
     mutable double                     m_pressAt  = -1.0;   ///< when a box was last tapped (the press motion)
     mutable Rectangle                  m_pressBox = {};     ///< and that box
-    bool                               m_split    = false;  ///< the landscape view split in two
-    float                              m_seam     = SplitAt; ///< where the split view cuts the canvas
     RenderTexture2D                    m_canvas   = {};     ///< the canvas
     mutable std::vector<Rectangle>     m_targets;           ///< the boxes that could be tapped this frame
     mutable std::vector<TargetE>       m_kinds;             ///< and what each is

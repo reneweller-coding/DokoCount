@@ -50,7 +50,8 @@ CLIPS = {
     "tip": dict(args=["--screen", "freetip", "--from", "tip"], seconds=16),
     "aids": dict(args=["--screen", "freeaids"], seconds=24),
     "review": dict(args=["--screen", "freepractice", "--from", "review"], seconds=34),
-    "kladde": dict(args=["--screen", "kladde"], seconds=7),
+    # the Kladde scrolled to its end: the medals (since 1.4 the Kladde is a page of the home screen that scrolls)
+    "kladde": dict(args=["--screen", "kladdeend"], seconds=7),
     # the gameplay video: a whole game played the way a beginner would (so that the review has something to say),
     # its result, the review of the first mistake; then two lessons
     "game": dict(args=["--screen", "freestelle", "--until", "detail:12"], seconds=480, choices={"free.ask": "often"}),

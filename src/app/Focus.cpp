@@ -68,7 +68,7 @@ int bestAhead( const std::vector<FocusBoxT> &boxes, int from, int dx, int dy, in
         const float gap    = dx != 0 ? gapBetween( s.m_y, s.m_y + s.m_h, b.m_y, b.m_y + b.m_h )
                                      : gapBetween( s.m_x, s.m_x + s.m_w, b.m_x, b.m_x + b.m_w );
         const float across = std::fabs( dx != 0 ? cy : cx );
-        // Up and down do not jump far to the side (in the split view: not from the right half to the left one).
+        // Up and down do not jump far to the side (not from one column of panels to the other).
         if ( dy != 0 && gap > MaxSideGap )
             continue;
         // Left and right stay in the row when there is a box in it (a row of cards above a row of tiles).

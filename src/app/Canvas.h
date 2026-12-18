@@ -2,15 +2,13 @@
  *  @brief The canvases the screens draw on and how they lie in the window, and rectangles for layouts; no raylib, so
  *         the tests can check it.
  *
- *  Three layers (docs/PLAN_1.4.md section 4):
- *  - SPLIT: the canvas of 1.3, 720 x 1280, in landscape cut at a seam into two halves side by side (the screens that
- *    are not converted yet; Ui does that part);
+ *  Two layers (docs/PLAN_1.4.md section 4):
  *  - PORTRAIT: 720 x 1280 as a whole, bars at the sides;
  *  - LANDSCAPE: 1280 wide and 720 to 800 high, so that the felt fills a window of 16:9 to 16:10; on a wider window the
  *    canvas stays 1280 x 720 in the middle (the felt is drawn over the whole window anyway).
  *
- *  A screen that opts into the new canvas asks for LANDSCAPE; it gets LANDSCAPE on a window wider than 1.1 times its
- *  height and PORTRAIT otherwise. The canvas is rendered at twice the window's pixels where the graphics memory
+ *  The screens ask for LANDSCAPE; they get LANDSCAPE on a window wider than 1.1 times its height and PORTRAIT
+ *  otherwise. The canvas is rendered at twice the window's pixels where the graphics memory
  *  allows (detail), so text and round edges are smoothed by the reduction when it is shown.
  *
  *  @author DokoCount
@@ -25,7 +23,6 @@ namespace app
 /** Which canvas a frame is drawn on. */
 enum class CanvasE
 {
-    SPLIT,      ///< 720 x 1280, in landscape cut in two halves side by side (the old screens)
     PORTRAIT,   ///< 720 x 1280 as a whole
     LANDSCAPE   ///< 1280 x 720 to 800
 };
@@ -67,7 +64,7 @@ inline bool isWide( float w, float h )
     return w > h * WideFrom;
 }
 
-/** @brief Fits a canvas into a window (not SPLIT: Ui does that one).
+/** @brief Fits a canvas into a window.
  *  @param[in] wanted LANDSCAPE (landscape on a wide window, else portrait) or PORTRAIT (always)
  *  @param[in] w the window's width in pixels
  *  @param[in] h the window's height in pixels

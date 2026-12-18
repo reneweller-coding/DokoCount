@@ -14,7 +14,7 @@
 namespace app
 {
 
-/** A box the focus can go to, in the coordinates the player sees (the split view already unfolded). */
+/** A box the focus can go to, in canvas units. */
 struct FocusBoxT
 {
     float m_x    = 0.0f;  ///< the left edge

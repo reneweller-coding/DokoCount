@@ -515,34 +515,8 @@ void Ui::unload()
         UnloadRenderTexture( m_canvas );
 }
 
-void Ui::beginFrame( bool split, float seam )
-{
-    const float w = static_cast<float>( GetScreenWidth() );
-    const float h = static_cast<float>( GetScreenHeight() );
-    m_split       = split && isWide( w, h );
-    m_seam        = std::clamp( seam, 300.0f, CanvasH - 300.0f );
-    if ( m_split )
-    {
-        const float tallest = std::max( m_seam, CanvasH - m_seam );
-        m_scale             = std::min( w / ( 2.0f * CanvasW ), h / tallest );
-        m_offset            = { ( w - 2.0f * CanvasW * m_scale ) * 0.5f, ( h - tallest * m_scale ) * 0.5f };
-    }
-    else
-    {
-        m_scale  = std::min( w / CanvasW, h / CanvasH );
-        m_offset = { ( w - CanvasW * m_scale ) * 0.5f, ( h - CanvasH * m_scale ) * 0.5f };
-    }
-    m_fit = { m_split ? CanvasE::SPLIT : CanvasE::PORTRAIT, CanvasW, CanvasH, m_scale, m_offset.x, m_offset.y };
-    readInput();
-    fitTexture();
-    fitFelt();
-    readPad();
-}
-
 void Ui::beginFrame( CanvasE wanted )
 {
-    m_split  = false;
-    m_seam   = SplitAt;
     m_fit    = fitCanvas( wanted == CanvasE::PORTRAIT ? CanvasE::PORTRAIT : CanvasE::LANDSCAPE,
                           static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) );
     m_scale  = m_fit.m_scale;
@@ -716,21 +690,14 @@ void Ui::readPad()
     }
     std::vector<FocusBoxT> boxes( last.size() );
     for ( size_t i = 0; i < last.size(); ++i )
-    {
-        // In the split view the boxes lie as the player sees them: the bottom part to the right of the top.
-        const Rectangle r     = last[ i ];
-        const bool      right = m_split && r.y + r.height * 0.5f >= m_seam;
-        boxes[ i ] = { r.x + ( right ? CanvasW : 0.0f ), r.y - ( right ? m_seam : 0.0f ), r.width, r.height,
-                       kinds[ i ] == TargetE::CARD };
-    }
+        boxes[ i ] = { last[ i ].x, last[ i ].y, last[ i ].width, last[ i ].height, kinds[ i ] == TargetE::CARD };
     const bool same = m_focusAt >= 0 && m_focusAt < static_cast<int>( last.size() ) && last.size() == m_focusOf &&
                       std::fabs( last[ m_focusAt ].width - m_focus.width ) < 1.0f &&
                       std::fabs( last[ m_focusAt ].height - m_focus.height ) < 1.0f;
     if ( !same )
     {
-        const bool  right = m_split && m_focus.y + m_focus.height * 0.5f >= m_seam;
-        const float fx    = m_focus.x + m_focus.width * 0.5f + ( right ? CanvasW : 0.0f );
-        const float fy    = m_focus.y + m_focus.height * 0.5f - ( right ? m_seam : 0.0f );
+        const float fx    = m_focus.x + m_focus.width * 0.5f;
+        const float fy    = m_focus.y + m_focus.height * 0.5f;
         // At first: the hand's first card, else the box at the top left.
         const int card    = nextCard( boxes, -1, 1 );
         const bool  prefer = preferred >= 0 && preferred < static_cast<int>( last.size() );
@@ -829,15 +796,8 @@ void Ui::endCanvas()
         const float     radius = m_focusAt < static_cast<int>( m_radii.size() ) ? m_radii[ m_focusAt ] : 16.0f;
         const Rectangle r      = { f.x - 6, f.y - 6, f.width + 12, f.height + 12 };
         const Rectangle outer  = { r.x - 4, r.y - 4, r.width + 8, r.height + 8 };
-        // In the split view the ring stays in the half of its box.
-        const bool top = f.y + f.height * 0.5f < m_seam;
-        if ( m_split )
-            clip( top ? Rectangle{ 0.0f, 0.0f, CanvasW, m_seam }
-                      : Rectangle{ 0.0f, m_seam, CanvasW, CanvasH - m_seam } );
         DrawRectangleRoundedLinesEx( r, roundness( r, radius + 6.0f ), 24, 4.0f, theme::Gold );
         DrawRectangleRoundedLinesEx( outer, roundness( outer, radius + 10.0f ), 24, 3.0f, Fade( theme::Gold, 0.3f ) );
-        if ( m_split )
-            EndScissorMode();
     }
     EndMode2D();
     EndTextureMode();
@@ -853,24 +813,12 @@ void Ui::present() const
                         { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
                         { 0, 0 }, 0.0f, WHITE );
     }
-    const Texture2D &t    = m_canvas.texture;
-    auto             part = [&]( float top, float height, Vector2 at )
-    {
-        // Render textures lie upside down: the source counts from the bottom, with a negative height. At the seam
-        // of the split view a texel and a half is left out (the seam need not fall on a texel's edge), so neither the
-        // other half's felt nor the filter reaches across.
-        const float     cutTop = top > 0.0f ? 1.5f : 0.0f, cutBottom = top + height < m_fit.m_h ? 1.5f : 0.0f;
-        const Rectangle source = { 0.0f, t.height - ( top + height ) * m_detail + cutBottom,
-                                   static_cast<float>( t.width ), -height * m_detail + cutTop + cutBottom };
-        DrawTexturePro( t, source, { at.x, at.y, m_fit.m_w * m_scale, height * m_scale }, { 0, 0 }, 0.0f, WHITE );
-    };
-    if ( m_split )
-    {
-        part( 0.0f, m_seam, m_offset );
-        part( m_seam, CanvasH - m_seam, { m_offset.x + CanvasW * m_scale, m_offset.y } );
-    }
-    else
-        part( 0.0f, m_fit.m_h, m_offset );
+    // Render textures lie upside down: the source counts from the bottom, with a negative height.
+    const Texture2D &t      = m_canvas.texture;
+    const Rectangle  source = { 0.0f, t.height - m_fit.m_h * m_detail, static_cast<float>( t.width ),
+                                -m_fit.m_h * m_detail };
+    DrawTexturePro( t, source, { m_offset.x, m_offset.y, m_fit.m_w * m_scale, m_fit.m_h * m_scale }, { 0, 0 }, 0.0f,
+                    WHITE );
 }
 
 void Ui::clip( Rectangle area ) const
@@ -883,14 +831,7 @@ void Ui::clip( Rectangle area ) const
 Vector2 Ui::pointer() const
 {
     const Vector2 p = GetMousePosition();
-    if ( m_split )
-    {
-        const float half = CanvasW * m_scale;
-        if ( p.x < m_offset.x + half )
-            return { ( p.x - m_offset.x ) / m_scale, ( p.y - m_offset.y ) / m_scale };
-        return { ( p.x - m_offset.x - half ) / m_scale, m_seam + ( p.y - m_offset.y ) / m_scale };
-    }
-    Vector2 c;
+    Vector2       c;
     toCanvas( m_fit, p.x, p.y, c.x, c.y );
     return c;
 }
@@ -1153,12 +1094,7 @@ void Ui::glass( Rectangle box, float radius, GlassE kind ) const
 
 bool Ui::pill( Rectangle box, const std::string &label, PillE rank, IconE icon, bool enabled, float size ) const
 {
-    return pillWith( box, label, rank, icon, enabled, size, 1.0f, box.height * 0.5f );
-}
-
-bool Ui::pillWith( Rectangle box, const std::string &label, PillE rank, IconE icon, bool enabled, float size,
-                   float alpha, float radius ) const
-{
+    const float     alpha = 1.0f, radius = box.height * 0.5f;
     const PressT    p    = pressOf( box, enabled );
     const float     k    = alpha * ( enabled ? 1.0f : 0.45f );
     const Rectangle face = { box.x + box.width * ( 1.0f - p.m_scale ) * 0.5f,
@@ -1204,18 +1140,6 @@ bool Ui::pillWith( Rectangle box, const std::string &label, PillE rank, IconE ic
         draw( label, left + iconSize + gap, cy - t * 0.52f, t, ink, AlignE::LEFT, FontE::SEMIBOLD );
     m_nextRadius = radius;
     return enabled && tapped( box );
-}
-
-bool Ui::button( Rectangle box, const std::string &label, float size, bool enabled, Color fill ) const
-{
-    // Gold is the main action; everything else is glass. Long boxes become pills, squarish ones (keys) keep corners.
-    const bool  gold   = fill.r > 200 && fill.g > 150 && fill.g < 215 && fill.b < 140;
-    const float radius = box.width >= box.height * 1.8f ? box.height * 0.5f : std::min( box.width, box.height ) * 0.3f;
-    // "<" is the old back button (square) or the keypad's rubber (wide): now an icon.
-    const bool  back   = label == "<";
-    const IconE icon   = !back ? IconE::NONE : box.width < box.height * 1.3f ? IconE::CHEVRON_LEFT : IconE::BACKSPACE;
-    return pillWith( box, back ? std::string() : label, gold ? PillE::PRIMARY : PillE::SECONDARY, icon, enabled,
-                     std::min( size, box.height * 0.62f ) * ( back ? 0.8f : 1.0f ), fill.a / 255.0f, radius );
 }
 
 bool Ui::toolButton( Vector2 centre, IconE icon, const std::string &word, bool on, float diameter, bool enabled ) const
@@ -1544,20 +1468,7 @@ void Ui::feltUnder( Rectangle band, Vector2 at, Color tint ) const
 
 void Ui::drawBackground( float alpha ) const
 {
-    const Color tint = Fade( WHITE, alpha );
-    if ( m_split )
-    {
-        // Each half shows the felt of the place it lies at in the window, so the two join without an edge.
-        const Rectangle top    = { 0.0f, 0.0f, CanvasW, m_seam };
-        const Rectangle bottom = { 0.0f, m_seam, CanvasW, CanvasH - m_seam };
-        clip( top );
-        feltUnder( top, m_offset, tint );
-        clip( bottom );
-        feltUnder( bottom, { m_offset.x + CanvasW * m_scale, m_offset.y }, tint );
-        EndScissorMode();
-    }
-    else
-        feltUnder( { 0.0f, 0.0f, m_fit.m_w, m_fit.m_h }, m_offset, tint );
+    feltUnder( { 0.0f, 0.0f, m_fit.m_w, m_fit.m_h }, m_offset, Fade( WHITE, alpha ) );
 }
 
 float Ui::panel( Rectangle box, const std::string &heading ) const

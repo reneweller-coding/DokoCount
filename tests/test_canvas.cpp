@@ -483,3 +483,125 @@ TEST_CASE( "canvas: rows and grids of cards stay in their area" )
             CHECK( keys.m_key[ i ].x - keys.m_key[ i - 1 ].x >= keys.m_d + 8.0f - 0.01f );
     }
 }
+
+/** @brief Test: a row of tiles stays in its area with its gaps, and the best grid gives cards at least as large as
+ *         any count per row. */
+TEST_CASE( "canvas: rows of tiles and the best grid of cards" )
+{
+    const RectT area = { 40.0f, 100.0f, 612.0f, 62.0f };
+    for ( int n = 1; n <= 11; ++n )
+    {
+        const std::vector<RectT> row = tileRow( n, area, 84.0f, 8.0f );
+        CHECK( static_cast<int>( row.size() ) == n );
+        for ( int i = 0; i < n; ++i )
+        {
+            CHECK( inside( row[ i ], area ) );
+            CHECK( row[ i ].m_w <= 84.0f + 0.01f );
+            if ( i > 0 )
+                CHECK( row[ i ].m_x - ( row[ i - 1 ].m_x + row[ i - 1 ].m_w ) == doctest::Approx( 8.0f ) );
+        }
+    }
+    CHECK( tileRow( 0, area, 84.0f, 8.0f ).empty() );
+    // The cards of „Blatt eingeben“: 20 or 24 kinds, as large as any count per row allows, apart and inside.
+    const RectT grid = { 40.0f, 108.0f, 728.0f, 544.0f };
+    for ( const int kinds : { 20, 24 } )
+    {
+        const std::vector<RectT> best = bestGrid( kinds, grid, 130.0f, 10.0f );
+        CHECK( static_cast<int>( best.size() ) == kinds );
+        for ( int perRow = 3; perRow <= 12; ++perRow )
+            CHECK( best[ 0 ].m_w >= gridLayout( kinds, grid, 130.0f, perRow, 10.0f )[ 0 ].m_w - 0.01f );
+        CHECK( best[ 0 ].m_w >= 80.0f );
+        for ( int i = 0; i < kinds; ++i )
+        {
+            CHECK( inside( best[ i ], grid ) );
+            for ( int j = i + 1; j < kinds; ++j )
+                CHECK( !overlap( best[ i ], best[ j ] ) );
+        }
+    }
+    // A chart: the plot right of the y axis' labels and above the x axis' ones, all in the box.
+    const RectT  box = { 20.0f, 300.0f, 506.0f, 220.0f };
+    const ChartT c   = chartLayout( box, 52.0f, 26.0f );
+    CHECK( inside( c.m_plot, box ) );
+    CHECK( inside( c.m_yAxis, box ) );
+    CHECK( inside( c.m_xAxis, box ) );
+    CHECK( !overlap( c.m_plot, c.m_yAxis ) );
+    CHECK( !overlap( c.m_plot, c.m_xAxis ) );
+    CHECK( slotMiddle( c.m_plot, 10, 0 ) > c.m_plot.m_x );
+    CHECK( slotMiddle( c.m_plot, 10, 9 ) < c.m_plot.m_x + c.m_plot.m_w );
+}
+
+/** @brief Test: the review's rectangles stay on the canvas and apart in every size: in landscape the list, the table
+ *         with the hand and the decision side by side; in portrait the position's page one below the other. */
+TEST_CASE( "canvas: the review's rectangles stay on the canvas and apart in every size" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const CanvasFitT    fit    = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const RectT         canvas = { 0.0f, 0.0f, fit.m_w, fit.m_h };
+        const ReviewLayoutT l      = reviewLayout( fit );
+        std::vector<RectT>  parts  = { l.m_back, l.m_title, l.m_where, l.m_table, l.m_hand, l.m_info, l.m_tools,
+                                       l.m_replay };
+        if ( l.m_wide )
+            parts.push_back( l.m_list );
+        for ( size_t i = 0; i < parts.size(); ++i )
+        {
+            CHECK( inside( parts[ i ], canvas ) );
+            if ( l.m_wide )
+                CHECK( !overlap( parts[ i ], l.m_hint ) );
+            for ( size_t j = i + 1; j < parts.size(); ++j )
+                CHECK( !overlap( parts[ i ], parts[ j ] ) );
+        }
+        CHECK( inside( l.m_list, canvas ) );
+        CHECK( !overlap( l.m_list, l.m_title ) );
+        CHECK( inside( l.m_whole, canvas ) );
+        for ( int s = 1; s < Seats; ++s )
+        {
+            CHECK( inside( l.m_seat[ s ], l.m_table ) );
+            CHECK( !overlap( l.m_seat[ s ], l.m_trick ) );
+        }
+        CHECK( inside( l.m_trick, l.m_table ) );
+        // The hand's cards up to twelve with the better ones raised; a trick's cards of at least 90.
+        CHECK( l.m_hand.m_h >= l.m_widest * CardRatio + 12.0f + 24.0f );
+        const CrossT cross = crossLayout( l.m_trick, l.m_trickW );
+        CHECK( cross.m_card[ 0 ].m_w >= 90.0f );
+        for ( int s = 0; s < Seats; ++s )
+            CHECK( inside( cross.m_card[ s ], l.m_trick ) );
+        CHECK( l.m_info.m_h >= ( l.m_wide ? 300.0f : 200.0f ) );
+    }
+}
+
+/** @brief Test: the rectangles of „Blatt eingeben“, the evening log and the first start stay on the canvas and apart
+ *         in every size. */
+TEST_CASE( "canvas: the hand entry's, the log's and the intro's rectangles stay on the canvas and apart" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const CanvasFitT fit    = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const RectT      canvas = { 0.0f, 0.0f, fit.m_w, fit.m_h };
+        auto             apart  = [&]( const std::vector<RectT> &parts, RectT hint )
+        {
+            for ( size_t i = 0; i < parts.size(); ++i )
+            {
+                CHECK( inside( parts[ i ], canvas ) );
+                CHECK( !overlap( parts[ i ], hint ) );
+                for ( size_t j = i + 1; j < parts.size(); ++j )
+                    CHECK( !overlap( parts[ i ], parts[ j ] ) );
+            }
+        };
+        const HandEntryLayoutT e = handEntryLayout( fit );
+        apart( { e.m_back, e.m_title, e.m_grid, e.m_leader, e.m_actions, e.m_verdict }, e.m_hint );
+        CHECK( e.m_verdict.m_h >= 300.0f );
+        // The 24 cards of a deck with nines at least 78 wide in landscape, 70 in portrait (its panel's margins of 16
+        // taken off).
+        const float least = e.m_wide ? 78.0f : 70.0f;
+        CHECK( bestGrid( 24, inset( e.m_grid, 16.0f, 16.0f ), 130.0f, 10.0f )[ 0 ].m_w >= least );
+        const LogLayoutT g = logLayout( fit );
+        apart( { g.m_back, g.m_title, g.m_list, g.m_entry }, g.m_hint );
+        // Two fields, the number pad with keys of 64 and a row of actions fit the entry's panel.
+        CHECK( g.m_entry.m_h >= 2 * 20.0f + 106.0f + 14.0f + keypadHeight( 64.0f ) + 14.0f + 56.0f );
+        const IntroLayoutT n = introLayout( fit );
+        apart( { n.m_back, n.m_visual, n.m_text, n.m_dots, n.m_actions }, n.m_hint );
+        CHECK( n.m_text.m_h >= 240.0f );
+        CHECK( n.m_actions.m_h >= 2 * 56.0f + 12.0f );
+    }
+}
