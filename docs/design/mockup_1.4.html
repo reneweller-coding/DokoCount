@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>DokoCount 1.4 – Entwurf</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{
+  --felt-900:#08241d; --felt-800:#0d3329; --felt-700:#124337; --felt-600:#185646; --felt-500:#1f6b57;
+  --cream:#f7f0e0; --paper:#fffaf0; --ink:#1d2b26; --soft:#b9cfc6; --mute:#86a79b;
+  --gold:#edbb4c; --gold-d:#c9952c; --gold-ink:#3a2a06;
+  --kontra:#74b0e3; --berry:#c8506b; --amber:#f0a646; --ok:#6fd0a0;
+  --glass:rgba(255,255,255,.065); --glass-2:rgba(255,255,255,.11); --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#141614;font-family:Barlow,sans-serif;color:var(--cream);padding:28px}
+h1,h2,h3,p{margin:0}
+.sheet{display:grid;grid-template-columns:1280px 405px;gap:28px 28px;width:1713px}
+.cap{font-size:15px;color:#9aa39d;margin:0 0 8px 4px;letter-spacing:.02em}
+.frame{position:relative;overflow:hidden;border-radius:14px;height:720px;
+  background:radial-gradient(1100px 620px at 50% 8%, var(--felt-500) 0%, var(--felt-700) 42%, var(--felt-900) 100%)}
+.frame.p{width:405px}
+.serif{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:.005em}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:22px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;
+  font-size:22px;font-weight:600}
+.pill.pri{background:linear-gradient(180deg,#f6cb62,var(--gold));color:var(--gold-ink);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.pill.sec{background:var(--glass-2);border:1px solid var(--line);color:var(--cream)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:var(--glass-2);
+  font-size:17px;color:var(--cream)}
+.chip.gold{background:rgba(237,187,76,.18);color:#ffd98a}
+.ib{width:60px;height:60px;border-radius:50%;background:var(--glass-2);border:1px solid var(--line);display:flex;
+  align-items:center;justify-content:center;font-size:28px;color:var(--cream)}
+.card{border-radius:9px;box-shadow:0 8px 18px rgba(0,0,0,.38);display:block}
+.medal{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;
+  border:3px solid rgba(255,255,255,.85);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.m-greta{background:#b8405e}.m-anton{background:#3f5fa8}.m-ilse{background:#1f8a8a}
+.ring{--p:60;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--gold) calc(var(--p)*1%), rgba(255,255,255,.13) 0)}
+.ring>div{width:72px;height:72px;border-radius:50%;background:#163f34;display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:600}
+.rail{position:absolute;left:0;top:0;bottom:0;width:96px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;
+  align-items:center;padding:22px 0;gap:10px}
+.rail .it{width:72px;padding:10px 0;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:14px;color:var(--soft)}
+.rail .it i{font-size:28px}
+.rail .it.on{background:rgba(237,187,76,.16);color:#ffd98a}
+.tile{padding:18px 18px 16px;border-radius:22px;background:var(--glass);border:1px solid var(--line)}
+.tile i{font-size:30px;color:#ffd98a}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.13);overflow:hidden;margin-top:12px}
+.bar>b{display:block;height:100%;background:var(--gold);border-radius:8px}
+.hint{position:absolute;z-index:5;left:0;right:0;bottom:0;height:40px;background:rgba(6,26,21,.92);display:flex;align-items:center;
+  justify-content:center;gap:30px;font-size:17px;color:var(--soft)}
+.key{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:15px;
+  font-weight:600;color:#10261f;margin-right:8px}
+.key.a{background:#7fd38f}.key.b{background:#f08b7a}.key.x{background:#7db4f0}.key.y{background:#f3d36b}
+.key.l{width:auto;padding:0 9px;border-radius:8px;background:#cfd8d4}
+.bubble{position:absolute;background:var(--paper);color:var(--ink);font-weight:600;font-size:20px;padding:8px 16px;
+  border-radius:16px 16px 16px 4px;border:2px solid var(--gold);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.num{width:76px;height:76px;border-radius:50%;background:var(--glass-2);border:1px solid var(--line);display:flex;
+  align-items:center;justify-content:center;font-size:30px;font-weight:500}
+.sw{width:54px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.2)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:76px;background:rgba(0,0,0,.3);display:flex;justify-content:space-around;
+  align-items:center}
+.tabbar div{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--soft);gap:2px}
+.tabbar i{font-size:26px}.tabbar .on{color:#ffd98a}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- 1 Startseite quer -->
+<div>
+<p class="cap">Startseite im Querformat (Steam Deck, PC) – eine Empfehlung statt neun Knöpfen</p>
+<div class="frame">
+  <div class="rail">
+    <img src="../../assets/icon.png" style="width:52px;height:52px;border-radius:14px;margin-bottom:14px">
+    <div class="it on"><i class="ti ti-school"></i>Lernen</div>
+    <div class="it"><i class="ti ti-cards"></i>Spielen</div>
+    <div class="it"><i class="ti ti-notebook"></i>Kladde</div>
+    <div class="it"><i class="ti ti-chart-line"></i>Statistik</div>
+    <div style="flex:1"></div>
+    <div class="it"><i class="ti ti-settings"></i>Mehr</div>
+  </div>
+  <div style="position:absolute;left:132px;right:36px;top:30px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between">
+      <div>
+        <h1 class="serif" style="font-size:40px;color:#ffe2a3">Guten Abend, Rene</h1>
+        <p style="font-size:20px;color:var(--soft);margin-top:2px">Stammgast am Stammtisch „Zum Fuchsbau“</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <span class="chip gold"><i class="ti ti-flame"></i>9 Tage in Folge</span>
+        <span class="chip"><i class="ti ti-award"></i>6 Abzeichen</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:22px">
+      <div class="glass" style="padding:24px 26px;display:flex;gap:22px;align-items:center;
+           background:linear-gradient(135deg,rgba(237,187,76,.20),rgba(255,255,255,.05))">
+        <div class="ring" style="--p:60"><div>3/5</div></div>
+        <div style="flex:1">
+          <p style="font-size:16px;color:#ffd98a;font-weight:600;letter-spacing:.06em">WEITER LERNEN</p>
+          <h2 class="serif" style="font-size:32px;margin-top:2px">Mein Stapel</h2>
+          <p style="font-size:19px;color:var(--soft);margin-top:2px">Die Summe im Kopf behalten · Stufe 3 von 5</p>
+        </div>
+        <span class="pill pri"><i class="ti ti-player-play"></i>Weiter</span>
+      </div>
+      <div class="glass" style="padding:22px 24px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 class="serif" style="font-size:28px">Freies Spiel</h2>
+            <p style="font-size:18px;color:var(--soft)">Greta, Anton und Ilse warten</p>
+          </div>
+          <span class="pill sec" style="height:50px">Spielen</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:14px;align-items:center">
+          <div class="medal m-greta" style="width:52px;height:52px;font-size:24px"><i class="ti ti-flower"></i></div>
+          <div class="medal m-anton" style="width:52px;height:52px;font-size:24px"><i class="ti ti-star"></i></div>
+          <div class="medal m-ilse" style="width:52px;height:52px;font-size:24px"><i class="ti ti-moon"></i></div>
+          <span style="font-size:17px;color:var(--soft);margin-left:6px">Stufe „Stark“ · Wertung 1083</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px">
+      <div class="glass" style="padding:14px 18px;display:flex;align-items:center;gap:14px;border-radius:18px">
+        <i class="ti ti-calendar-star" style="font-size:28px;color:#ffd98a"></i>
+        <div><p style="font-size:20px;font-weight:500">Spiel des Tages</p><p style="font-size:16px;color:var(--soft)">noch offen</p></div></div>
+      <div class="glass" style="padding:14px 18px;display:flex;align-items:center;gap:14px;border-radius:18px">
+        <i class="ti ti-repeat" style="font-size:28px;color:#ffd98a"></i>
+        <div><p style="font-size:20px;font-weight:500">Wiederholen</p><p style="font-size:16px;color:var(--soft)">4 Aufgaben fällig</p></div></div>
+      <div class="glass" style="padding:14px 18px;display:flex;align-items:center;gap:14px;border-radius:18px">
+        <i class="ti ti-target-arrow" style="font-size:28px;color:#ffd98a"></i>
+        <div><p style="font-size:20px;font-weight:500">Meine Fehler</p><p style="font-size:16px;color:var(--soft)">2 Stellen aus deinen Partien</p></div></div>
+    </div>
+
+    <p style="font-size:16px;color:var(--mute);font-weight:600;letter-spacing:.06em;margin:22px 0 10px">LEHRGÄNGE</p>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px">
+      <div class="tile"><i class="ti ti-eye"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Augen</p>
+        <p style="font-size:15px;color:var(--soft)">8 von 11</p><div class="bar"><b style="width:73%"></b></div></div>
+      <div class="tile"><i class="ti ti-cards"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Karten</p>
+        <p style="font-size:15px;color:var(--soft)">4 von 9</p><div class="bar"><b style="width:44%"></b></div></div>
+      <div class="tile"><i class="ti ti-users"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Partner</p>
+        <p style="font-size:15px;color:var(--soft)">1 von 8</p><div class="bar"><b style="width:12%"></b></div></div>
+      <div class="tile"><i class="ti ti-hand-stop"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Blatt</p>
+        <p style="font-size:15px;color:var(--soft)">neu</p><div class="bar"><b style="width:0%"></b></div></div>
+      <div class="tile"><i class="ti ti-chess-knight"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Spiel</p>
+        <p style="font-size:15px;color:var(--soft)">neu</p><div class="bar"><b style="width:0%"></b></div></div>
+      <div class="tile"><i class="ti ti-bulb"></i><p style="font-size:21px;font-weight:600;margin-top:6px">Techniken</p>
+        <p style="font-size:15px;color:var(--soft)">1 von 8</p><div class="bar"><b style="width:12%"></b></div></div>
+    </div>
+  </div>
+  <div class="hint" style="left:96px">
+    <span><span class="key a">A</span>Öffnen</span><span><span class="key l">L1</span><span class="key l">R1</span>Bereich wechseln</span>
+    <span><span class="key y">Y</span>Freies Spiel</span></div>
+</div>
+</div>
+
+<!-- 2 Startseite hoch -->
+<div>
+<p class="cap">Dieselbe Seite am Telefon</p>
+<div class="frame p">
+  <div style="padding:22px 20px 0">
+    <h1 class="serif" style="font-size:30px;color:#ffe2a3">Guten Abend, Rene</h1>
+    <p style="font-size:15px;color:var(--soft)">Stammgast · „Zum Fuchsbau“</p>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <span class="chip gold" style="height:28px;font-size:14px"><i class="ti ti-flame"></i>9 Tage</span>
+      <span class="chip" style="height:28px;font-size:14px"><i class="ti ti-award"></i>6 Abzeichen</span></div>
+    <div class="glass" style="padding:16px;margin-top:14px;background:linear-gradient(135deg,rgba(237,187,76,.20),rgba(255,255,255,.05))">
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="ring" style="--p:60;width:64px;height:64px"><div style="width:50px;height:50px;font-size:16px">3/5</div></div>
+        <div><p style="font-size:12px;color:#ffd98a;font-weight:600;letter-spacing:.06em">WEITER LERNEN</p>
+          <h2 class="serif" style="font-size:23px">Mein Stapel</h2>
+          <p style="font-size:14px;color:var(--soft)">Stufe 3 von 5</p></div></div>
+      <span class="pill pri" style="height:48px;width:100%;margin-top:12px;font-size:19px"><i class="ti ti-player-play"></i>Weiter</span>
+    </div>
+    <div class="glass" style="padding:14px 16px;margin-top:12px;display:flex;align-items:center;gap:10px">
+      <div class="medal m-greta" style="width:40px;height:40px;font-size:19px;border-width:2px"><i class="ti ti-flower"></i></div>
+      <div class="medal m-anton" style="width:40px;height:40px;font-size:19px;border-width:2px;margin-left:-14px"><i class="ti ti-star"></i></div>
+      <div class="medal m-ilse" style="width:40px;height:40px;font-size:19px;border-width:2px;margin-left:-14px"><i class="ti ti-moon"></i></div>
+      <div style="flex:1"><p style="font-size:18px;font-weight:600">Freies Spiel</p><p style="font-size:13px;color:var(--soft)">Wertung 1083</p></div>
+      <span class="pill sec" style="height:40px;font-size:16px;padding:0 18px">Spielen</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
+      <div class="glass" style="padding:10px;border-radius:16px;text-align:center"><i class="ti ti-calendar-star" style="font-size:22px;color:#ffd98a"></i><p style="font-size:13px">Tagesspiel</p></div>
+      <div class="glass" style="padding:10px;border-radius:16px;text-align:center"><i class="ti ti-repeat" style="font-size:22px;color:#ffd98a"></i><p style="font-size:13px">4 fällig</p></div>
+      <div class="glass" style="padding:10px;border-radius:16px;text-align:center"><i class="ti ti-target-arrow" style="font-size:22px;color:#ffd98a"></i><p style="font-size:13px">2 Fehler</p></div></div>
+    <p style="font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.06em;margin:14px 0 8px">LEHRGÄNGE</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-eye" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Augen</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:73%"></b></div></div>
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-cards" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Karten</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:44%"></b></div></div>
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-users" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Partner</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:12%"></b></div></div>
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-hand-stop" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Blatt</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:0"></b></div></div>
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-chess-knight" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Spiel</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:0"></b></div></div>
+      <div class="tile" style="padding:10px 12px;border-radius:16px"><i class="ti ti-bulb" style="font-size:22px"></i><p style="font-size:16px;font-weight:600">Techniken</p><div class="bar" style="height:6px;margin-top:6px"><b style="width:12%"></b></div></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="on"><i class="ti ti-school"></i>Lernen</div><div><i class="ti ti-cards"></i>Spielen</div>
+    <div><i class="ti ti-notebook"></i>Kladde</div><div><i class="ti ti-chart-line"></i>Statistik</div>
+    <div><i class="ti ti-settings"></i>Mehr</div></div>
+</div>
+</div>
+
+<!-- 3 Tisch quer -->
+<div>
+<p class="cap">Spieltisch im Querformat – Tisch in der Mitte, eigenes Blatt unten über die ganze Breite</p>
+<div class="frame" style="background:radial-gradient(760px 420px at 50% 40%, #237560 0%, var(--felt-700) 55%, var(--felt-900) 100%)">
+  <div style="position:absolute;left:24px;top:18px;display:flex;align-items:center;gap:14px">
+    <div class="ib" style="width:50px;height:50px;font-size:24px"><i class="ti ti-chevron-left"></i></div>
+    <div><p style="font-size:22px;font-weight:600">Freies Spiel</p><p style="font-size:16px;color:var(--soft)">Spiel 3 · Stich 4 von 10</p></div>
+  </div>
+  <div style="position:absolute;right:24px;top:22px;display:flex;gap:10px">
+    <span class="chip gold">Re angesagt · Greta</span><span class="chip">Normalspiel</span></div>
+
+  <!-- Gegner -->
+  <div style="position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center">
+    <div class="medal m-anton" style="box-shadow:0 0 0 5px rgba(237,187,76,.55),0 6px 14px rgba(0,0,0,.35)"><i class="ti ti-star"></i></div>
+    <p style="font-size:20px;font-weight:600;margin-top:6px;color:#ffe2a3">Anton <span style="font-weight:400;color:var(--soft)">· 7 Karten</span></p></div>
+  <div style="position:absolute;left:300px;top:226px;display:flex;flex-direction:column;align-items:center">
+    <div class="medal m-greta"><i class="ti ti-flower"></i></div>
+    <p style="font-size:20px;font-weight:600;margin-top:6px">Greta</p><p style="font-size:16px;color:#ffd98a">Re · 7 Karten</p></div>
+  <div class="bubble" style="left:372px;top:188px">Re!</div>
+  <div style="position:absolute;right:300px;top:226px;display:flex;flex-direction:column;align-items:center">
+    <div class="medal m-ilse"><i class="ti ti-moon"></i></div>
+    <p style="font-size:20px;font-weight:600;margin-top:6px">Ilse</p><p style="font-size:16px;color:var(--soft)">6 Karten</p></div>
+
+  <!-- Stich -->
+  <img class="card" src="../../assets/cards/HT.png" style="position:absolute;left:497px;top:206px;width:112px;transform:rotate(-7deg)">
+  <img class="card" src="../../assets/cards/SQ.png" style="position:absolute;left:672px;top:206px;width:112px;transform:rotate(6deg)">
+  <img class="card" src="../../assets/cards/DA.png" style="position:absolute;left:584px;top:262px;width:112px;transform:rotate(1deg);box-shadow:0 0 0 3px var(--gold),0 8px 18px rgba(0,0,0,.4)">
+
+  <!-- Spickzettel -->
+  <div class="glass" style="position:absolute;left:24px;top:120px;width:236px;padding:14px 16px;border-radius:18px">
+    <p style="font-size:14px;color:#ffd98a;font-weight:600;letter-spacing:.06em">SPICKZETTEL</p>
+    <p style="font-size:18px;margin-top:6px">Trümpfe draußen <b>11</b></p>
+    <p style="font-size:16px;color:var(--soft);margin-top:4px">Dulle 1 · Kreuz-D 1 · Pik-D 2</p>
+    <div style="height:1px;background:var(--line);margin:10px 0"></div>
+    <p style="font-size:18px">Kreuz <b>5</b> · Pik <b>4</b> · Herz <b>2</b></p>
+    <p style="font-size:16px;color:var(--soft);margin-top:4px">Ilse ist frei in Herz</p></div>
+
+  <!-- Knöpfe rechts -->
+  <div style="position:absolute;right:24px;top:150px;display:flex;flex-direction:column;gap:14px;align-items:flex-end">
+    <span class="pill pri" style="height:52px;font-size:20px">Keine 90</span>
+    <div style="display:flex;gap:12px">
+      <div style="text-align:center"><div class="ib"><i class="ti ti-bulb"></i></div><p style="font-size:14px;color:var(--soft);margin-top:4px">Tipp</p></div>
+      <div style="text-align:center"><div class="ib" style="background:rgba(237,187,76,.2);color:#ffd98a"><i class="ti ti-note"></i></div><p style="font-size:14px;color:var(--soft);margin-top:4px">Zettel</p></div>
+      <div style="text-align:center"><div class="ib"><i class="ti ti-arrow-back-up"></i></div><p style="font-size:14px;color:var(--soft);margin-top:4px">Zurück</p></div>
+    </div>
+  </div>
+
+  <!-- Hand -->
+  <p style="position:absolute;left:0;right:0;top:450px;text-align:center;font-size:20px;color:#ffe2a3">Du bist dran · du spielst mit Greta</p>
+  <div style="position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center">
+    <img class="card" src="../../assets/cards/CQ.png" style="width:128px;margin:0 -16px;transform:translateY(18px) rotate(-9deg);filter:brightness(.62)">
+    <img class="card" src="../../assets/cards/HQ.png" style="width:128px;margin:0 -16px;transform:translateY(8px) rotate(-6deg);filter:brightness(.62)">
+    <img class="card" src="../../assets/cards/CJ.png" style="width:128px;margin:0 -16px;transform:translateY(2px) rotate(-3deg);filter:brightness(.62)">
+    <img class="card" src="../../assets/cards/DK.png" style="width:128px;margin:0 -16px;transform:translateY(-26px);box-shadow:0 0 0 3px var(--gold),0 12px 22px rgba(0,0,0,.45)">
+    <img class="card" src="../../assets/cards/DT.png" style="width:128px;margin:0 -16px;transform:translateY(-10px) rotate(3deg)">
+    <img class="card" src="../../assets/cards/SA.png" style="width:128px;margin:0 -16px;transform:translateY(8px) rotate(6deg);filter:brightness(.62)">
+    <img class="card" src="../../assets/cards/ST.png" style="width:128px;margin:0 -16px;transform:translateY(18px) rotate(9deg);filter:brightness(.62)">
+  </div>
+  <div class="hint">
+    <span><span class="key a">A</span>Spielen</span><span><span class="key l">L1</span><span class="key l">R1</span>Karte wählen</span>
+    <span><span class="key x">X</span>Tipp</span><span><span class="key y">Y</span>Zettel</span><span><span class="key b">B</span>Zurück</span></div>
+</div>
+</div>
+
+<!-- 4 Bausteine -->
+<div>
+<p class="cap">Bausteine</p>
+<div class="frame p" style="padding:22px 20px">
+  <p style="font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.06em">FARBEN</p>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <div class="sw" style="background:var(--felt-900)"></div><div class="sw" style="background:var(--felt-700)"></div>
+    <div class="sw" style="background:var(--felt-500)"></div><div class="sw" style="background:var(--gold)"></div>
+    <div class="sw" style="background:var(--cream)"></div><div class="sw" style="background:var(--kontra)"></div></div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <div class="sw" style="background:var(--ok)"></div><div class="sw" style="background:var(--amber)"></div>
+    <div class="sw" style="background:var(--berry)"></div>
+    <p style="font-size:14px;color:var(--soft);align-self:center;margin-left:6px">richtig · daneben · Figur</p></div>
+
+  <p style="font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.06em;margin-top:22px">SCHRIFT</p>
+  <p class="serif" style="font-size:30px;color:#ffe2a3;margin-top:4px">Fraunces für Titel</p>
+  <p style="font-size:20px">Barlow für alles andere</p>
+  <p style="font-size:15px;color:var(--soft)">Nebentext, nie kleiner als 22 Einheiten im Spiel</p>
+
+  <p style="font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.06em;margin-top:22px">KNÖPFE – DREI RÄNGE</p>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;align-items:flex-start">
+    <span class="pill pri" style="height:50px;font-size:19px">Hauptaktion</span>
+    <span class="pill sec" style="height:50px;font-size:19px">Nebenaktion</span>
+    <div style="display:flex;gap:12px;align-items:center"><div class="ib" style="width:52px;height:52px;font-size:24px"><i class="ti ti-bulb"></i></div>
+      <span style="font-size:16px;color:var(--soft)">Werkzeug: rund, mit Zeichen</span></div>
+  </div>
+
+  <p style="font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.06em;margin-top:22px">RÜCKMELDUNG</p>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <span class="chip" style="background:rgba(111,208,160,.2);color:#9be7c0"><i class="ti ti-check"></i>Richtig</span>
+    <span class="chip" style="background:rgba(240,166,70,.2);color:#ffc987"><i class="ti ti-arrow-back-up"></i>Knapp daneben</span></div>
+  <div class="glass" style="margin-top:12px;padding:12px 14px;border-radius:16px">
+    <p style="font-size:16px">Tafeln sind halb durchsichtig, mit weichen Ecken; der Filz scheint durch.</p></div>
+</div>
+</div>
+
+<!-- 5 Lektion quer -->
+<div>
+<p class="cap">Lektion im Querformat – Karten groß links, die Antwort bleibt rechts stehen</p>
+<div class="frame">
+  <div style="position:absolute;left:24px;top:18px;display:flex;align-items:center;gap:14px">
+    <div class="ib" style="width:50px;height:50px;font-size:24px"><i class="ti ti-chevron-left"></i></div>
+    <div><p style="font-size:22px;font-weight:600">Stichbilder</p><p style="font-size:16px;color:var(--soft)">Einen Stich auf einen Blick zählen</p></div>
+  </div>
+  <div style="position:absolute;left:300px;top:36px;width:420px;display:flex;gap:6px">
+    <b style="flex:1;height:8px;border-radius:8px;background:var(--ok)"></b><b style="flex:1;height:8px;border-radius:8px;background:var(--ok)"></b>
+    <b style="flex:1;height:8px;border-radius:8px;background:var(--amber)"></b><b style="flex:1;height:8px;border-radius:8px;background:var(--gold)"></b>
+    <b style="flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.14)"></b><b style="flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.14)"></b>
+    <b style="flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.14)"></b><b style="flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.14)"></b></div>
+
+  <img class="card" src="../../assets/cards/CA.png" style="position:absolute;left:150px;top:190px;width:166px;transform:rotate(-5deg)">
+  <img class="card" src="../../assets/cards/CT.png" style="position:absolute;left:316px;top:170px;width:166px;transform:rotate(-1deg)">
+  <img class="card" src="../../assets/cards/CK.png" style="position:absolute;left:482px;top:176px;width:166px;transform:rotate(3deg)">
+  <img class="card" src="../../assets/cards/HJ.png" style="position:absolute;left:648px;top:194px;width:166px;transform:rotate(6deg)">
+  <p style="position:absolute;left:0;width:860px;top:500px;text-align:center;font-size:20px;color:var(--soft)">Stich 4 · Kreuz war angespielt</p>
+
+  <div class="glass" style="position:absolute;right:28px;top:96px;bottom:60px;width:372px;padding:24px 26px">
+    <h2 class="serif" style="font-size:30px;color:#ffe2a3">Wie viele Augen?</h2>
+    <div style="height:70px;border-radius:18px;background:rgba(0,0,0,.25);margin-top:14px;display:flex;align-items:center;justify-content:center;
+         font-size:40px;font-weight:600;letter-spacing:.04em">27<span style="width:3px;height:38px;background:var(--gold);margin-left:4px"></span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,76px);gap:10px 5px;justify-content:space-between;margin-top:18px">
+      <div class="num">1</div><div class="num">2</div><div class="num">3</div><div class="num"><i class="ti ti-backspace"></i></div>
+      <div class="num">4</div><div class="num">5</div><div class="num">6</div><div class="num">0</div>
+      <div class="num">7</div><div class="num">8</div><div class="num">9</div><div class="num" style="background:rgba(237,187,76,.2);color:#ffd98a"><i class="ti ti-eye"></i></div>
+    </div>
+    <span class="pill pri" style="width:100%;margin-top:22px;height:60px"><i class="ti ti-check"></i>Prüfen</span>
+  </div>
+  <div class="hint">
+    <span><span class="key a">A</span>Ziffer</span><span><span class="key x">X</span>Löschen</span>
+    <span><span class="key y">Y</span>Stich noch einmal zeigen</span><span><span class="key b">B</span>Zurück</span></div>
+</div>
+</div>
+
+<!-- 6 Bisher -->
+<div>
+<p class="cap">Zum Vergleich: bisher (1.3.0)</p>
+<div class="frame p" style="background:#111;display:flex;flex-direction:column;gap:10px;padding:10px;justify-content:center">
+  <img src="before/holdhome30.jpg" style="width:100%;border-radius:8px">
+  <img src="before/freetip200.jpg" style="width:100%;border-radius:8px">
+  <img src="before/LA3.jpg" style="width:100%;border-radius:8px">
+</div>
+</div>
+
+</div>
+</body>
+</html>

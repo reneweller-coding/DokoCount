@@ -1,0 +1,253 @@
+# DokoCount 1.4: neues Aussehen, Querformat, Bedienarten, Ausbau
+
+Stand 18.12.2026, nach Renes Probe auf dem Steam Deck. Drei Befunde von ihm:
+
+1. Im Breitbild sieht das Programm nicht gut aus.
+2. Nicht alles passt zu jeder Bedienart (Touch am Telefon, Maus am PC, Stick am Steam Deck).
+3. Das Programm wirkt altbacken: eckige, zahlreiche Knöpfe, langweilige Farben.
+
+Dieser Plan ist die Grundlage für die Umsetzung mit Opus 5.5. Es gelten `CLAUDE.md` und `docs/PLAN.md`; Zahlen
+hier sind Startwerte. Der Entwurf zum Aussehen liegt als Bild in `docs/design/mockup_1.4.png` (Quelle
+`mockup_1.4.html`, im Browser zu öffnen; die Maße und Farben darin sind die Vorlage).
+
+## 1. Befund (Bilder in 1280 × 800, `docs/design/before/`)
+
+Das Querformat ist bisher ein zerschnittenes Hochformat: Die Leinwand 720 × 1280 wird an einer Naht geteilt, der
+obere Teil steht links, der untere rechts. Daraus folgt fast alles, was im Breitbild stört:
+
+| Nr. | Wo | Was stört |
+|---|---|---|
+| B1 | überall | Zwei Kästen nebeneinander: jede Hälfte hat ihre eigene Randabdunklung, die Naht ist als Kante sichtbar. Auf 16:10 bleiben oben und unten Filzstreifen. |
+| B2 | Lektionen | Während die Stiche laufen, ist die rechte Hälfte leer; die Karten links sind klein. Das Zahlenfeld erscheint erst zur Frage. |
+| B3 | Spieltisch | Der Tisch ist auf die linke Hälfte gequetscht, das eigene Blatt liegt rechts oben, getrennt vom Tisch. |
+| B4 | Spieltisch | Kleine Schrift: Namen und Partei an den Medaillons, Schalter „Spickzettel“, Tippzeilen, Ansagezeile. |
+| B5 | Ergebnis, Vorbehalt | Die Tafeln füllen ihre Hälfte nicht; viel leerer Filz. |
+| B6 | Einstellungen | Schmale Zeilen (44 hoch), für Finger zu flach; „Zurück“ steht weit weg. |
+| B7 | Statistik, Kladde | Links voll, rechts halb leer; Listen sind gekappt statt rollbar. |
+| B8 | Blatt eingeben | Karten in Sechserreihen mit viel Luft; Ergebnistext klein. |
+
+Aussehen:
+
+| Nr. | Was stört |
+|---|---|
+| A1 | Startseite: sechs Reiter, neun gleich große Knöpfe und eine lange Liste – nichts sagt, was als Nächstes dran ist. |
+| A2 | Alle Knöpfe sehen gleich aus (cremefarbene Kästen mit Kante); Haupt- und Nebensache sind nicht zu unterscheiden. |
+| A3 | Ein einziges flaches Grün, dazu Creme und Gold; keine Tiefe, kein Licht. |
+| A4 | Eine Schrift in einer Stärke; Titel und Fließtext unterscheiden sich nur in der Größe. |
+| A5 | Kaum Zeichen (Icons); fast alles ist Text. |
+
+Bedienarten, Stand heute:
+
+| Bedienart | Geht | Fehlt oder hakt |
+|---|---|---|
+| Touch | alles erreichbar | Ziele teils unter 48 dp (Spickzettel-Schalter, Reiter, Einstellungszeilen quer); kein Wischen mit Schwung; Zurück-Taste von Android ungeprüft; Karte nur per Tipp; kein Vergrößern einer Karte; Aussparungen (Notch) nicht beachtet. |
+| Maus | alles erreichbar | Kaum Tastatur (keine Ziffern für Antworten und Karten, Enter/Leertaste nur teilweise); Rechtsklick ohne Funktion; Alt+Enter startet auf dem Titel zugleich das Spiel. |
+| Gamepad | Fokus, A, B, Start, L1/R1 für Karten | Keine Tastenhinweise; B und Start verlassen ein laufendes Spiel ohne Nachfrage; Reiter nicht mit L1/R1; kein direkter Knopf für Tipp, Spickzettel, Zurücknehmen; „runter“ trifft manchmal einen Knopf statt der Hand; Fokus erscheint erst nach dem ersten Druck. |
+
+## 2. Ziel
+
+- **Neues Aussehen** (Abschnitt 3): warm und ruhig wie ein Kartenabend bei Lampenlicht; runde Formen, drei klar
+  unterscheidbare Ränge von Knöpfen, eine Empfehlung statt vieler gleicher Knöpfe, Zeichen neben den Wörtern.
+- **Echtes Querformat** (Abschnitt 4) statt der Naht: jeder Bildschirm ist für die Breite gesetzt. Das Hochformat
+  bleibt, bekommt aber dasselbe neue Aussehen.
+- **Jede Bedienart für sich bequem** (Abschnitt 6), mit Hinweisen in ihrer Sprache (Tippen, Tasten, Knöpfe).
+
+Nicht-Ziele: neue Spielregeln, Online-Spiel. Kein Zeitdruck, keine Strafen (CLAUDE.md). Das Kartenbild (Berliner
+Bild) und die Figuren bleiben.
+
+## 3. Neues Aussehen („Kartenabend“)
+
+Vorlage: `docs/design/mockup_1.4.png`. Sie zeigt Startseite (quer und hoch), Spieltisch, Lektion und die Bausteine.
+
+### Farben
+
+| Name | Wert | Wofür |
+|---|---|---|
+| Filz dunkel / mittel / hell | `#08241d` / `#124337` / `#1f6b57` | Grund: Verlauf vom hellen Lampenlicht oben in der Mitte zum dunklen Rand (eine Textur je Fenstergröße, einmal berechnet, darüber die Filzkörnung wie bisher) |
+| Creme / Papier | `#f7f0e0` / `#fffaf0` | Text auf Filz; Sprechblasen, Karten |
+| Gold / Gold dunkel | `#edbb4c` / `#c9952c` | Hauptaktion, Titel (heller: `#ffe2a3`), Fortschritt, Re |
+| Kontra-Blau | `#74b0e3` | Kontra |
+| Minze / Bernstein | `#6fd0a0` / `#f0a646` | richtig / daneben (kein Rot) |
+| Beere | `#c8506b` | Akzent einer Figur; sparsam |
+| Glas | Weiß mit 6,5 % bzw. 11 % Deckkraft, Rand Weiß 12 % | Tafeln und Nebenknöpfe: der Filz scheint durch |
+| Nebentext | `#b9cfc6`, schwächer `#86a79b` | Erläuterungen, Abschnittsüberschriften |
+
+Die Einstellung „Tischdecke“ (Grün, Blau, Weinrot) wählt künftig die drei Filzwerte; alles andere bleibt.
+
+### Schrift
+
+- **Fraunces** (SIL Open Font License) in halbfett für Titel und Überschriften – gibt dem Ganzen einen eigenen Ton.
+- **Barlow** in drei Stärken (Regular, Medium, SemiBold; OFL) für alles andere.
+- Größen quer: Titel 40, Überschrift 28 bis 32, Text 20 bis 22, Nebentext 16 bis 18; im Spiel nie unter 18, was man
+  zum Spielen lesen muss, nie unter 22. Hochformat entsprechend. Die Einstellung „Schriftgröße“ skaliert alles.
+- Technik: beide Schriften als Dateien nach `assets/fonts` mit Lizenztext, in `CREDITS.txt`; je Stärke ein Atlas in
+  zwei Größen (oder SDF), damit nichts unscharf wird.
+
+### Formen und Bausteine
+
+| Baustein | Aussehen | Regel |
+|---|---|---|
+| Hauptaktion | goldene Pille (ganz rund), dunkle Schrift, weicher Schatten | höchstens eine je Bildschirm |
+| Nebenaktion | Glas-Pille, cremefarbene Schrift | beliebig, aber sparsam |
+| Werkzeug | runder Glasknopf (56 bis 60) mit Zeichen, kleines Wort darunter | Tipp, Spickzettel, Zurücknehmen, Zurück |
+| Tafel | Glas, Ecken 22, feiner heller Rand | gruppiert Inhalt; ersetzt die dunklen Kästen |
+| Kachel | wie Tafel, mit Zeichen, Titel, Fortschrittsbalken | Lehrgänge, Lektionen |
+| Marke (Chip) | kleine Pille (34 hoch) | Zustände: „Re angesagt“, Serie, Abzeichen |
+| Fortschritt | Ring (Stufe 3 von 5) oder Balken, gold | statt Punktreihen |
+| Zifferntaste | runder Glasknopf 76 | Zahlenfeld |
+| Rückmeldung | Marke in Minze bzw. Bernstein, kurzer weicher Schein | richtig / daneben |
+| Drücken | Knopf wird 120 ms lang 3 % kleiner und etwas dunkler | alle Knöpfe |
+
+Schatten als vorgerechnete weiche Textur (Neun-Felder-Raster), keine harten Kanten mehr unter Knöpfen und Karten.
+
+### Zeichen (Icons)
+
+Vorschlag: **Tabler Icons** (MIT-Lizenz, im Entwurf verwendet), etwa 40 Stück, von `tools/make_icons.py` zu einem
+Atlas `assets/icons/atlas.png` gerastert und eingecheckt (der Build braucht das Werkzeug nicht); Eintrag in
+`CREDITS.txt`. Alternative, falls Rene nur Eigenes will: selbst gezeichnete Zeichen im gleichen Strichstil.
+**Renes Entscheidung vor P1.**
+
+### Aufbau und Navigation
+
+Fünf Bereiche statt neun Knöpfen und sechs Reitern:
+
+| Bereich | Inhalt |
+|---|---|
+| Lernen | Begrüßung mit Rang, **„Weiter lernen“** (eine Empfehlung: fällige Wiederholung, sonst die angefangene Lektion, sonst die nächste freie), Karte „Freies Spiel“, kleine Karten für Spiel des Tages, Wiederholen, Meine Fehler, Zählprobe (nur was gerade etwas zu tun hat), darunter die sechs Lehrgänge als Kacheln; eine Kachel öffnet die Lektionen des Lehrgangs |
+| Spielen | Freies Spiel (Gegner, Stufe, Liste/Turnier), Spiel des Tages, Übungsstellungen |
+| Kladde | Trefferquoten, Abzeichen, Überblick |
+| Statistik | Wertung, Zählkurve, Fehlerbild, Bilanz gegen die Figuren, Spiele |
+| Mehr | Einstellungen, Abendprotokoll, Blatt eingeben, Handbuch, Herkunft |
+
+Quer als Leiste links (96 breit, Zeichen mit Wort), hoch als Leiste unten (76 hoch). Mit dem Gamepad wechseln L1/R1
+den Bereich. Im Spiel und in einer Lektion gibt es die Leiste nicht, nur den runden Zurück-Knopf oben links.
+
+Die Begrüßung nennt keinen Namen, solange keiner eingetragen ist („Guten Abend“); ein Name lässt sich unter „Mehr“
+eintragen (freiwillig, bleibt auf dem Gerät).
+
+## 4. Querformat
+
+- `Ui` bekommt zwei Lagen: `PORTRAIT` (720 × 1280) und `LANDSCAPE` (1280 × 720, auf 16:10 wächst die Höhe bis
+  1280 × 800, sodass der Filz das Fenster füllt). Quer ab Seitenverhältnis 1,1 wie bisher. Die Naht
+  (`beginFrame( split, seam )`, `Ui::seam()`, `App::seamOf()`) entfällt am Ende ganz.
+- Bildschirme zeichnen in benannte Rechtecke, die ein Layout je Lage liefert (`Layout.h`, z. B. `table().hand`,
+  `table().trick`, `table().tools`). Die Zeichenlogik gibt es einmal, nur die Rechtecke unterscheiden sich.
+- Eine Randabdunklung über die ganze Fläche.
+- Zielgrößen: jede Schaltfläche mindestens 64 × 64 Einheiten im Hochformat, 56 hoch im Querformat; Abstand
+  mindestens 8.
+- Eine Eingabeschicht in `Ui`: welche Bedienart zuletzt benutzt wurde (Touch, Maus, Tastatur, Pad); danach richten
+  sich Fokusring, Überfahr-Effekte und die Hinweiszeile unten.
+
+Bildschirme quer (Maße aus dem Entwurf):
+
+| Bildschirm | Aufteilung |
+|---|---|
+| Spieltisch | Tisch in der Mitte mit hellerem Lichtfleck; Gegner oben, links, rechts mit Medaillon (64), Name (20) und Kartenzahl; der Stich groß in der Mitte (Karten 112 breit, leicht gedreht, die führende mit Goldrand); das eigene Blatt unten als Fächer über die Breite (Karten 128 bis 150, spielbare hell und angehoben, übrige abgedunkelt); links oben die Tafel „Spickzettel“ (nur wenn an); rechts die Ansage als Hauptaktion und drei runde Werkzeuge; oben rechts Marken für Ansagen und Spielart; Tipptext als Tafel über den Werkzeugen |
+| Vorbehalt | drei Spalten: Figuren am Tisch, eigenes Blatt groß, Wahl (Gesund als Hauptaktion, Soli als Nebenaktionen) |
+| Ergebnis | links Augenbalken und Wertung, Mitte Punkteliste mit Medaillons, rechts Aktionen („Nächstes Spiel“ als Hauptaktion) |
+| Lektion | links zwei Drittel für Karten und Stich (Karten 166 breit), rechts dauerhaft die Antworttafel (Frage, Eingabe, Zahlenfeld oder Wahlkacheln, Hauptaktion „Prüfen“/„Weiter“); oben ein Fortschrittsband je Aufgabe (Minze, Bernstein, Gold für die laufende) |
+| Kladde, Statistik | Tafeln in zwei bis drei Spalten, lange Listen rollbar |
+| Auswertung | Liste links, die Stelle rechts zugleich |
+| Einstellungen | zwei Spalten mit Tafeln; jede Zeile mindestens 56 hoch, Schalter und Stufen als Marken statt Text im Knopf |
+| Blatt eingeben | Kartenraster links, Urteil rechts groß |
+
+## 5. Phasen
+
+Reihenfolge wie hier. Jede Phase endet mit Tests, Bildern in 720 × 1280, 1280 × 720, 1280 × 800 und 1920 × 1080
+und einem lokalen Commit. Nach P2, P4 und P7 spielt Rene (Deck, PC, Telefon).
+
+| Phase | Inhalt | Fertig, wenn |
+|---|---|---|
+| P1 | **Bausteine:** Farben, Schriften, Filz mit Lampenlicht, Schatten-Textur, Zeichen-Atlas, die Bausteine aus Abschnitt 3 in `Ui`/`Widgets` (Pille in drei Rängen, Werkzeugknopf, Tafel, Kachel, Marke, Ring, Balken, Zifferntaste, Drück-Bewegung); Querformat-Leinwand und Layout-Rechtecke; ein Musterbildschirm `--screen bausteine` | der Musterbildschirm sieht in allen vier Größen aus wie die Bausteine-Tafel des Entwurfs |
+| P2 | **Navigation und Startseite:** fünf Bereiche (Leiste links/unten), Bereich „Lernen“ mit „Weiter lernen“, Lehrgangskacheln und Lektionsliste als Kacheln; Titelbildschirm; „Mehr“ mit Einstellungen im neuen Stil. **Spielprobe Rene** | Startseite wie im Entwurf, quer und hoch; alle alten Ziele erreichbar |
+| P3 | **Spieltisch:** quer wie in Abschnitt 4, hoch im neuen Stil; Geben, Sprechblasen, Stichflug auf die neuen Plätze; Vorbehalt und Ergebnis | ein ganzes Spiel im Autoplay in allen Größen, nichts überlappt; `--record` läuft weiter |
+| P4 | **Lektionen:** Antworttafel, Fortschrittsband, Rückmeldung in Minze/Bernstein; alle Aufgabentypen, `PlayView`, „Meine Fehler“, Einstufung, Zählprobe, Spiel des Tages. **Spielprobe Rene** | je Aufgabentyp eine Lektion in allen Größen angesehen |
+| P5 | **Übrige Bildschirme:** Kladde, Statistik, Auswertung, Abendprotokoll, Blatt eingeben, Einführung. Danach die Naht ausbauen | kein Aufruf von `seam` mehr im Code |
+| P6 | **Bedienarten** (Abschnitt 6) | die Prüfliste ist je Bedienart abgehakt |
+| P7 | **Abschluss 1.4.0:** Handbuch-Bilder und Titelbilder der README neu, Trailer neu aufgenommen, Steam-Bilder prüfen, Pakete, Deck. **Spielprobe Rene**, dann Veröffentlichung | Tests, drei Builds, Pakete; Renes OK |
+| P8 | **Ausbau** nach Wahl aus Abschnitt 7 | je Punkt eigenes Kriterium |
+
+Hinweise für die Umsetzung:
+
+- Die Autoplay-Schalter (`--screen …`, `--lesson …`, `--frames`, `--shot`, `--size`, `--record`, `--pad`) bleiben; sie
+  sind die Prüfwerkzeuge. Für jeden neuen Bildschirm ein Bild je Größe ansehen.
+- Texte bleiben in `assets/text/de.txt`. Knopftexte kürzen, wo ein Zeichen das Wort trägt.
+- Die Handbuch-Werkzeuge (`tools/manual`) und die Video-Werkzeuge (`tools/video`) hängen an Bildschirmnamen und
+  Bildzahlen; am Ende von P5 anpassen.
+- Android: Atlasgrößen und Texturen klein halten (APK heute 29 MB).
+
+## 6. Bedienarten (P6)
+
+### Touch (Telefon, Deck-Bildschirm)
+
+- Alle Ziele mindestens 48 dp (über die Leinwandgrößen aus Abschnitt 4).
+- Listen wischen mit Schwung und sanftem Anschlag; ein Tipp hält das Rollen an.
+- Karte spielen: Tipp wie bisher, zusätzlich nach oben ziehen; lange drücken vergrößert die Karte.
+- Android: Zurück-Taste/-Geste = Zurück des Bildschirms; im laufenden Spiel mit Nachfrage. Aussparungen und runde
+  Ecken beachten (sichere Ränder).
+- Keine Überfahr-Effekte, kein Fokusring.
+
+### Maus und Tastatur (PC)
+
+- Überfahren hellt auf; spielbare Karten heben sich beim Überfahren leicht.
+- Tastatur: Ziffern tippen Zahlen ein und wählen Antwort 1 bis 4; Karten der Hand mit 1 bis 0 (Q, W für elfte,
+  zwölfte); Enter/Leertaste = Hauptaktion; Esc = zurück; T = Tipp, S = Spickzettel, Z oder Rücktaste =
+  Zurücknehmen; Pfeile bewegen den Fokus; Strg+1 bis 5 wechselt den Bereich.
+- Rechtsklick = zurück (im Spiel mit Nachfrage). Mausrad rollt die Liste unter dem Zeiger.
+- F11 und Alt+Enter Vollbild; Alt+Enter darf nicht zugleich „Enter“ auslösen (heutiger Fehler auf dem Titel).
+- Die Hinweiszeile unten zeigt die wichtigsten Tasten, solange zuletzt die Tastatur benutzt wurde.
+
+### Gamepad (Steam Deck)
+
+- Fokus ist sofort sichtbar, wenn ein Pad zuletzt benutzt wurde (auf dem Deck von Anfang an); goldener Ring.
+- Hinweiszeile unten mit farbigen Knopfzeichen (A, B, X, Y, L1, R1), wie im Entwurf.
+- Feste Belegung im Spiel: A spielen/bestätigen, B zurück, X Tipp, Y Spickzettel, Auswahl-Taste Zurücknehmen,
+  L1/R1 Karte links/rechts; hoch/runter wechselt zwischen Hand und Knöpfen und trifft von den Knöpfen aus immer
+  die Hand.
+- Bereiche und Reiter mit L1/R1, Listen seitenweise mit L2/R2.
+- B und Start verlassen ein laufendes Spiel oder eine Lektion nur nach Nachfrage („Spiel verlassen? Es wird
+  gespeichert und geht später weiter.“); die Nachfrage ist ein kleiner Dialog im neuen Stil, auch für Touch und
+  Maus.
+- Zahlenfeld: Steuerkreuz wählt Ziffern, X löscht, Y zeigt den Stich noch einmal.
+
+### Prüfliste (je Bedienart einmal ganz durchgehen)
+
+Start bis Startseite · Bereiche wechseln · eine Lektion mit Zahlenfeld · eine mit Wahlkacheln · eine
+Spiel-Lektion · freies Spiel mit Vorbehalt, Ansage, Tipp, Spickzettel, Zurücknehmen, Ergebnis · Auswertung mit
+„Von hier neu spielen“ · Kladde, Statistik · Einstellungen (jede Zeile) · Blatt eingeben · Abendprotokoll ·
+Verlassen mit Nachfrage.
+
+## 7. Weitere Ideen (P8, nach Renes Wahl)
+
+Nach Nutzen fürs Lernen geordnet:
+
+| Nr. | Idee | Nutzen | Aufwand |
+|---|---|---|---|
+| I1 | **Doppelkopf von null:** kurzer Einstieg für Leute, die das Spiel noch nicht kennen (Trumpf und Fehl, Bedienen, Parteien, ein geführtes erstes Spiel mit offenen Karten) | öffnet die App für Anfänger | mittel |
+| I2 | **Tagesziel:** „Heute: 2 Wiederholungen, 1 neue Lektion, 1 Spiel“ als Ausbau von „Weiter lernen“; ohne Druck, ohne Drohung mit der Serie | Orientierung, Regelmäßigkeit | gering |
+| I3 | **Nachschlagen:** Regeln und Begriffe (Dulle, Fuchs, Karlchen, Absagen, Wertung) als Karteikarten, von jeder Erklärung aus erreichbar; Quelle TSR mit Abschnitt | weniger Rätseln bei Fachwörtern | gering |
+| I4 | **Mehr Hausregeln:** Armut, Karlchen fangen, Hyperschweine, Pflichtsolo-Runde – nur was Renes Runde spielt; einzeln schaltbar | Übung passt zum echten Tisch | mittel je Regel |
+| I5 | **Rückblick:** Verlauf der Wertung und der Zählquote als Kurve, „vor vier Wochen / heute“ | sichtbarer Fortschritt | gering |
+| I6 | **Mehrere Profile** auf einem Gerät (Familie, Stammtisch) | Deck/Tablet teilen | gering |
+| I7 | **Partie teilen:** eine Partie als kurzer Text-Code; ein anderer spielt dasselbe Blatt gegen dieselben Figuren und vergleicht | Gesprächsstoff am Stammtisch | mittel |
+| I8 | **Figuren lebendiger:** mehr Sprüche je Figur (zum Fuchs, zum verlorenen Solo), kleine Mimik am Medaillon, gemalte Gesichter statt Emblemen (lokal mit FLUX, erfundene Figuren) | Stimmung | gering bis mittel (Grafikkarte) |
+| I9 | **Farbenblind-Hilfe:** Vier-Farben-Blatt (Karo orange, Kreuz grün) als Einstellung | Zugänglichkeit | gering |
+| I10 | **Telefon-Tempo messen:** eingebauter Messlauf (Zeit je Aufgabe und je Bot-Zug); danach Stichproben und Suchtiefe der teuren Lektionen (S5, S7) anpassen | keine Hänger am Telefon | gering |
+| I11 | **Englische Oberfläche** | von Rene zurückgestellt (11.12.2026) | – |
+
+Empfehlung für P8: I2, I3 und I10 zuerst (klein, hoher Nutzen), dann I1.
+
+## 8. Entscheidungen für Rene vor dem Start
+
+1. Gefällt die Richtung des Entwurfs (`docs/design/mockup_1.4.png`)? Was soll anders sein (Farben, Rundungen,
+   Serifenschrift in den Titeln)?
+2. Zeichen: Tabler Icons (MIT) oder eigene?
+3. Veröffentlichung: 1.3.0 jetzt veröffentlichen und 1.4.0 als großes Update nachschieben – oder mit der ersten
+   Veröffentlichung auf 1.4.0 warten?
+4. Welche Ideen aus Abschnitt 7 sollen in P8?
+
+## 9. Offene Punkte aus 1.3.0, die mit erledigt werden
+
+- Musik und Stimmen sind noch nicht angehört (Lautstärken in `Audio.cpp` sind Schätzwerte).
+- Symbol der Steam-Verknüpfung auf dem Deck fehlt (Steam muss dafür geschlossen sein).
+- Veröffentlichung (GitHub-Release, itch.io, YouTube) wartet auf Renes OK (Entscheidung 3).
