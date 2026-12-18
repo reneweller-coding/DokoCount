@@ -201,7 +201,42 @@ RectT raisedBy( RectT r, float by )
     return { r.m_x, r.m_y - by, r.m_w, r.m_h + by };
 }
 
+/** @brief The box around a rectangle turned about its middle.
+ *  @param[in] r the rectangle
+ *  @param[in] degrees the angle
+ *  @return the upright box that holds it
+ */
+RectT turnedBox( RectT r, float degrees )
+{
+    const float a = std::fabs( degrees ) * 3.14159265f / 180.0f;
+    const float w = r.m_w * std::cos( a ) + r.m_h * std::sin( a ), h = r.m_w * std::sin( a ) + r.m_h * std::cos( a );
+    return { r.m_x + ( r.m_w - w ) * 0.5f, r.m_y + ( r.m_h - h ) * 0.5f, w, h };
+}
+
 } // namespace
+
+/** @brief Test: the line above the hand lies clear of the trick and of a raised card of the hand. */
+TEST_CASE( "canvas: the line above the hand lies clear of the trick and of a raised card of the hand" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const TableLayoutT l = tableLayout( fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] ) );
+        for ( int s = 0; s < Seats; ++s )
+            CHECK( !overlap( turnedBox( l.m_trickCard[ s ], l.m_trickAngle[ s ] ), l.m_turn ) );
+        for ( int n = 1; n <= 12; ++n )
+        {
+            const FanT fan = fanLayout( n, l.m_hand, l.m_widest, l.m_narrowest );
+            for ( int i = 0; i < n; ++i )
+            {
+                // Raised (cursor, mouse, tip) with its gold rim of 3.
+                RectT card = fan.m_cards[ i ];
+                card.m_y -= std::min( l.m_raise, fan.m_w * 0.17f ) + 3.0f;
+                card.m_h += 6.0f;
+                CHECK( !overlap( turnedBox( card, fan.m_angles[ i ] ), l.m_turn ) );
+            }
+        }
+    }
+}
 
 /** @brief Test: a fan of 1 to 12 cards stays in its area, in order, with a strip wide enough to tap. */
 TEST_CASE( "canvas: a fan of 1 to 12 cards stays in its area, in order, with a strip wide enough to tap" )

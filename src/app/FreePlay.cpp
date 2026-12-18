@@ -762,10 +762,15 @@ void App::freeTable()
             const std::string party = m_ui.text( "party." + std::to_string( static_cast<int>( g.partyOf( 0 ) ) ) );
             line += " · " + m_ui.text( "free.you_are", { party } );
         }
-        const float size = wide ? 20.0f : 26.0f;
-        m_ui.draw( line, l.m_turn.m_x + l.m_turn.m_w * 0.5f, l.m_turn.m_y + ( l.m_turn.m_h - size ) * 0.5f,
-                   m_ui.fitted( line, size, l.m_turn.m_w, mine ? FontE::SEMIBOLD : FontE::MEDIUM ),
-                   mine ? theme::TitleGold : theme::Soft, AlignE::CENTRE, mine ? FontE::SEMIBOLD : FontE::MEDIUM );
+        // On a soft dark pill: readable even when a card in flight crosses it.
+        const FontE font = mine ? FontE::SEMIBOLD : FontE::MEDIUM;
+        const float size = m_ui.fitted( line, wide ? 20.0f : 26.0f, l.m_turn.m_w - 40.0f, font );
+        const float w    = m_ui.width( line, size, font ) + 36.0f;
+        const float cx   = l.m_turn.m_x + l.m_turn.m_w * 0.5f;
+        DrawRectangleRounded( { cx - w * 0.5f, l.m_turn.m_y, w, l.m_turn.m_h }, 1.0f, 16,
+                              Fade( theme::FeltDark, 0.55f ) );
+        m_ui.draw( line, cx, l.m_turn.m_y + ( l.m_turn.m_h - size ) * 0.5f - 1.0f, size,
+                   mine ? theme::TitleGold : theme::Soft, AlignE::CENTRE, font );
     }
 
     if ( !f.m_asking )

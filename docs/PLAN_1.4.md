@@ -426,6 +426,11 @@ Weg zum Gewinner, Tipp (`freetip`), Spickzettel (`freeaids`), Zählfrage (mit `-
   `tools/manual/shots.txt` und `tools/video/make_video.py` keine Änderung. Auswertungsliste und „Stelle“ sind noch
   die geteilte Ansicht von 1.3 (P5).
 
+- **Nachbesserung Zeile über der Hand:** Sie liegt nun mit Abstand zwischen Stich und Hand (quer 40 statt 30 über
+  der angehobenen Hand, die eigene Stichkarte endet 12 darüber; hoch entsprechend) und auf einer dunklen Pille,
+  lesbar auch unter einer Karte im Flug. Test: Die Zeile schneidet weder die (gedrehten) Stichplätze noch eine
+  angehobene Karte der Hand (1 bis 12 Karten, alle Größen).
+
 Abweichungen vom Entwurf:
 
 - **Hand nur im mittleren Band** (quer 272 bis 1008): So bleiben Spickzettel und Tipp links und rechts bis zur
