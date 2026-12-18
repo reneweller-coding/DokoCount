@@ -16,6 +16,15 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
   `assets/DokoCount` werden beim ersten Start übernommen.
 - **Android:** `DokoCount-<Version>-android.apk` installieren (Installation aus unbekannten Quellen erlauben).
 
+## Bereiche
+
+Die Startseite hat fünf Bereiche (quer als Leiste links, hoch als Leiste unten): **Lernen** („Weiter lernen“ mit der
+nächsten Lektion oder Wiederholung, freies Spiel, Spiel des Tages, Meine Fehler, Zählprobe und Fehlertraining, wenn
+sie anstehen, die sechs Lehrgänge), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und Zählfrage, Spiel des
+Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik** (Wertung, Zählquote,
+Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben, Handbuch, Herkunft,
+Einstellungen).
+
 ## Steuerung
 
 Jede Bedienart reicht allein. Im Querformat nennt die Zeile unten die Tasten der zuletzt benutzten Art. Ein laufendes
@@ -48,7 +57,8 @@ Stufe schwerer, unter sieben von zehn oder zwei Fehler in Folge machen sie leich
 
 Hausregeln: ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt ausspielbar, Sonderpunkte an. Turnierregeln
 nach dem DDV: mit Neunen, erste Dulle gewinnt, Schweine aus (`RulesT::tournament()`). Klänge, Musik, Stimmen,
-Schriftgröße 100–140 %, große Indizes, Spickzettel, Tischdecke, Kartenrücken, Fortschritt exportieren/importieren.
+Schriftgröße 100–140 %, große Indizes, Spickzettel, Tischdecke, Kartenrücken, Fortschritt sichern und laden
+(`DokoCount-Fortschritt.json`).
 
 ## Regeln
 

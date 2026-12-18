@@ -743,3 +743,55 @@ Offen (ohne Gerät nicht prüfbar):
 - Die Datei `C:\Users\Rene\Documents\DokoCount-Fortschritt.json` wurde am 18.12.2026 um 10:50 von einem Skriptlauf
   dieser Phase mit einem Testprofil geschrieben (Knopf „Sichern“ per Pad), bevor die Umleitung der Exporte eingebaut
   war; eine ältere Datei dort wäre ersetzt.
+
+### P7 Abschluss 1.4.0, vorbereitet (18.12.2026)
+
+Fertig (nichts veröffentlicht, nichts gepusht):
+
+- **Version 1.4.0** in `CMakeLists.txt`, `docs/CREDITS.txt` und `android/AndroidManifest.xml` (versionCode 140);
+  `aapt2 dump badging` zeigt `versionCode='140' versionName='1.4.0'`. APK 31 738 KB (Android-Build ohne Installation).
+- **Versionshinweise:** `## 1.4.0` ist die erste öffentliche Version (was DokoCount bietet, dazu „Neu in 1.4“);
+  `## 1.3.0` bleibt darunter, als nicht veröffentlicht markiert. Zahlen aus dem Code geprüft (52 Lektionen in sechs
+  Lehrgängen, acht Figuren, zwölf Abzeichen).
+- **Handbuch** neu geschrieben, wo es die alte Oberfläche beschrieb: fünf Bereiche mit „Weiter lernen“, Spielen,
+  der Lektionsbildschirm (Bühne, Antworttafel, Fortschrittsband), Tisch mit Werkzeugen, Tipp- und Spickzettel-Tafel,
+  Vorbehalt, Ergebnis, Auswertung (quer Liste und Stelle nebeneinander), Kladde, Statistik, Mehr mit den
+  Einstellungen in vier Tafeln, Abendprotokoll und Blatt eingeben (beide unter Mehr), Herkunft (Fraunces, Tabler
+  Icons, Titelbild). Steuerung aus P6 gegengelesen, Pad-Bilder jetzt quer mit Hinweiszeile. 51 Bilder (30 hoch,
+  21 quer in 1280 × 800, Namen auf `_q`); `make_shots.py` nimmt `--size` aus der Zeile. `make_manual.py` setzt
+  Querformat-Bilder breiter (einzeln 128 mm in der Mitte, neben anderen 80 mm), Titelseite mit Startseite quer und
+  hoch, Inhalt auf einer Seite, Abschnittsüberschriften beginnen unter einem schwebenden Bild. PDF: 33 Seiten,
+  alle Seiten als Bild angesehen; `docs/HANDBUCH.md` mit einem Abschnitt „Bereiche“.
+- **README:** Titelbild `art/github/social.png` oben, Startseite quer groß, Tisch mit Tipp und eine Lektion quer,
+  vier Telefonbilder; Liste und Bedienung nach 1.4; Downloads mit den Dateinamen von `package.py` und
+  `publish_release.ps1` (Zip, tar.gz, APK, Handbuch-PDF), verlinkt nur die Releases-Seite und itch.io.
+- **Videos** (`tools/video`): Untertitel in Fraunces auf einer dunklen Pille im Streifen der Hinweiszeile am Fuß
+  (quer immer frei, deckt nichts vom Spiel ab); neue Untertitel für die Startseite („Weiter lernen: immer der
+  nächste Schritt“) und den Tisch („Am Tisch mit drei Figuren“); Ausschnitte der Vorschaubilder für das Querformat;
+  Text in `youtube.json` mit den Links auf die Releases-Seite und itch.io. `make_video.py all` gelaufen: Trailer 1:30
+  (18,4 MB), Gameplay 5:07 (46,4 MB), je zwölf Bilder daraus angesehen; Kopien samt Vorschaubildern und
+  `youtube.json` im Hauptarbeitsbaum unter `work/video/`.
+- **Bilder für itch.io:** fünf Bilder 1920 × 1080 in `art/itch/shots/` (Startseite, Tisch mit Tipp, Kiebitz-Frage,
+  Auswertung, Kladde), aufgenommen mit `make_shots.py --itch` aus `tools/manual/itch_shots.txt`.
+- **Prüfungen:** `build.ps1 -Test` (unit und doccheck, 100 %), `build.ps1 android`, `package.py` (Zip und APK; kein
+  Linux-Build im Arbeitsbaum), `publish_release.ps1 -DryRun` (@DRY@).
+
+Nicht geprüft:
+
+- Echte Geräte: Telefon (Zurück-Geste, sichere Ränder, Finger), Steam Deck unter Steam Input, PC mit echtem Pad.
+- Ton nach Gehör: Lautstärken von Musik, Stimmen und Klängen (Schätzwerte aus 1.3), die Mischung der Videos.
+
+Aufgefallen, nicht geändert:
+
+- Die Kladde nennt als häufigste Fehlerart „Leider nicht.“, wenn falsche Wahlantworten am häufigsten sind
+  (`err.wrong_choice` ist der Text der Rückmeldung, keine Fehlerart); zu sehen im Trailer (Kladde) einen Moment lang.
+- Die APK dieses Arbeitsbaums ist mit einem eigenen, neu erzeugten Debug-Schlüssel signiert; die Pakete für die
+  Veröffentlichung kommen aus dem Hauptarbeitsbaum.
+
+Bis zur Veröffentlichung (nach Renes Spielprobe und OK):
+
+- Im Hauptarbeitsbaum: `build.ps1 -Test`, `build.ps1 android`, Linux-Build (`wsl sh tools/build_linux.sh`),
+  `python tools/package.py`, dann `Deploy\publish_release.ps1 -DryRun` und ohne `-DryRun` (Tag v1.4.0, Release).
+- itch.io-Seite anlegen bzw. füllen (Titelbild `art/itch/cover.png`, Bilder aus `art/itch/shots/`, Pakete).
+- YouTube: Trailer und Gameplay mit Vorschaubildern und dem Text aus `work/video/youtube.json` hochladen.
+- Symbol der Steam-Verknüpfung auf dem Deck (offen aus 1.3.0).

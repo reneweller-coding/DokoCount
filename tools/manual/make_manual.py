@@ -5,7 +5,8 @@
 
 Der Text steht in `chapters_de.txt`, in einer kleinen Auszeichnung: `# Kapitel`, `## Abschnitt`, Absätze durch
 Leerzeilen getrennt, `- ` Listenpunkte, `|` Tabellenzeilen (die erste ist der Kopf, `|---|` wird übersprungen),
-`[shot NAME | Unterschrift]` ein Bild aus docs/manual/shots (mehrere in einem Absatz stehen nebeneinander),
+`[shot NAME | Unterschrift]` ein Bild aus docs/manual/shots (mehrere in einem Absatz stehen nebeneinander; ein
+einzelnes Hochformat steht rechts neben dem Absatz davor, ein einzelnes Querformat groß in der Mitte),
 `**fett**` und `Code` in Rückstrichen.
 
 Das PDF druckt Edge oder Chrome ohne Fenster; ohne Browser entsteht nur die HTML-Datei. Das Inhaltsverzeichnis
@@ -32,7 +33,7 @@ CSS = """
 body { font: 10.2pt/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1a1d1b; background: #fff; margin: 0; }
 h1 { font-size: 40pt; margin: 0 0 1mm 0; letter-spacing: 1pt; color: #1d4a33; font-weight: 600; }
 h2 { font-size: 19pt; margin: 0 0 4mm 0; padding-bottom: 2mm; border-bottom: 2px solid #c8923a; color: #1d4a33; font-weight: 600; }
-h3 { font-size: 12pt; margin: 6mm 0 1.8mm 0; color: #8a5a1c; font-weight: 600; page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 6mm 0 1.8mm 0; color: #8a5a1c; font-weight: 600; page-break-after: avoid; clear: both; }
 p { margin: 0 0 3.2mm 0; text-align: left; orphans: 3; widows: 3; }
 ul { margin: 0 0 3.2mm 0; padding-left: 6mm; list-style: none; }
 li { margin: 1mm 0; }
@@ -47,9 +48,9 @@ code { font: 9.4pt Consolas, monospace; background: #f1ece2; padding: 0 1mm; bor
 .facts { margin-top: 8mm; color: #5b645f; font-size: 10pt; }
 .toc { page-break-after: always; }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li { margin: 0; line-height: 1.3; }
-.toc .top { margin-top: 2.4mm; font-weight: 600; font-size: 11pt; }
-.toc .sec { margin-left: 6mm; color: #3a423e; font-size: 9.2pt; }
+.toc li { margin: 0; line-height: 1.22; }
+.toc .top { margin-top: 1.6mm; font-weight: 600; font-size: 10.6pt; }
+.toc .sec { margin-left: 6mm; color: #3a423e; font-size: 8.8pt; }
 .toc a { color: inherit; text-decoration: none; display: flex; }
 .toc a span.t { flex: 0 0 auto; }
 .toc a span.d { flex: 1 1 auto; border-bottom: 1px dotted #b9b2a3; margin: 0 1.5mm 0.9em 1.5mm; }
@@ -63,6 +64,9 @@ figure img { width: 100%; display: block; border-radius: 3mm; border: 0.3mm soli
 figcaption { color: #4d5651; font-size: 8.6pt; line-height: 1.35; margin-top: 1.6mm; font-style: italic; text-align: left; }
 .row.one { float: right; display: block; width: 48mm; margin: 1mm 0 3mm 6mm; page-break-inside: avoid; }
 .row.one figure { width: 48mm; }
+figure.wide { width: 80mm; }
+.row.solo figure.wide { width: 128mm; }
+.cover figure.wide { width: 120mm; }
 .chapter::after { content: ''; display: block; clear: both; height: 0; }
 .cover .row { float: none; }
 table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 2mm 0 5mm 0; page-break-inside: avoid; }
@@ -94,6 +98,15 @@ def picture(name, width=720):
     buf = io.BytesIO()
     im.save(buf, 'JPEG', quality=84, optimize=True)
     return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+
+
+def wide(name):
+    """Whether a shot is landscape (PC, Steam Deck) rather than the phone's portrait."""
+    path = os.path.join(OUT, 'shots', name + '.jpg')
+    if not os.path.exists(path):
+        return False
+    w, h = Image.open(path).size
+    return w > h
 
 
 def table(head, rows):
@@ -142,16 +155,21 @@ def render(chapters):
             first = lines[0]
         text = '\n'.join(lines)
         if first.startswith('[shot '):
-            figs = []
+            figs, wides = [], []
             for name, caption in re.findall(r'\[shot (\w+)\s*\|\s*([^\]]*)\]', text):
-                src = picture(name)
+                # Landscape pictures are drawn larger and wider (the HTML width of the picture: 1280 pixels).
+                src = picture(name, 1280 if wide(name) else 720)
                 if src:
-                    figs.append(f'<figure><img src="{src}" alt="{html.escape(caption)}">'
-                                f'<figcaption>{inline(caption)}</figcaption></figure>')
+                    wides.append(wide(name))
+                    figs.append(f'<figure{" class=\"wide\"" if wide(name) else ""}><img src="{src}" '
+                                f'alt="{html.escape(caption)}"><figcaption>{inline(caption)}</figcaption></figure>')
             if figs:
-                row = '<div class="row%s">%s</div>' % (' one' if len(figs) == 1 else '', ''.join(figs))
-                # A single picture floats at the right of the paragraph before it (the text wraps around it).
-                if len(figs) == 1 and body and body[-1].startswith('<p>'):
+                kind = ''
+                if len(figs) == 1:
+                    kind = ' solo' if wides[0] else ' one'
+                row = '<div class="row%s">%s</div>' % (kind, ''.join(figs))
+                # A single portrait picture floats at the right of the paragraph before it (the text wraps around it).
+                if kind == ' one' and body and body[-1].startswith('<p>'):
                     body.insert(len(body) - 1, row)
                 else:
                     body.append(row)
@@ -197,7 +215,8 @@ def page_html(toc, body, pages):
     cover = (f'<div class="cover"><img class="logo" src="{logo()}" alt=""><h1>DokoCount</h1>'
              f'<p class="sub">Handbuch &middot; Version {version()}</p>'
              f'<div class="row">' +
-             ''.join(f'<figure><img src="{picture(n)}" alt=""></figure>' for n in ('home', 'free', 'freeresult')) +
+             f'<figure class="wide"><img src="{picture("home_q", 1280)}" alt=""></figure>'
+             f'<figure><img src="{picture("home")}" alt=""></figure>' +
              '</div><p class="facts">Doppelkopf lernen, Schritt für Schritt &middot; für Windows, Linux (Steam Deck) und '
              'Android</p></div>'
              f'<div class="toc"><h2>Inhalt</h2><ol>{"".join(items)}</ol></div>')

@@ -1,11 +1,12 @@
 """Takes the manual's pictures (tools/manual/shots.txt) with the app itself, one run per line.
 
     py -3 tools/manual/make_shots.py [NAME ...]
+    py -3 tools/manual/make_shots.py --itch [NAME ...]    # the store pictures: itch_shots.txt -> art/itch/shots
 
 Each line of shots.txt is `NAME | profile | frames | extra arguments`. The app runs hidden and muted
 (`--mute --autoplay`), from a fresh folder of its own under work/shots (it writes its round file beside the profile),
-with a progress file made here (`fresh` = a newcomer, `mid` = somebody half through the courses), 720 x 1280, and
-stops after the given number of frames with the last frame as docs/manual/shots/NAME.jpg. Each run has a time limit
+with a progress file made here (`fresh` = a newcomer, `mid` = somebody half through the courses), 720 x 1280 unless
+the line has its own `--size` (the landscape pictures of PC and Steam Deck: `--size 1280x800`), and stops after the given number of frames with the last frame as docs/manual/shots/NAME.jpg. Each run has a time limit
 of 60 seconds; only processes started here are ever killed. Needs bin/msvc/DokoCount.exe (build.ps1 first).
 """
 import json
@@ -117,11 +118,15 @@ def profile_for(kind, today):
 
 
 def main():
-    only = set(sys.argv[1:])
+    args = sys.argv[1:]
+    itch = '--itch' in args
+    only = set(a for a in args if a != '--itch')
+    # The store pictures for itch.io (1920 x 1080, landscape) come from a list of their own and go beside the cover.
+    listing, out = ('itch_shots.txt', os.path.join(ROOT, 'art', 'itch', 'shots')) if itch else ('shots.txt', OUT)
     exe = exe_path()
     today = int(time.time() // 86400)
-    os.makedirs(OUT, exist_ok=True)
-    for line in open(os.path.join(HERE, 'shots.txt'), encoding='utf-8'):
+    os.makedirs(out, exist_ok=True)
+    for line in open(os.path.join(HERE, listing), encoding='utf-8'):
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         name, kind, frames, extra = (s.strip() for s in line.split('|', 3))
@@ -134,8 +139,10 @@ def main():
         shot = os.path.join(folder, 'shot.png').replace('\\', '/')
         with open(profile, 'w', encoding='utf-8') as f:
             json.dump(profile_for(kind, today), f)
-        cmd = [exe, '--mute', '--autoplay', '--profile', profile, '--frames', frames, '--shot', shot,
-               '--size', '720x1280'] + extra.split()
+        # 720 x 1280 (the phone) unless the line names its own size (the landscape shots: 1280 x 800, PC and Deck).
+        size = [] if '--size' in extra.split() else ['--size', '720x1280']
+        cmd = [exe, '--mute', '--autoplay', '--profile', profile, '--frames', frames, '--shot', shot] + size + \
+            extra.split()
         p = subprocess.Popen(cmd, cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              creationflags=0x00004000)  # below normal priority
         try:
@@ -145,11 +152,12 @@ def main():
             print('TIMEOUT', name)
         if os.path.isfile(shot):
             # A JPEG keeps the repository small (the felt's gradient is why a PNG is a megabyte).
-            Image.open(shot).convert('RGB').save(os.path.join(OUT, name + '.jpg'), 'JPEG', quality=88, optimize=True)
+            Image.open(shot).convert('RGB').save(os.path.join(out, name + '.jpg'), 'JPEG', quality=92 if itch else 88,
+                                                 optimize=True)
             print(name, 'ok')
         else:
             print(name, 'MISSING')
-    print('pictures in', OUT)
+    print('pictures in', out)
 
 
 main()

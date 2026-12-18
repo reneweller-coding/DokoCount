@@ -1,4 +1,4 @@
-<!-- Titelbild: hier kommt art/github/... hin (wird getrennt ergänzt). -->
+<p align="center"><img src="art/github/social.png" alt="DokoCount – Doppelkopf zählen lernen"></p>
 
 # DokoCount
 
@@ -8,36 +8,61 @@ Stufe ist kurz, und es wird erst schwerer, wenn das Vorige sitzt. Es gibt keine 
 Der Name „DokoCount“ ist ein Arbeitstitel.
 
 <p>
-<img src="docs/manual/shots/home.jpg" width="240" alt="Startseite">
-<img src="docs/manual/shots/free.jpg" width="240" alt="Freies Spiel">
-<img src="docs/manual/shots/freeresult.jpg" width="240" alt="Ergebnis eines Spiels">
+<img src="docs/manual/shots/home_q.jpg" width="100%" alt="Die Startseite im Querformat: Weiter lernen, freies Spiel, Lehrgänge">
+</p>
+<p>
+<img src="docs/manual/shots/freetip_q.jpg" width="49%" alt="Am Tisch: der Tipp mit Begründung">
+<img src="docs/manual/shots/pile_q.jpg" width="49%" alt="Eine Lektion: Mein Stapel">
+</p>
+<p>
+<img src="docs/manual/shots/home.jpg" width="24%" alt="Die Startseite am Telefon">
+<img src="docs/manual/shots/free.jpg" width="24%" alt="Der Spieltisch am Telefon">
+<img src="docs/manual/shots/values.jpg" width="24%" alt="Eine Lektion am Telefon">
+<img src="docs/manual/shots/freeresult.jpg" width="24%" alt="Das Ergebnis eines Spiels am Telefon">
 </p>
 
 ## Was drin ist
 
 - **Sechs Lehrgänge** mit 52 Lektionen: Augen, Karten, Partner, Blatt, Spielführung und Merktechniken. Stufen werden
-  schwerer oder leichter, je nachdem, wie sicher du bist; eine Einstufung lässt dich Bekanntes überspringen.
-- **Freies Spiel** gegen drei Computergegner (fünf Stufen) mit eigenem Charakter, auch als Turnier mit 24 Spielen.
-  Dazu Tipp mit Begründung, Spickzettel, Zurücknehmen, Zählfragen und eine Auswertung jeder Partie mit
-  „Von hier neu spielen“.
-- **Meine Fehler**, Fehlerbild und Spielstatistik zeigen, was dich im Spiel Punkte kostet.
+  schwerer oder leichter, je nachdem, wie sicher du bist; eine Einstufung lässt dich Bekanntes überspringen, und
+  „Weiter lernen“ sagt, was als Nächstes dran ist.
+- **Freies Spiel** gegen drei von acht erfundenen Figuren mit eigenem Charakter und eigener Stimme (fünf Stufen),
+  auch als Turnier mit 24 Spielen. Dazu Tipp mit Begründung, Spickzettel, Zurücknehmen, Zählfragen und eine
+  Auswertung jeder Partie mit „Von hier neu spielen“.
+- **Meine Fehler**, Fehlerbild und Statistik zeigen, was dich im Spiel Punkte kostet.
 - **Spiel des Tages**, Zählprobe, Wiederholen, Kladde und Abzeichen.
 - **Am echten Tisch:** Abendprotokoll und „Blatt eingeben“ (die App bewertet dein Blatt gegen ihre Bots).
-- Bedienung mit Touch, Maus, Tastatur und Gamepad (Steam Deck).
-- Französisches Blatt im Berliner Bild, Musik und Stimmen für die erfundenen Mitspieler (abschaltbar), Oberfläche auf
-  Deutsch.
+- **Hausregeln** (ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt) oder die **Turnierregeln des DDV**.
+- Französisches Blatt im Berliner Bild, Musik und Stimmen (abschaltbar), Oberfläche auf Deutsch.
 
-Das ausführliche Handbuch liegt als PDF bei: [docs/manual/DokoCount-Handbuch.pdf](docs/manual/DokoCount-Handbuch.pdf).
+## Bedienung
+
+Jede Bedienart reicht allein; im Querformat (PC, Steam Deck) steht alles nebeneinander, am Telefon untereinander.
+
+- **Touch:** antippen; eine Karte nach oben aus dem Fächer ziehen spielt sie, lange halten zeigt sie groß; Listen
+  wischen mit Schwung; die Zurück-Taste von Android geht zurück.
+- **Maus und Tastatur:** Klick, Rechtsklick zurück, Mausrad; Pfeile und Tab bewegen den Rahmen, Enter drückt, Esc geht
+  zurück, Strg+1–5 wechselt den Bereich. Am Tisch wählen 1–0, Q, W die Karten, T Tipp, S Spickzettel, Z
+  Zurücknehmen; in Lektionen tippen die Ziffern. F11 oder Alt+Enter: Vollbild.
+- **Gamepad (Steam Deck):** Steuerkreuz oder Stick, A drücken, B zurück, X Tipp, Y Spickzettel, View Zurücknehmen,
+  L1/R1 Karte oder Bereich, L2/R2 seitenweise. Die Zeile unten zeigt die Knöpfe, die gerade gehen.
+
+Ein laufendes Spiel oder eine angefangene Lektion wird nur nach Nachfrage verlassen.
+
+Das ausführliche Handbuch liegt als PDF bei: [docs/manual/DokoCount-Handbuch.pdf](docs/manual/DokoCount-Handbuch.pdf);
+eine Kurzübersicht steht in [docs/HANDBUCH.md](docs/HANDBUCH.md).
 
 ## Download
 
-Fertige Pakete gibt es unter **Releases** auf GitHub:
+Fertige Pakete gibt es unter [Releases](https://github.com/reneweller-coding/DokoCount/releases) auf GitHub und auf
+[itch.io](https://reneweller-coding.itch.io/dokocount):
 
 - **Windows:** `DokoCount-<Version>-windows-x64.zip` entpacken und `DokoCount.exe` starten (der Ordner `assets` bleibt
   daneben).
 - **Linux / Steam Deck:** `DokoCount-<Version>-linux-x86_64.tar.gz` entpacken und `DokoCount` starten.
 - **Android:** `DokoCount-<Version>-android.apk` herunterladen und auf dem Telefon öffnen. Das ist eine direkte Installation
   (Sideloading): Android fragt nach, ob Installationen aus dieser Quelle erlaubt sein sollen.
+- **Handbuch:** `DokoCount-<Version>-Handbuch.pdf` (liegt auch dem Zip und dem tar.gz bei).
 
 ### Steam Deck
 
@@ -72,5 +97,6 @@ DokoCount ist ein unabhängiges Projekt und steht in keiner Verbindung zum Deuts
 ## Herkunft und Lizenzen
 
 Kartenbilder (nach einem gemeinfreien Blatt im Berliner Bild), Musik, Stimmen, Schrift und Bibliotheken samt
-Lizenzen stehen in [docs/CREDITS.txt](docs/CREDITS.txt). Die Schrift Barlow steht unter der SIL Open Font License 1.1.
+Lizenzen stehen in [docs/CREDITS.txt](docs/CREDITS.txt). Die Schriften Barlow und Fraunces stehen unter der SIL Open Font License 1.1,
+die Zeichen (Tabler Icons) unter der MIT-Lizenz.
 Alle Figuren der App sind erfunden.
