@@ -774,7 +774,9 @@ Fertig (nichts veröffentlicht, nichts gepusht):
 - **Bilder für itch.io:** fünf Bilder 1920 × 1080 in `art/itch/shots/` (Startseite, Tisch mit Tipp, Kiebitz-Frage,
   Auswertung, Kladde), aufgenommen mit `make_shots.py --itch` aus `tools/manual/itch_shots.txt`.
 - **Prüfungen:** `build.ps1 -Test` (unit und doccheck, 100 %), `build.ps1 android`, `package.py` (Zip und APK; kein
-  Linux-Build im Arbeitsbaum), `publish_release.ps1 -DryRun` (@DRY@).
+  Linux-Build im Arbeitsbaum), `publish_release.ps1 -DryRun` (Abschnitt „## 1.4.0“ gefunden, README ohne Links
+  auf andere Versionen, Arbeitsbaum sauber; bricht wie erwartet bei
+  `dist\DokoCount-1.4.0-linux-x86_64.tar.gz` ab, weil hier kein Linux-Build liegt).
 
 Nicht geprüft:
 
