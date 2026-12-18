@@ -344,3 +344,107 @@ TEST_CASE( "canvas: the reservation's and the result's rectangles stay on the ca
         CHECK( o.m_actions.m_h >= ( o.m_wide ? 5 * 56.0f + 4 * 12.0f : 74.0f + 2 * 68.0f + 2 * 12.0f ) );
     }
 }
+
+/** @brief Test: a lesson's rectangles stay on the canvas and apart in every size; the stage takes the left two thirds
+ *         in landscape, the panel is wide enough for four number keys of 72 and high enough for the pad. */
+TEST_CASE( "canvas: a lesson's rectangles stay on the canvas and apart in every size" )
+{
+    for ( const auto &size : Sizes )
+    {
+        const CanvasFitT    fit    = fitCanvas( CanvasE::LANDSCAPE, size[ 0 ], size[ 1 ] );
+        const RectT         canvas = { 0.0f, 0.0f, fit.m_w, fit.m_h };
+        const LessonLayoutT l      = lessonLayout( fit );
+        const RectT         parts[] = { l.m_back, l.m_title, l.m_band, l.m_count, l.m_stage, l.m_panel };
+        for ( size_t i = 0; i < std::size( parts ); ++i )
+        {
+            CHECK( inside( parts[ i ], canvas ) );
+            if ( l.m_wide )
+                CHECK( !overlap( parts[ i ], l.m_hint ) );
+            for ( size_t j = i + 1; j < std::size( parts ); ++j )
+                CHECK( !overlap( parts[ i ], parts[ j ] ) );
+        }
+        CHECK( inside( l.m_intro, canvas ) );
+        CHECK( !overlap( l.m_intro, l.m_title ) );
+        CHECK( !overlap( l.m_intro, l.m_band ) );
+        if ( l.m_wide )
+        {
+            CHECK( !overlap( l.m_intro, l.m_hint ) );
+            CHECK( l.m_stage.m_w >= 0.6f * fit.m_w );
+            CHECK( l.m_panel.m_w >= 4 * 72.0f + 3 * 8.0f + 44.0f );
+        }
+        else
+            CHECK( l.m_stage.m_y + l.m_stage.m_h <= l.m_panel.m_y );
+        // The number pad, the field and the main action fit the panel with two lines of the question.
+        CHECK( l.m_panel.m_h >= 62.0f + 14.0f + keypadHeight( 54.0f ) + 18.0f + 56.0f + 2 * 22.0f + 80.0f );
+    }
+}
+
+/** @brief Test: a trick around the seats stays in its area, its cards apart from left to right where there is room,
+ *         and the opposite's name clear of the side seats' names. */
+TEST_CASE( "canvas: a trick around the seats stays in its area" )
+{
+    const RectT areas[] = { { 24.0f, 92.0f, 832.0f, 576.0f }, { 24.0f, 140.0f, 832.0f, 300.0f },
+                            { 20.0f, 180.0f, 680.0f, 290.0f }, { 20.0f, 132.0f, 680.0f, 472.0f } };
+    for ( const RectT &area : areas )
+    {
+        const CrossT c = crossLayout( area, 150.0f );
+        for ( int s = 0; s < Seats; ++s )
+        {
+            CHECK( inside( c.m_card[ s ], area ) );
+            CHECK( c.m_card[ s ].m_w <= 150.0f + 0.01f );
+        }
+        CHECK( !overlap( c.m_card[ 1 ], c.m_card[ 2 ] ) );
+        CHECK( !overlap( c.m_card[ 1 ], c.m_card[ 0 ] ) );
+        CHECK( !overlap( c.m_card[ 3 ], c.m_card[ 2 ] ) );
+        CHECK( c.m_card[ 1 ].m_x < c.m_card[ 2 ].m_x );
+        CHECK( c.m_card[ 2 ].m_x < c.m_card[ 3 ].m_x );
+        CHECK( c.m_card[ 2 ].m_y < c.m_card[ 0 ].m_y );
+        // The names: the opposite's tag (about 42 high) above the side seats' tags or beside them.
+        if ( c.m_align[ 1 ] == AlignE::CENTRE )
+            CHECK( c.m_label[ 1 ].y >= c.m_label[ 2 ].y + 46.0f );
+        else
+            CHECK( c.m_label[ 1 ].x <= c.m_card[ 1 ].m_x );
+    }
+}
+
+/** @brief Test: a row of cards and a grid of cards stay in their area, in order, as wide as allowed. */
+TEST_CASE( "canvas: rows and grids of cards stay in their area" )
+{
+    const RectT area = { 24.0f, 140.0f, 832.0f, 400.0f };
+    for ( int n = 1; n <= 12; ++n )
+    {
+        const FanT row = rowLayout( n, area, 166.0f, 28.0f );
+        CHECK( static_cast<int>( row.m_cards.size() ) == n );
+        for ( int i = 0; i < n; ++i )
+        {
+            CHECK( inside( row.m_cards[ i ], area ) );
+            if ( i > 0 )
+                CHECK( row.m_cards[ i ].m_x > row.m_cards[ i - 1 ].m_x );
+        }
+        // Side by side when they fit; else each strip at least half a card.
+        if ( n > 1 )
+            CHECK( row.m_step >= row.m_w * 0.5f - 0.01f );
+        if ( n <= 4 )
+            CHECK( row.m_w == doctest::Approx( 166.0f ) );
+        const std::vector<RectT> grid = gridLayout( n, area, 130.0f, n <= 6 ? n : ( n + 1 ) / 2, 16.0f );
+        CHECK( static_cast<int>( grid.size() ) == n );
+        for ( int i = 0; i < n; ++i )
+        {
+            CHECK( inside( grid[ i ], area ) );
+            for ( int j = i + 1; j < n; ++j )
+                CHECK( !overlap( grid[ i ], grid[ j ] ) );
+        }
+    }
+    // The number pad: twelve keys apart, inside its area.
+    const RectT   pad  = { 900.0f, 300.0f, 328.0f, keypadHeight( 72.0f ) };
+    const KeypadT keys = keypadLayout( pad, 72.0f );
+    CHECK( keys.m_d == doctest::Approx( 72.0f ) );
+    for ( int i = 0; i < 12; ++i )
+    {
+        const float h   = keys.m_d * 0.5f;
+        const RectT key = { keys.m_key[ i ].x - h, keys.m_key[ i ].y - h, keys.m_d, keys.m_d };
+        CHECK( inside( key, pad ) );
+        if ( i > 0 && i % 4 != 0 )
+            CHECK( keys.m_key[ i ].x - keys.m_key[ i - 1 ].x >= keys.m_d + 8.0f - 0.01f );
+    }
+}

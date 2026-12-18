@@ -1,5 +1,5 @@
 /** @file App.cpp
- *  @brief The frame of the app, the flow of a session, its result and the badges.
+ *  @brief The frame of the app, the flow of a session (its screens are in Lesson.cpp) and the badges.
  *  @author DokoCount
  */
 #include "app/App.h"
@@ -25,8 +25,6 @@ namespace app
 
 namespace
 {
-
-constexpr double RightPause = 0.7; ///< seconds a right answer is shown before going on
 
 /** @brief The progress file in the user's folder.
  *  @return its path
@@ -56,17 +54,6 @@ std::string defaultProfile()
             std::filesystem::copy_file( old + name, dir + name, ignored );
     return dir + "/progress.json";
 #endif
-}
-
-/** @brief Whether a question asks for a count of tricks (these get "Nachzählen").
- *  @param[in] q the question
- *  @return true for running totals
- */
-bool countQuestion( const trainer::QuestionT &q )
-{
-    return q.m_prompt == "q.running_sum" || q.m_prompt == "q.placement_sum" || q.m_prompt == "q.side_sum" || q.m_prompt == "q.watch" ||
-           q.m_prompt == "q.watch_now" || q.m_prompt == "q.opp_points" || q.m_prompt == "q.missing" ||
-           q.m_prompt == "q.threshold" || q.m_prompt == "q.solo_left";
 }
 
 } // namespace
@@ -160,6 +147,10 @@ App::App( Ui &ui, const OptionsT &options )
         startDaily();
     else if ( m_options.m_lesson == "mine" || m_options.m_screen.rfind( "mine", 0 ) == 0 ) // minehand, mineask ...
         startMistakes();
+    else if ( m_options.m_lesson == "repeat" )
+        startRepeat();
+    else if ( m_options.m_lesson.rfind( "drill:", 0 ) == 0 ) // drill:carry ...: the training of a kind of mistake
+        startDrill( m_options.m_lesson.substr( 6 ) );
     else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
     m_shownScreen = m_screen; // the first screen comes without a fade
@@ -271,6 +262,8 @@ CanvasE App::canvasOf() const
     case ScreenE::HOME:
     case ScreenE::TITLE:
     case ScreenE::FREE:
+    case ScreenE::SESSION:
+    case ScreenE::RESULT:
     case ScreenE::BAUSTEINE: return CanvasE::LANDSCAPE;
     default: return CanvasE::SPLIT;
     }
@@ -283,7 +276,6 @@ float App::seamOf() const
     case ScreenE::KLADDE: return 650.0f;
     case ScreenE::STATS: return 668.0f;
     case ScreenE::LOG: return 547.0f;
-    case ScreenE::RESULT: return 780.0f;
     case ScreenE::REVIEW: return m_reviewPick >= 0 && m_review ? SplitAt : 640.0f;
     default: return SplitAt;
     }
@@ -312,17 +304,10 @@ void App::drawTransition()
 
 void App::drawFlash()
 {
+    // The box answered with glows softly: mint when right, amber when not.
     if ( m_flashAt < 0.0 || m_now - m_flashAt > 0.6 )
         return;
-    const float     t      = static_cast<float>( ( m_now - m_flashAt ) / 0.6 );
-    const Color     colour = m_flashRight ? colours::Good : colours::Amber;
-    const float     grow   = 4.0f + 10.0f * t;
-    const Rectangle b      = m_flashBox;
-    const Rectangle glow   = { b.x - grow, b.y - grow, b.width + 2 * grow, b.height + 2 * grow };
-    const float     r      = std::clamp( 36.0f / std::max( 1.0f, std::min( glow.width, glow.height ) ), 0.0f, 1.0f );
-    DrawRectangleRounded( b, std::clamp( 32.0f / std::max( 1.0f, std::min( b.width, b.height ) ), 0.0f, 1.0f ), 8,
-                          Fade( colour, 0.45f * ( 1.0f - t ) ) );
-    DrawRectangleRoundedLinesEx( glow, r, 8, 4.0f, Fade( colour, 0.7f * ( 1.0f - t ) ) );
+    m_ui.feedbackGlow( m_flashBox, 18.0f, m_flashRight, static_cast<float>( m_now - m_flashAt ) );
 }
 
 void App::drawCelebration()
@@ -339,11 +324,14 @@ void App::drawCelebration()
     // The suits shrink away in the last quarter (shapes laid over each other show their seams when faded).
     const float t      = static_cast<float>( age / length );
     const float shrink = t < 0.75f ? 1.0f : ( 1.0f - t ) / 0.25f;
-    // Eighteen suits fall, each at its own place, pace and sway.
-    for ( int i = 0; i < 18; ++i )
+    const float w      = m_ui.canvasWidth();
+    // Suits fall over the whole width, each at its own place, pace and sway; red ones in berry, black ones in cream,
+    // every third one gold.
+    const int count = w > PortraitW ? 26 : 18;
+    for ( int i = 0; i < count; ++i )
     {
         const unsigned h     = static_cast<unsigned>( i ) * 2654435761u;
-        const float    x     = 30.0f + static_cast<float>( h % 660 );
+        const float    x     = 30.0f + static_cast<float>( h % static_cast<unsigned>( w - 60.0f ) );
         const float    speed = 520.0f + static_cast<float>( ( h >> 10 ) % 380 );
         const float    delay = static_cast<float>( ( h >> 20 ) % 40 ) / 100.0f;
         const float    a     = static_cast<float>( age ) - delay;
@@ -354,7 +342,7 @@ void App::drawCelebration()
         const PipE  pip  = static_cast<PipE>( i % 4 );
         const bool  red  = pip == PipE::HEARTS || pip == PipE::DIAMONDS;
         const float size = ( 30.0f + static_cast<float>( ( h >> 6 ) % 18 ) ) * shrink;
-        m_ui.drawPip( pip, { x + sway, y }, size, red ? Color{ 206, 72, 62, 255 } : colours::Paper );
+        m_ui.drawPip( pip, { x + sway, y }, size, i % 3 == 2 ? theme::Gold : red ? theme::Berry : theme::Cream );
     }
 }
 
@@ -667,11 +655,22 @@ void App::finishTask()
             s.m_messages.push_back( m_ui.text( "msg.failed" ) );
         if ( f.m_harder )
             s.m_messages.push_back( m_ui.text( "msg.harder" ) );
+        if ( f.m_easier )
+            s.m_messages.push_back( m_ui.text( "msg.easier" ) );
+        // The step up or down, and the test beginning, show a moment over the stage of the next task.
+        const char *notice = f.m_testStarted ? "msg.test" : f.m_failed ? "msg.failed" : f.m_harder ? "msg.harder"
+                             : f.m_easier    ? "msg.easier" : nullptr;
+        if ( notice )
+        {
+            s.m_notice   = m_ui.text( notice );
+            s.m_noticeAt = m_now;
+        }
     }
     if ( m_progress.m_days.empty() || m_progress.m_days.back() != today() )
         m_progress.m_days.push_back( today() );
     ++s.m_done;
     s.m_right += correct ? 1 : 0;
+    s.m_results.push_back( correct ? 1 : 0 );
     if ( s.m_done >= s.m_total || s.m_passed )
     {
         if ( s.m_kind == KindE::DRILL )
@@ -743,262 +742,6 @@ std::string App::sessionTitle() const
            : s.m_kind == KindE::MISTAKES ? m_ui.text( "home.mine.title" )
            : s.m_kind == KindE::DRILL    ? m_ui.text( "home.drill", { m_ui.text( "drill." + s.m_drill ) } )
                                          : m_ui.text( "lesson." + s.m_lesson );
-}
-
-void App::session()
-{
-    SessionT &s = m_session;
-    // The top bar.
-    DrawRectangle( 0, 0, static_cast<int>( CanvasW ), 96, ColorBrightness( m_ui.felt(), -0.25f ) );
-    if ( m_ui.button( { 16.0f, 16.0f, 64.0f, 64.0f }, "<", 40.0f ) )
-    {
-        m_screen = ScreenE::HOME;
-        return;
-    }
-    const std::string title = sessionTitle();
-    m_ui.draw( title, 100.0f, 14.0f, 36.0f, colours::Light );
-    m_ui.draw( m_ui.text( "ui.task", { std::to_string( s.m_done + 1 ), std::to_string( s.m_total ) } ), 100.0f, 56.0f,
-               26.0f, colours::Soft );
-    if ( s.m_task.m_test )
-        m_ui.draw( m_ui.text( "status.testing" ), CanvasW - 24.0f, 30.0f, 30.0f, colours::Gold, AlignE::RIGHT );
-
-    // „Meine Fehler“ for pictures: --screen minehand, mineask and minedone hold the autoplay at the hand, at the
-    // question and at the explanation; --screen holdask holds any session at its question (the gamepad's pictures).
-    const std::string &hold = m_options.m_screen;
-    const bool held = ( s.m_kind == KindE::MISTAKES && ( ( hold == "minehand" && s.m_phase == PhaseE::SHOW ) ||
-                                                         ( hold == "mineask" && s.m_phase == PhaseE::ASK ) ||
-                                                         ( hold == "minedone" && s.m_phase == PhaseE::FEEDBACK ) ) ) ||
-                      ( hold == "holdask" && s.m_phase == PhaseE::ASK );
-    const bool autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
-    if ( s.m_phase == PhaseE::INTRO )
-    {
-        std::vector<std::string> args;
-        if ( s.m_lesson == "T4" )
-        {
-            const int mean = doko::DeckPoints / s.m_task.m_rules.trickCount();
-            args           = { std::to_string( mean ), std::to_string( mean + 5 ), "5" };
-        }
-        // Spielführung: the principle of the stage the session starts at.
-        const std::string key = s.m_lesson.rfind( "S", 0 ) == 0
-                                    ? "intro." + s.m_lesson + "." + std::to_string( s.m_task.m_rung )
-                                    : "tech." + s.m_lesson + ".intro";
-        m_ui.drawWrapped( m_ui.text( key, args ), 50.0f, 160.0f, CanvasW - 100.0f, 34.0f, colours::Light );
-        if ( m_ui.button( { 160.0f, 1100.0f, 400.0f, 100.0f }, m_ui.text( "ui.start" ), 42.0f ) || autoNow )
-        {
-            m_autoAt    = m_now + 0.05;
-            s.m_phase   = s.m_task.m_play ? PhaseE::PLAY : PhaseE::SHOW;
-            s.m_shownAt = m_now;
-            if ( !s.m_task.m_play && !turnableStep() &&
-                 s.m_task.m_steps[ s.m_step ].m_kind != trainer::StepKindE::HAND )
-                advance();
-        }
-        return;
-    }
-    if ( s.m_phase == PhaseE::RECOUNT )
-    {
-        drawRecount();
-        return;
-    }
-    if ( s.m_phase == PhaseE::PLAY || ( s.m_game && s.m_phase != PhaseE::SHOW ) )
-    {
-        playFrame();
-        return;
-    }
-
-    const int tapped = drawTable();
-    drawWidget();
-    if ( s.m_task.m_type == trainer::TaskTypeE::CARD_PLAY && s.m_step < static_cast<int>( s.m_task.m_steps.size() ) )
-        drawPlayView( s.m_task.m_steps[ s.m_step ] );
-    if ( s.m_phase == PhaseE::SHOW )
-    {
-        const trainer::StepT &step = s.m_task.m_steps[ s.m_step ];
-        const bool            turn = turnableStep();
-        const bool timed = turn && s.m_task.m_tempoMs > 0 && ( m_now - s.m_shownAt ) * 1000.0 >= s.m_task.m_tempoMs;
-        if ( turn && ( tapped == doko::PlayerCount || timed || autoNow ) )
-        {
-            m_ui.soundCard();
-            if ( step.m_counted || s.m_task.m_type == trainer::TaskTypeE::RUNNING_SUM )
-                ++s.m_pile;
-            if ( step.m_reveal )
-                s.m_revealed = true;
-            widgetTrick( step );
-            m_autoAt = m_now + pause( 0.03, 4.0 );
-            advance();
-            return;
-        }
-        if ( !turn )
-        {
-            // The own hand or a situation without a question: look, then go on.
-            if ( m_ui.button( { 160.0f, 1110.0f, 400.0f, 96.0f }, m_ui.text( "ui.continue" ), 42.0f ) || autoNow )
-            {
-                m_autoAt = m_now + pause( 0.03, 1.5 );
-                advance();
-            }
-        }
-        return;
-    }
-    if ( s.m_phase == PhaseE::ASK )
-    {
-        if ( autoNow )
-        {
-            m_autoAt = m_now + pause( 0.03, 1.5 );
-            answer( s.m_question < static_cast<int>( s.m_autoAnswers.size() ) ? s.m_autoAnswers[ s.m_question ]
-                                                                               : s.m_task.m_questions[ s.m_question ].m_answer );
-            return;
-        }
-        drawInput();
-        return;
-    }
-
-    // Feedback.
-    const trainer::QuestionT &q = s.m_task.m_questions[ s.m_question ];
-    auto                      next = [&]()
-    {
-        m_autoAt = m_now + pause( 0.03, 1.6 );
-        ++s.m_question;
-        advance();
-    };
-    const bool explained = !s.m_explain.empty();
-    {
-        // A calm ground under the verdict and the reason, tinted green or amber.
-        const bool      more = s.m_lastRight && q.m_grade != trainer::GradeE::EXACT; // a second line: the answer
-        const float     low  = explained ? 850.0f + m_ui.measureWrapped( s.m_explain, CanvasW - 80.0f, 30.0f ) + 16.0f
-                                         : ( s.m_lastRight ? 800.0f : 790.0f ) + ( more ? 50.0f : 0.0f );
-        const Rectangle band = { 24.0f, 712.0f, CanvasW - 48.0f, std::min( low, 1110.0f ) - 712.0f };
-        const float     r    = std::clamp( 36.0f / std::min( band.width, band.height ), 0.0f, 1.0f );
-        DrawRectangleRounded( band, r, 10, colours::Panel );
-        DrawRectangleRoundedLinesEx( band, r, 10, 2.0f, Fade( s.m_lastRight ? colours::Good : colours::Amber, 0.35f ) );
-    }
-    if ( s.m_lastRight )
-    {
-        m_ui.draw( m_ui.text( q.m_grade == trainer::GradeE::EXACT ? "ui.right" : "ui.near" ), CanvasW * 0.5f, 730.0f,
-                   56.0f, colours::Good, AlignE::CENTRE );
-        if ( q.m_grade != trainer::GradeE::EXACT && q.m_kind == trainer::AnswerE::NUMBER )
-            m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 800.0f, 34.0f,
-                       colours::Light, AlignE::CENTRE );
-    }
-    else
-        m_ui.draw( m_ui.text( "ui.answer", { answerText( q, q.m_answer ) } ), CanvasW * 0.5f, 730.0f, 44.0f, colours::Amber,
-                   AlignE::CENTRE );
-    if ( explained )
-        m_ui.drawWrapped( s.m_explain, CanvasW * 0.5f, 850.0f, CanvasW - 80.0f, 30.0f, colours::Light, AlignE::CENTRE );
-    // The probe on 240 (stage 9, Kassensturz): both counts side by side.
-    if ( q.m_prompt == "q.watch" && s.m_question > 0 && s.m_task.m_questions[ s.m_question - 1 ].m_prompt == "q.watch" &&
-         s.m_task.m_aids > 0 && s.m_answers.size() >= 2 )
-    {
-        const int a = s.m_answers[ s.m_answers.size() - 2 ], b = s.m_answers.back();
-        m_ui.draw( m_ui.text( "ui.probe.sum", { std::to_string( a ), std::to_string( b ), std::to_string( a + b ) } ),
-                   CanvasW * 0.5f, 960.0f, 40.0f, a + b == doko::DeckPoints ? colours::Good : colours::Amber, AlignE::CENTRE );
-    }
-    if ( s.m_task.m_type == trainer::TaskTypeE::HAND_JUDGE && !s.m_task.m_histogram.empty() )
-    {
-        // The rollout's outcomes as bars, growing.
-        int most = 1;
-        for ( const int n : s.m_task.m_histogram )
-            most = std::max( most, n );
-        const float grow = static_cast<float>( std::min( 1.0, ( m_now - s.m_shownAt ) / 1.2 ) );
-        m_ui.draw( m_ui.text( "ui.histogram" ), 40.0f, 960.0f, 24.0f, colours::Soft );
-        const float w = ( CanvasW - 80.0f ) / s.m_task.m_histogram.size();
-        for ( size_t i = 0; i < s.m_task.m_histogram.size(); ++i )
-        {
-            const float h = 90.0f * grow * s.m_task.m_histogram[ i ] / most;
-            DrawRectangleRec( { 40.0f + i * w + 2, 1090.0f - h, w - 4, h }, colours::Gold );
-            m_ui.draw( std::to_string( i ), 40.0f + i * w + w * 0.5f, 1094.0f, 20.0f, colours::Soft, AlignE::CENTRE );
-        }
-    }
-    const bool canRecount = !s.m_lastRight && countQuestion( q ) && !s.m_task.m_steps.empty() && !s.m_task.m_play;
-    if ( canRecount && m_ui.button( { 60.0f, 1130.0f, 280.0f, 90.0f }, m_ui.text( "ui.recount" ), 36.0f ) )
-    {
-        s.m_phase = PhaseE::RECOUNT;
-        return;
-    }
-    if ( s.m_lastRight && !explained && m_now - s.m_shownAt > ( fast() ? 0.03 : RightPause ) )
-    {
-        next();
-        return;
-    }
-    if ( m_ui.button( { canRecount ? 380.0f : 160.0f, 1130.0f, canRecount ? 280.0f : 400.0f, 90.0f }, m_ui.text( "ui.continue" ),
-                      40.0f ) ||
-         autoNow )
-        next();
-}
-
-void App::result()
-{
-    const SessionT &s      = m_session;
-    const int       points = trainer::sessionPoints( s.m_right, s.m_done );
-    const int       level  = trainer::winLevel( points );
-    const std::string title = sessionTitle();
-    m_ui.draw( title, CanvasW * 0.5f, 70.0f, 46.0f, colours::Soft, AlignE::CENTRE );
-    float y = 180.0f;
-    if ( s.m_kind == KindE::DAILY && s.m_dailyAnswers.size() >= 2 )
-    {
-        char date[ 32 ];
-        const std::time_t now = std::time( nullptr );
-        std::strftime( date, sizeof( date ), "%d.%m.%Y", std::localtime( &now ) );
-        const auto &qs  = s.m_task.m_questions;
-        auto        tag = [&]( int i ) { return std::to_string( s.m_dailyAnswers[ i ] ) + ( trainer::isRight( qs[ i ], s.m_dailyAnswers[ i ] ) ? " (richtig)" : " (daneben)" ); };
-        const std::string share = m_ui.text( "daily.share", { date, tag( 0 ), tag( 1 ) } );
-        y += m_ui.drawWrapped( share, CanvasW * 0.5f, y, CanvasW - 80.0f, 34.0f, colours::Light, AlignE::CENTRE ) + 20.0f;
-        if ( m_ui.button( { 160.0f, y, 400.0f, 80.0f }, m_ui.text( "ui.ok" ), 34.0f ) )
-        {
-#if !defined( __ANDROID__ )
-            SetClipboardText( share.c_str() );
-#endif
-            m_toast      = m_ui.text( "ui.share" ) + " " + share;
-            m_toastUntil = m_now + 3.0;
-        }
-        y += 120.0f;
-    }
-    else if ( s.m_lesson != "A0" && s.m_kind != KindE::PROBE )
-    {
-        m_ui.panel( { 40.0f, y - 22.0f, CanvasW - 80.0f, 184.0f } );
-        if ( m_celebrateAt >= 0.0 )
-        {
-            // The passed stage: the panel glows gold a moment.
-            const float glow = static_cast<float>( std::max( 0.0, 1.0 - ( m_now - m_celebrateAt ) / 1.5 ) );
-            DrawRectangleRoundedLinesEx( { 40.0f, y - 22.0f, CanvasW - 80.0f, 184.0f }, 0.2f, 10, 3.0f,
-                                         Fade( colours::Gold, 0.8f * glow ) );
-        }
-        m_ui.draw( m_ui.text( "result.points", { std::to_string( points ) } ), CanvasW * 0.5f, y, 54.0f, colours::Light,
-                   AlignE::CENTRE );
-        m_ui.draw( m_ui.text( "win." + std::to_string( level ) ), CanvasW * 0.5f, y + 80.0f, 60.0f,
-                   level > 0 ? colours::Gold : colours::Amber, AlignE::CENTRE );
-        y += 180.0f;
-        y += m_ui.drawWrapped( m_ui.text( "say." + std::to_string( place() ) + "." + std::to_string( level ) ),
-                               CanvasW * 0.5f, y, CanvasW - 80.0f, 30.0f, colours::Soft, AlignE::CENTRE ) +
-             12.0f;
-        // Now and then one of the table's habits (PLAN 5, the story).
-        const int habit = static_cast<int>( ( s.m_done * 7 + s.m_right * 3 + place() ) % 6 );
-        if ( habit < 3 )
-            y += m_ui.drawWrapped( m_ui.text( "quirk." + std::to_string( place() ) + "." + std::to_string( habit ) ),
-                                   CanvasW * 0.5f, y, CanvasW - 80.0f, 26.0f, Fade( colours::Soft, 0.8f ), AlignE::CENTRE );
-        y += 24.0f;
-        if ( s.m_bets > 0 )
-        {
-            m_ui.draw( m_ui.text( "ui.score", { std::to_string( static_cast<int>( 100.0 * s.m_betScore / s.m_bets ) ) } ),
-                       CanvasW * 0.5f, y, 34.0f, colours::Light, AlignE::CENTRE );
-            y += 60.0f;
-        }
-    }
-    for ( const std::string &m : s.m_messages )
-        y += m_ui.drawWrapped( m, CanvasW * 0.5f, y, CanvasW - 80.0f, 34.0f, colours::Light, AlignE::CENTRE ) + 14.0f;
-
-    if ( s.m_played && m_lastPlayed &&
-         m_ui.button( { 60.0f, 890.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "review.open" ), 36.0f ) )
-    {
-        openReview( *m_lastPlayed, ScreenE::RESULT );
-        return;
-    }
-    const bool more = s.m_kind == KindE::LESSON && s.m_lesson != "A0" && !m_course.mastered( s.m_lesson );
-    if ( more && m_ui.button( { 60.0f, 1010.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "ui.continue" ), 40.0f ) )
-        startSession( s.m_lesson );
-    if ( m_ui.button( { 60.0f, 1130.0f, CanvasW - 120.0f, 96.0f }, m_ui.text( "ui.back" ), 40.0f ) ||
-         ( m_options.m_autoplay && m_now > m_autoAt ) )
-    {
-        m_screen = ScreenE::HOME;
-        m_autoAt = m_now + pause( 0.05, 3.0 );
-    }
 }
 
 } // namespace app

@@ -451,3 +451,97 @@ Offen für Renes Spielprobe:
 - Spickzettel und Tipp zugleich im Hochformat: Bei langen Gründen wird der Spickzettel unten abgeschnitten (selten).
 - Ein eigenes Solo des Spielers ließ sich im Autoplay nicht herbeiführen; Solo einer Figur und Hochzeit sind
   angesehen.
+
+### P4 Lektionen (18.12.2026)
+
+Fertig: Jede Sitzung (Lektion, Einstufung, Zählprobe, Spiel des Tages, Wiederholen, Fehlertraining, „Meine Fehler“)
+und ihr Ergebnis zeichnen auf der Querformat-Leinwand (`ScreenE::SESSION`, `RESULT`), neu in `src/app/Lesson.cpp`.
+Der Ablauf (`startTask`, `advance`, `answer`, `finishTask` in App.cpp) und die Zeitpunkte des Autoplays sind
+unverändert. Angesehen in 1280 × 800 und 720 × 1280 je Aufgabentyp, dazu 1280 × 720 und 1920 × 1080 je Eingabeart,
+Schriftgröße 140 % in beiden Lagen, Gamepad-Fokus und Hinweiszeile.
+
+- **Layout** (`Layout.h`): `lessonLayout()` (Zurück-Knopf, Titel mit Zeile, Fortschrittsband, „Aufgabe n von m“,
+  Bühne, Antworttafel, Einführungs-/Ergebnisfläche, Hinweiszeile; quer Bühne 832 breit links, Tafel 372 rechts wie im
+  Entwurf; hoch Bühne oben 472, Tafel darunter), `crossLayout()` (ein Stich um die vier Plätze mit den Namen),
+  `rowLayout()` (Karten in einer Reihe, bei Platzmangel überlappend), `gridLayout()` (Karten in Reihen),
+  `keypadLayout()`/`keypadHeight()` (Zahlenfeld 4 × 3). Tests in `tests/test_canvas.cpp`.
+- **Kopf:** runder Zurück-Knopf, Titel und Beschreibung der Lektion (bzw. der Sitzungsart), Band mit einem Segment je
+  Aufgabe (Minze richtig, Bernstein nicht richtig, Gold die laufende); bei einer Sitzung aus einer einzigen Aufgabe
+  mit vielen Fragen (Einstufung, Spiel des Tages) ein Segment je Frage. Rechts „Aufgabe n von m“ und während der
+  Prüfung die goldene Marke „Prüfung“.
+- **Bühne:** Karten in einer Reihe (eine Karte 210, zwei 190, drei/vier 166 breit, leicht gedreht), ein Stich um die
+  Plätze (Karten bis 150 breit, Namen als Glasmarken mit Partei in ihrer Farbe, gezählte Seite gold, Gewinnkarte mit
+  Rand und weichem Schein), das eigene Blatt klein am Fuß (Karten- und Partner-Lektionen), der Stapel (A3), das Blatt
+  als großer Fächer mit seiner Zeile bzw. den Fakten zu K9, Situationen mit der Tischansicht (PlayView) und den Karten
+  zur Wahl. Über der Bühne Marken: „Stich k von n“, „Parteien noch unbekannt“, „Solo von …“, Hinweise auf Stufenwechsel
+  und Prüfungsbeginn (3,5 s). Am Fuß die Hilfen: Kartenwerte (A1) als Marken, Trumpfreihe (K1, B1), „von links nach
+  rechts gespielt“ (K1, wer sticht).
+- **Antworttafel** (Glas, immer gefüllt): beim Zeigen „ZÄHLE MIT“ / „DEIN BLATT“ / „SCHAU HIN“ mit dem, was gezählt
+  oder beobachtet wird und was gleich gefragt wird, bei Kiebitz und „Wir und die“ die gezählten Plätze als Marken,
+  das Werkzeug der Technik und die Hauptaktion („Umdrehen“, „Nächster Stich“, „Weiter“). Bei der Frage: Überschrift
+  („FRAGE 2 VON 3“), Frage in Fraunces, darunter die Worte der Situation (Spielführung, „Meine Fehler“), dann die
+  Eingabe: Zahlenfeld mit runden Tasten (1 2 3 ⌫ / 4 5 6 0 / 7 8 9 ✓, Feld mit goldener Schreibmarke, „Prüfen“ als
+  Hauptaktion; Tastatur: Ziffern, Rücktaste, Enter), Wahlkacheln (bis fünf untereinander, ab sechs in zwei Spalten),
+  Plätze zum Markieren als Umschaltkacheln mit „Prüfen“; Karten zur Wahl liegen groß auf der Bühne (antippen; unter
+  der Maus heben sie sich), Karten zum Markieren (große Sechs, Füchse/Karlchen) ersetzen den Stich auf der Bühne, auch
+  im selbst gespielten Spiel (K8). Nach der Antwort: Marke in Minze („Richtig!“, „Gut geschätzt!“ nur bei Spanne und
+  Wette) oder Bernstein mit der richtigen Antwort, „Deine Antwort: …“, die Erklärung, die Probe auf 240 als Marke, die
+  Stichverteilung (B2) als Balken; „Nachzählen“ neben „Weiter“. Weicher Schein um die Tafel und die angetippte Antwort.
+  Auf der Bühne: richtige Karte mit Minzrand, falsche Wahl mit Bernsteinrand. Lange Texte werden kleiner (bis zu einer
+  Untergrenze) und rollen dann in der Tafel.
+- **Selbst spielen** (A7, K8, P5, T3, Zählprobe, Spiel des Tages): Stich und Plätze auf der Bühne, die Hand als
+  Fächer darunter (spielbare hell), in der Tafel wer dran ist, die eigene Partei, nach welchem Stich die nächste Frage
+  kommt, die Hilfen der Stufe 7 als Marken, „Re/Kontra sagen“ als Hauptaktion, „Merkzeichen“ (T3) als Schalter. Bei
+  einer Frage bleibt der letzte Stich liegen; die Parteien stehen dann nicht an den Namen (wie bisher).
+- **Nachzählen:** die Stiche als Zeilen (Karten, Wert, laufende Summe; nicht gezählte abgedunkelt), quer in zwei
+  Spalten ab acht Stichen; in der Tafel, wer gezählt wird, die Summe und „Zur Antwort“.
+- **Einführung** (Techniken, Spielführung): breite Tafel mit Ring der Stufe bzw. Zeichen, „Stufe n von m“ bzw. Name
+  der Technik, der Text (rollt bei Bedarf), „Los geht's“.
+- **Ergebnis:** links Augen und Wertung (Fraunces), Spruch, Gewohnheit, Wettwertung (P4), am Fuß die Aufgaben als
+  Band („11 von 12 richtig“); rechts „WIE ES WEITERGEHT“ mit Ring der Stufe (Haken, wenn geschafft), Zustand, die
+  Meldungen (Prüfung, Stufe geschafft in Minze, schwerer/leichter, Abzeichen, Einstufung samt „zu langsam“), dann
+  „Partie auswerten“, „Weiter üben“ (Hauptaktion) bzw. „Zurück“. Zählprobe, Einstufung, Wiederholen, Training,
+  „Meine Fehler“: „n von m“ mit Ring. Spiel des Tages: der Text zum Teilen und „Ergebnis kopieren“. Die Feier beim
+  Bestehen einer Stufe: Farbzeichen fallen über die ganze Breite (Beere, Creme, Gold), die rechte Tafel ist golden und
+  leuchtet kurz.
+- **Hinweiszeile** quer (Pad/Tastatur): A Drücken bzw. Spielen, L1 R1 Karte wählen, 0–9 Ziffer, Enter Prüfen, B/Esc
+  Zurück – nur was heute geht.
+- **Techniken** im neuen Stil in der Tafel: Zählwerk (Kacheln je Schlüsselkarte), Was fehlt mir (Balken je Farbe),
+  Porzellanladen (zwei Reihen), Waage (Balken und runde Tasten −5 −1 +1 +5), Umstecken (Schalter).
+- **Prüfhaken:** `--lesson <ID>`, `probe`, `daily`, `mine`, `--screen holdask|holdplay|minehand|mineask|minedone`,
+  `--record`, `--pad` laufen wie zuvor. Neu: `--lesson repeat`, `--lesson drill:<Art>` (z. B. `drill:carry`) und
+  `--screen holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult` (Einführung, erster gezeigter Schritt, erste
+  Rückmeldung, eine absichtlich falsche Antwort, Nachzählen, Ergebnis). Der Autoplay-Lehrgang von der Startseite
+  schafft mit frischem Profil in 5000 Bildern dieselben Lektionen wie vorher (A0–A3, K1; 323 Aufgaben).
+  `tools/manual/shots.txt` und `tools/video/make_video.py` brauchten keine Änderung (Namen und Zeitpunkte gleich;
+  die Handbuchbilder zeigen nun das neue Aussehen).
+
+Abweichungen vom Entwurf und vom Auftrag:
+
+- **Zwölfte Taste ✓ statt 👁:** „Stich noch einmal zeigen“ gibt es während der Frage bisher nicht; es neu
+  einzuführen hätte die Lektionen leichter gemacht. Die Taste bestätigt (wie „Prüfen“); das Auge kann mit P6 kommen
+  (Plan: Y zeigt den Stich noch einmal). Nachzählen bleibt nach einer falschen Zählantwort.
+- **Karten zur Wahl auf der Bühne statt als Kacheln in der Tafel** (Spielführung, K1, Kartenwerte vergleichen,
+  „Meine Fehler“): große echte Karten zum Antippen; die Tafel sagt „Tippe die Karte an“. Ebenso die Karten zum
+  Markieren.
+- **Worte der Situation in der Tafel** (unter der Frage), nicht unter den Karten: so bleibt die Bühne für Tisch und
+  Karten, und die rechte Hälfte ist nie leer.
+- **Situation ohne Karten** (B5 „Du hast Re gesagt“): das Blatt des vorigen Schritts steht darüber (vorher nur Text).
+- **Parteien im selbst gespielten Spiel** werden während einer Frage nicht an die Namen geschrieben (vorher gab es
+  dann gar keine Namen), sonst wäre „Wer ist dein Partner?“ (P5) abzulesen.
+- **„Gut geschätzt!“** nur noch bei Spanne und Wette; bei Karten mit mehreren richtigen („Meine Fehler“, S-Lektionen)
+  heißt es jetzt „Richtig!“.
+- **Texte:** `q.big_six` und `q.void` ohne „Antippen, dann OK.“ (das sagt jetzt die Tafel, der Knopf heißt
+  „Prüfen“); `msg.easier` neu (Stufe zurück, auch als Hinweis über der Bühne).
+- **Hochformat beim Spielen und Nachzählen:** die Bühne wächst über den größten Teil der Tafel (Tafel 434 bzw. 266
+  hoch), sonst wären Hand und Stich zu klein.
+- **Schriftgröße** wirkt auf Frage, Texte und Kachelbeschriftungen der Tafel, nicht auf Marken und Ziffern.
+
+Offen für Renes Spielprobe (Deck, PC, Telefon):
+
+- Größe der Karten auf der Bühne (Stich bis 150, Reihe 166) und der Zifferntasten (quer 72, hoch 92) auf dem Deck.
+- Mit dem Pad beginnt der Fokus auf der „1“ bzw. der ersten Kachel/Karte; zwischen Bühne und Tafel geht es mit dem
+  Steuerkreuz (Feinschliff P6). B in einer Lektion geht wie bisher ohne Nachfrage zur Startseite (Nachfrage P6).
+- Beim Zeigen bleibt in der Tafel quer Raum frei, wenn kein Werkzeug da ist; ob dort mehr stehen soll.
+- Kartenwahl auf der Bühne statt als Kacheln: ob das am Telefon (kleinere Karten) gut zu treffen ist.
+- APK nach P4: 31 070 KB (Android-Build ohne Installation).
