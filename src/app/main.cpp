@@ -5,8 +5,9 @@
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
  *  --lesson A1 (start straight in a lesson; also probe, daily), --screen
  *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freepractice|freelist|freetip|
- *  minehand|mineask|minedone|holdask|holdplay|holdhome, --autoplay (a simulated learner plays the course; with --mute
- *  for automatic runs; automatic runs keep the portrait window, others open landscape; F11 and Alt+Enter: fullscreen),
+ *  minehand|mineask|minedone|holdask|holdplay|holdhome|bausteine (the building blocks of 1.4), --autoplay (a
+ *  simulated learner plays the course; with --mute for automatic runs; automatic runs keep the portrait window,
+ *  others open landscape; F11 and Alt+Enter: fullscreen),
  *  --pad udlr (gamepad steps for pictures of the focus: u, d, l, r the D-pad, less and greater signs the shoulder
  *  buttons, a the A button; the steps end at the last frame), --record folder --seconds n --fps n
  *  --until result:s --from result|review|detail|ask|tip|game:n (frames of a hidden window on a fixed time step as

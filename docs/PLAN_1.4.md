@@ -251,3 +251,57 @@ Empfehlung für P8: I2, I3 und I10 zuerst (klein, hoher Nutzen), dann I1.
 - Musik und Stimmen sind noch nicht angehört (Lautstärken in `Audio.cpp` sind Schätzwerte).
 - Symbol der Steam-Verknüpfung auf dem Deck fehlt (Steam muss dafür geschlossen sein).
 - Veröffentlichung (GitHub-Release, itch.io, YouTube) wartet auf Renes OK (Entscheidung 3).
+
+## 10. Stand der Umsetzung
+
+### P1 Bausteine (18.12.2026)
+
+Fertig: `--screen bausteine` zeigt alle Bausteine in 720 × 1280, 1280 × 720, 1280 × 800, 1920 × 1080 und
+2560 × 1080 (dort mittig, der Filz füllt das ganze Fenster). Die alten Bildschirme laufen unverändert weiter, tragen
+aber schon das neue Aussehen (Knöpfe als Pillen, Tafeln aus Glas, Filz mit Lampenlicht, Tafel-Überschriften in
+Fraunces, weiche Schatten unter Karten).
+
+Für die nächsten Phasen:
+
+- **Farben** in `src/app/Theme.h` (`theme::…`, `theme::feltOf( Tischdecke )`); die alten Namen `colours::…` zeigen
+  auf die neuen Werte.
+- **Querformat:** ein Bildschirm meldet sich in `App::canvasOf()` mit `CanvasE::LANDSCAPE` an; `frame()` ruft dann
+  `Ui::beginFrame( CanvasE::LANDSCAPE )` statt `beginFrame( true, seamOf() )`. Die Leinwand ist 1280 × 720 bis 800
+  auf breiten Fenstern, sonst 720 × 1280 (`Ui::layer()`, `Ui::canvasWidth()`, `Ui::canvasHeight()`, `Ui::fit()`).
+- **Layouts:** je Bildschirm ein Struct benannter `RectT` und eine Funktion in `Layout.h`, die es aus `Ui::fit()`
+  füllt (Muster: `bausteineLayout()`); Hilfen `inset`, `takeTop`, `takeBottom`, `columns`, `rows` in `Canvas.h`,
+  ohne raylib und getestet (`tests/test_canvas.cpp`).
+- **Bausteine** in `Ui`: `pill( box, text, PillE::PRIMARY|SECONDARY, IconE )`, `toolButton( mitte, IconE, Wort, an )`,
+  `glass( box, 22, GlassE::PLAIN|HIGH|GOLDEN|FLOATING )`, `tile( box, IconE, Titel, Zeile, Anteil )`,
+  `chip( x, y, Text, IconE, ChipE::NEUTRAL|GOLDEN|MINT|AMBER, Ausrichtung )`, `progressRing`, `progressBar`,
+  `progressBand( box, { BandE… } )`, `numberKey( mitte, Ziffer, IconE, Akzent )`, `feedbackGlow( box, Radius, richtig,
+  Alter )`, `hintLine( { HintT{ { PadE::A }, { "Enter" }, Wort } … } )`, `heading()` für Abschnittsüberschriften,
+  `icon( IconE, mitte, Größe, Farbe )`, `shadow()`, `fillRounded()` für Verläufe. Drück-Bewegung, Überfahren (nur nach
+  Mausbenutzung) und der Fokusring in der Form des Knopfs sind eingebaut. `Ui::input()` sagt, welche Bedienart zuletzt
+  benutzt wurde (auf dem Deck von Anfang an Pad).
+- **Schrift:** `draw`, `width`, `drawWrapped`, `measureWrapped` haben einen weiteren Parameter `FontE`
+  (`TEXT` Vorgabe, `MEDIUM`, `SEMIBOLD`, `TITLE`); `fitted()` verkleinert bis zur Breite.
+
+Abweichungen vom Plan:
+
+- **Schärfe:** statt zweier Atlanten je Stärke gibt es Atlanten in fünf festen Pixelgrößen (36 bis 180), jeweils erst
+  bei Bedarf erzeugt; gezeichnet wird aus dem kleinsten, der mindestens so groß ist wie der Text in der
+  Leinwand-Textur. Die Leinwand-Textur hat jetzt die doppelte Pixelzahl des Fensters (statt fest 1440 × 2560;
+  höchstens 4096, am Telefon 2560) und wird beim Zeigen verkleinert: Schrift und runde Kanten bleiben in jeder Größe
+  scharf und glatt. Kein SDF (bräuchte einen Shader je GL-Version und zeichnet kleine Schrift schlechter).
+- **Filz für alle Bildschirme:** der Filz wird über das ganze Fenster gelegt und jede Hälfte der geteilten Ansicht
+  zeigt den Teil, der unter ihr liegt; damit sind auch die alten Bildschirme quer ohne Kanten und ohne doppelte
+  Randabdunklung (B1 ist schon behoben, nicht erst ab P5).
+- **Schlechtes Ergebnis in Bernstein:** `colours::Bad` ist jetzt Bernstein (kein Rot), wie im Plan für „daneben“.
+- **Zeichen:** 57 statt etwa 40 (die Liste des Auftrags und ein paar Reserven: Pfeile, Pause, Uhr, Pokal, Ton aus).
+  Gerastert mit Inkscape (`tools/make_icons.py`), Zellen 128, Zeichen 120 Pixel, Atlas 1024 × 1024 mit Mipmaps.
+- **Fraunces** als feste Stufe aus der variablen Datei geschnitten (Gewicht 600, optische Größe 72, SOFT 0, WONK 0)
+  und auf Latin-1 gekürzt: `tools/make_fonts.py` (braucht fontTools).
+- **Tischdecke:** Blau und Weinrot sind eigene Werte in denselben drei Stufen (`theme::feltOf`).
+
+Offen:
+
+- Die Hinweiszeile erscheint nur auf dem Musterbildschirm; die Einträge je Bildschirm kommen mit P2 bis P6.
+- Tastatur und Rechtsklick (P6) sind noch nicht belegt; `Ui::input()` erkennt die Tastatur aber schon.
+- Die Titel der alten Bildschirme sind noch Barlow; sie wechseln mit ihrer Umstellung.
+- APK nach P1: 30,9 MB (vorher 29 MB; Schriften, Zeichen-Atlas).

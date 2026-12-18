@@ -110,9 +110,13 @@ if( DOKO_BUILD_TESTS )
     enable_testing()
     file( GLOB DOKO_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/*.cpp )
     if( DOKO_TEST_SOURCES AND TARGET doko_core )
-        # The gamepad's focus is the one part of the app without raylib, and tested here.
-        add_executable( doko_tests ${DOKO_TEST_SOURCES} ${CMAKE_SOURCE_DIR}/src/app/Focus.cpp )
-        target_include_directories( doko_tests SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party/doctest )
+        # The gamepad's focus is a part of the app without raylib, and tested here.
+        # So are the canvas' fit and the layouts' rectangles (Canvas.cpp); the layouts' header only needs raylib's
+        # header for its types, not the library.
+        add_executable( doko_tests ${DOKO_TEST_SOURCES} ${CMAKE_SOURCE_DIR}/src/app/Focus.cpp
+                                   ${CMAKE_SOURCE_DIR}/src/app/Canvas.cpp )
+        target_include_directories( doko_tests SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party/doctest
+                                                              ${CMAKE_SOURCE_DIR}/third_party/raylib/src )
         if( TARGET trainer_core )
             target_link_libraries( doko_tests PRIVATE trainer_core )
         else()

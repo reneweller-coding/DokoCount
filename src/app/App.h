@@ -61,7 +61,8 @@ enum class ScreenE
     FREE,     ///< a free game with the full rules
     REVIEW,   ///< the review of a game the player played
     STATS,    ///< the free games, by the rules they were played with
-    HANDENTRY ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
+    HANDENTRY, ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
+    BAUSTEINE  ///< the sample of the building blocks of 1.4 (--screen bausteine; not in the menus, Bausteine.cpp)
 };
 
 /** Where a task stands. */
@@ -278,6 +279,11 @@ private:
      *  @return the canvas y of the cut
      */
     float seamOf() const;
+    /** @brief The canvas the screen shown is drawn for: LANDSCAPE for the screens of 1.4 (landscape on a wide
+     *         window, portrait otherwise), SPLIT for those of 1.3 (cut at seamOf() in landscape).
+     *  @return the canvas
+     */
+    CanvasE canvasOf() const;
     /** @brief The title picture with the logo; a tap goes on to the course map (or, at the first start, the intro). */
     void title();
     /** @brief The first start: three pages, then the placement or the first lesson. */
@@ -298,6 +304,9 @@ private:
     void statsScreen();
     /** @brief Blatt eingeben: a hand from the real table tapped together, then judged (HandEntry.cpp). */
     void handEntry();
+    /** @brief The sample of the building blocks of 1.4: palette, fonts, buttons, panels, chips, progress, keys and the
+     *         hint line (Bausteine.cpp). */
+    void bausteine();
     /** @brief The free game: reservation, play, result (FreePlay.cpp). */
     void freePlay();
     /** @brief Opens the free game: continues the saved one, else deals. */
