@@ -1305,6 +1305,43 @@ std::optional<ReviewMoveT> madeUpMove( const doko::Game &game, double loss )
 
 } // namespace
 
+/** @brief Test: the look back takes the last two weeks and the two weeks four weeks earlier, no day twice, and is
+ *         saved and read again; a state never noted stays unknown. */
+TEST_CASE( "the look back compares two weeks with two weeks" )
+{
+    ProgressT p;
+    const int today = 20810;
+    CHECK( lookBack( p, today ).m_then.m_rating == -1 );
+    p.m_countDays[ today ]      = { 10, 9, 4, 3 };
+    p.m_countDays[ today - 13 ] = { 10, 8, 0, 0 };
+    p.m_countDays[ today - 14 ] = { 100, 0, 0, 0 }; // between the two
+    p.m_countDays[ today - 28 ] = { 5, 2, 2, 1 };
+    p.m_countDays[ today - 41 ] = { 5, 1, 0, 0 };
+    p.m_countDays[ today - 42 ] = { 100, 0, 0, 0 }; // before both
+    p.m_days                    = { today - 41, today - 28, today - 14, today };
+    p.m_rating                  = 980.0;
+    noteDay( p, today - 30 );
+    p.m_rating                    = 1040.4;
+    p.m_lessons[ "A1" ].m_mastered = true;
+    p.m_lessons[ "A0" ].m_mastered = true; // the placement is no lesson
+    noteDay( p, today - 1 );
+    ProgressT back;
+    REQUIRE( loadProgress( saveProgress( p ), back ) );
+    const LookBackT b = lookBack( back, today );
+    CHECK( b.m_now.m_asked == 20 );
+    CHECK( b.m_now.m_right == 17 );
+    CHECK( b.m_now.m_gameAsked == 4 );
+    CHECK( b.m_now.m_days == 1 );
+    CHECK( b.m_now.m_rating == 1040 );
+    CHECK( b.m_now.m_mastered == 1 );
+    CHECK( b.m_then.m_asked == 10 );
+    CHECK( b.m_then.m_right == 3 );
+    CHECK( b.m_then.m_gameRight == 1 );
+    CHECK( b.m_then.m_days == 2 );
+    CHECK( b.m_then.m_rating == 980 );
+    CHECK( b.m_then.m_mastered == 0 );
+}
+
 /** @brief Test: „Warum hat Greta das gespielt?“ has an answer for every card of a game: forced exactly when only one
  *         card was allowed, a worse card with a better one and its cost, else no cost. */
 TEST_CASE( "every card of a game can be asked about" )

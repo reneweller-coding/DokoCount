@@ -1749,3 +1749,15 @@ other.s6.no_trump_theirs = Nicht stechen: Der Stich ist den Trumpf nicht wert.
 other.s6.void = Frei machen: die letzte Karte in {3}; danach kann dort gestochen werden.
 other.s6.keep_ace = Das Ass behalten: {1} kann noch einen Stich machen.
 other.s6.lusche = Der Stich geht an die Gegner: eine Lusche abwerfen.
+
+# Rückblick auf der Statistikseite
+stats.back = Rückblick
+stats.back.then = vor 4 Wochen
+stats.back.now = jetzt
+stats.back.lessons = Zählen in Lektionen
+stats.back.games = Zählen im Spiel
+stats.back.rating = Wertung
+stats.back.mastered = Lektionen gemeistert
+stats.back.days = Übungstage
+stats.back.note = Verglichen werden die letzten zwei Wochen mit den zwei Wochen vor vier Wochen.
+stats.back.note_new = Verglichen werden die letzten zwei Wochen mit den zwei Wochen vor vier Wochen. Wertung und Lektionen merkt sich die App erst seit dieser Version.

@@ -7,6 +7,7 @@
 #include "json.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace trainer
 {
@@ -303,6 +304,8 @@ std::string saveProgress( const ProgressT &progress )
                                     g.m_soloWon, g.m_calls, g.m_undos, g.m_tips, g.m_asked, g.m_askedRight,
                                     g.m_crib };
     j[ "rating" ] = progress.m_rating;
+    for ( const auto &[ day, d ] : progress.m_dayState )
+        j[ "dayState" ][ std::to_string( day ) ] = d;
     for ( const auto &[ day, c ] : progress.m_countDays )
         j[ "countDays" ][ std::to_string( day ) ] = c;
     for ( const TournamentT &t : progress.m_tournaments )
@@ -417,6 +420,9 @@ bool loadProgress( const std::string &text, ProgressT &progress )
                 progress.m_gameStats[ name ] = g;
             }
         progress.m_rating = j.value( "rating", 1000.0 );
+        if ( j.contains( "dayState" ) )
+            for ( const auto &[ day, v ] : j[ "dayState" ].items() )
+                progress.m_dayState[ std::stoi( day ) ] = v.get<std::array<int, 2>>();
         if ( j.contains( "countDays" ) )
             for ( const auto &[ day, v ] : j[ "countDays" ].items() )
                 progress.m_countDays[ std::stoi( day ) ] = v.get<std::array<int, 4>>();
@@ -510,6 +516,42 @@ bool loadProgress( const std::string &text, ProgressT &progress )
 
 namespace trainer
 {
+
+LookBackT lookBack( const ProgressT &progress, int today )
+{
+    auto stretch = [&]( int end )
+    {
+        StretchT  s;
+        const int begin = end - StretchDays; // the days after it, up to and including the end
+        for ( const auto &[ day, c ] : progress.m_countDays )
+            if ( day > begin && day <= end )
+            {
+                s.m_asked     += c[ 0 ];
+                s.m_right     += c[ 1 ];
+                s.m_gameAsked += c[ 2 ];
+                s.m_gameRight += c[ 3 ];
+            }
+        for ( const int day : progress.m_days )
+            s.m_days += day > begin && day <= end ? 1 : 0;
+        // How it stood at the end: the last day noted up to then.
+        const auto it = progress.m_dayState.upper_bound( end );
+        if ( it != progress.m_dayState.begin() )
+        {
+            s.m_rating   = std::prev( it )->second[ 0 ];
+            s.m_mastered = std::prev( it )->second[ 1 ];
+        }
+        return s;
+    };
+    return { stretch( today - StretchBack ), stretch( today ) };
+}
+
+void noteDay( ProgressT &progress, int today )
+{
+    int mastered = 0;
+    for ( const auto &[ id, l ] : progress.m_lessons )
+        mastered += l.m_mastered && id != "A0" ? 1 : 0;
+    progress.m_dayState[ today ] = { static_cast<int>( progress.m_rating + 0.5 ), mastered };
+}
 
 std::string rulesKey( const doko::RulesT &rules, int level )
 {

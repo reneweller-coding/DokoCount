@@ -767,6 +767,57 @@ float App::statsPage( RectT page, bool wide )
                return yy - in.m_y;
            } );
 
+    // The look back: four weeks ago beside now. What went down is only written, never coloured as a fault.
+    panel( 1, m_ui.text( "stats.back" ),
+           [&]( RectT in, bool draw )
+           {
+               const trainer::LookBackT  b    = trainer::lookBack( m_progress, today() );
+               const trainer::StretchT  &was  = b.m_then, &now = b.m_now;
+               const float               rowH = wide ? 40.0f : 50.0f, headH = k.m_small + 12.0f;
+               // Per row its label, both values (-1: not known) and whether they are shares in percent.
+               struct RowT
+               {
+                   const char *m_label;
+                   int         m_was, m_now;
+                   bool        m_share;
+               };
+               auto share = []( int right, int asked ) { return asked > 0 ? ( 100 * right + asked / 2 ) / asked : -1; };
+               const RowT rows[] = {
+                   { "stats.back.lessons", share( was.m_right, was.m_asked ), share( now.m_right, now.m_asked ), true },
+                   { "stats.back.games", share( was.m_gameRight, was.m_gameAsked ),
+                     share( now.m_gameRight, now.m_gameAsked ), true },
+                   { "stats.back.rating", was.m_rating, now.m_rating, false },
+                   { "stats.back.mastered", was.m_mastered, now.m_mastered, false },
+                   { "stats.back.days", was.m_days, now.m_days, false } };
+               const std::string note  = m_ui.text( was.m_rating < 0 ? "stats.back.note_new" : "stats.back.note" );
+               const float       noteY = in.m_y + headH + 5.0f * rowH + 8.0f;
+               const float       h     = noteY - in.m_y + m_ui.measureWrapped( note, in.m_w, k.m_small );
+               if ( !draw )
+                   return h;
+               const float colWas = in.m_x + in.m_w * 0.60f, colNow = in.m_x + in.m_w * 0.79f, colDiff = in.m_x + in.m_w;
+               m_ui.draw( m_ui.text( "stats.back.then" ), colWas, in.m_y, k.m_small, theme::Mute, AlignE::CENTRE );
+               m_ui.draw( m_ui.text( "stats.back.now" ), colNow, in.m_y, k.m_small, theme::Mute, AlignE::CENTRE );
+               for ( int i = 0; i < 5; ++i )
+               {
+                   const RowT &row = rows[ i ];
+                   const float yy = in.m_y + headH + i * rowH, vy = yy + ( rowH - k.m_body * 1.2f ) * 0.5f;
+                   DrawRectangleRec( { in.m_x, yy, in.m_w, 1.0f }, theme::Line );
+                   auto value = [&]( int v )
+                   { return v < 0 ? std::string( "–" ) : std::to_string( v ) + ( row.m_share ? " %" : "" ); };
+                   const std::string label = m_ui.text( row.m_label );
+                   m_ui.draw( label, in.m_x, vy, m_ui.fitted( label, k.m_body, in.m_w * 0.60f - 62.0f ), theme::Cream );
+                   m_ui.draw( value( row.m_was ), colWas, vy, k.m_body, theme::Soft, AlignE::CENTRE );
+                   m_ui.draw( value( row.m_now ), colNow, vy, k.m_body, theme::Cream, AlignE::CENTRE, FontE::SEMIBOLD );
+                   const int diff = row.m_was < 0 || row.m_now < 0 ? 0 : row.m_now - row.m_was;
+                   if ( diff != 0 )
+                       m_ui.draw( ( diff > 0 ? "+" : "−" ) + std::to_string( std::abs( diff ) ), colDiff, vy, k.m_body,
+                                  diff > 0 ? theme::MintText : theme::Mute, AlignE::RIGHT, FontE::SEMIBOLD );
+               }
+               m_ui.drawWrapped( note, in.m_x, noteY, in.m_w, k.m_small, theme::Soft );
+               return h;
+           },
+           true );
+
     // The Bilanz gegen die Figuren: the counted free games with each character at the table, the most played first.
     panel( 1, m_ui.text( "stats.chars" ),
            [&]( RectT in, bool draw )

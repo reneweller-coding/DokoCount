@@ -191,6 +191,7 @@ App::App( Ui &ui, const OptionsT &options )
     else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
     m_shownScreen = m_screen; // the first screen comes without a fade
+    trainer::noteDay( m_progress, today() );
     if ( !m_options.automatic() && m_progress.m_puzzleDone != today() )
         preparePuzzle();
 }
@@ -200,8 +201,9 @@ int App::today()
     return static_cast<int>( std::time( nullptr ) / 86400 );
 }
 
-void App::save() const
+void App::save()
 {
+    trainer::noteDay( m_progress, today() ); // for the look back
     std::ofstream out( m_path, std::ios::binary | std::ios::trunc );
     out << trainer::saveProgress( m_progress );
 }

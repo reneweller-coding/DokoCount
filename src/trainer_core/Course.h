@@ -149,6 +149,7 @@ struct ProgressT
     std::map<std::string, GameStatsT>   m_gameStats;   ///< the games played, by rulesKey()
     double                              m_rating = 1000.0; ///< the player's rating in the free games (doko::updateRating)
     std::map<int, std::array<int, 4>>   m_countDays;   ///< by day: counting answers in lessons and right, in games and right
+    std::map<int, std::array<int, 2>>   m_dayState;    ///< by day, as it stood at its end: the rating, lessons mastered
     std::vector<TournamentT>            m_tournaments; ///< the finished tournament rounds
     std::map<std::string, ProfileEntryT> m_profile;    ///< the error profile, by reason key ("review.fox", "other")
     int                                 m_profileGames = 0; ///< the games reviewed for it
@@ -158,6 +159,41 @@ struct ProgressT
     TodayT                              m_today;       ///< what was done today towards the day's goal
     TempoT                              m_tempo;       ///< „Tempo messen“ on this device (kept on an import)
 };
+
+/** One stretch of the look back. */
+struct StretchT
+{
+    int m_asked      = 0;  ///< counting answers in the lessons
+    int m_right      = 0;  ///< of them right
+    int m_gameAsked  = 0;  ///< counting questions during free games
+    int m_gameRight  = 0;  ///< of them right
+    int m_days       = 0;  ///< days with practice
+    int m_rating     = -1; ///< the rating at its end, -1 when not known
+    int m_mastered   = -1; ///< the lessons mastered at its end, -1 when not known
+};
+
+constexpr int StretchDays = 14; ///< the length of a stretch of the look back
+constexpr int StretchBack = 28; ///< how many days earlier the first one ends
+
+/** The look back („Rückblick“): two weeks four weeks ago beside the last two weeks. */
+struct LookBackT
+{
+    StretchT m_then; ///< the two weeks that ended StretchBack days ago
+    StretchT m_now;  ///< the last two weeks, today included
+};
+
+/** @brief Compares the last two weeks with the two weeks four weeks earlier.
+ *  @param[in] progress the progress
+ *  @param[in] today the day number
+ *  @return both stretches
+ */
+LookBackT lookBack( const ProgressT &progress, int today );
+
+/** @brief Notes how the day stands (rating and lessons mastered), for a later look back.
+ *  @param[in,out] progress the progress
+ *  @param[in] today the day number
+ */
+void noteDay( ProgressT &progress, int today );
 
 /** @brief The key under which games with these rules are counted: the rules that change the game and the
  *         opponents' level.

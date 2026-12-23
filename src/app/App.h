@@ -1107,7 +1107,7 @@ private:
     int place() const;
 
     /** @brief Saves the progress. */
-    void save() const;
+    void save();
     /** @brief Today's day number.
      *  @return days since 1970
      */
