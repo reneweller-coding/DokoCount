@@ -66,6 +66,36 @@ struct GameReviewT
  */
 GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint64_t seed );
 
+/** How a card of any player at the table compares with what he could have played. */
+enum class PlayedE
+{
+    FORCED, ///< the only card allowed
+    BEST,   ///< the card the strong bot prefers
+    SAME,   ///< another card is ahead by a hair only (less than SameValue)
+    WORSE   ///< another card would have brought clearly more
+};
+
+/** A card of any player, judged from what he could know at that moment. */
+struct PlayedT
+{
+    PlayedE    m_kind = PlayedE::FORCED; ///< how it compares
+    int        m_seat = 0;     ///< who played it
+    doko::Card m_played;       ///< the card
+    doko::Card m_best;         ///< the card the strong bot prefers (the same when it is the best)
+    double     m_loss = 0.0;   ///< what it cost on average in game points (WORSE only)
+    ExplainT   m_why;          ///< the principle behind the card, for WORSE the one behind the better card
+};
+
+/** @brief Judges a card anybody played, from his seat and with what he could know then („Warum hat Greta das
+ *         gespielt?“).
+ *  @param[in] game the finished game
+ *  @param[in] card the cards played before it, 0 for the first of the game
+ *  @param[in] samples the worlds (a card that seems to cost is checked again with more)
+ *  @param[in] seed the random numbers
+ *  @return the judgement
+ */
+PlayedT explainPlayed( const doko::Game &game, int card, int samples, std::uint64_t seed );
+
 /** @brief A finished game as it stood at a moment: the deal, the announcements and the first cards played again.
  *  @param[in] game the finished game
  *  @param[in] cards the cards played up to the moment; the announcements made before the next card are included

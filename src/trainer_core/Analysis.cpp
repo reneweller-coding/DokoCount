@@ -269,4 +269,40 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
     return review;
 }
 
+PlayedT explainPlayed( const doko::Game &game, int card, int samples, std::uint64_t seed )
+{
+    const doko::Game at = gameAt( game, card );
+    PlayedT          p;
+    p.m_seat   = at.toPlay();
+    p.m_played = game.tricks()[ card / doko::PlayerCount ].m_cards[ card % doko::PlayerCount ];
+    p.m_best   = p.m_played;
+    if ( detail::distinctLegal( at ).size() < 2 )
+        return p;
+    std::vector<doko::CardValueT> values = doko::evaluateCards( at, samples, seed );
+    auto                          find   = [&]()
+    {
+        return std::find_if( values.begin(), values.end(),
+                             [&]( const doko::CardValueT &v ) { return v.m_card == p.m_played; } );
+    };
+    auto chosen = find();
+    if ( ( values.front().m_value - chosen->m_value ) / Utility >= SameValue )
+    {
+        values = doko::evaluateCards( at, std::max( samples, CheckSamples ), seed + 1 );
+        chosen = find();
+    }
+    const double loss = ( values.front().m_value - chosen->m_value ) / Utility;
+    p.m_best          = values.front().m_card;
+    p.m_kind          = chosen == values.begin() ? PlayedE::BEST : loss < SameValue ? PlayedE::SAME : PlayedE::WORSE;
+    if ( p.m_kind == PlayedE::WORSE )
+    {
+        p.m_loss = loss;
+        p.m_why  = explainMistake( at, p.m_seat, values, p.m_played );
+        return p;
+    }
+    // As good as the best: the principle behind the card itself.
+    std::rotate( values.begin(), chosen, chosen + 1 );
+    p.m_why = explainChoice( at, p.m_seat, values );
+    return p;
+}
+
 } // namespace trainer

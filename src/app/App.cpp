@@ -739,9 +739,10 @@ void App::finishPuzzleMove()
     }
     s.m_total = s.m_done;
     const doko::PartyE own   = p.m_now.partyOf( 0 );
-    auto               sign  = []( int v ) { return ( v > 0 ? "+" : v < 0 ? "−" : "" ) + std::to_string( std::abs( v ) ); };
-    s.m_messages.push_back( m_ui.text( "puzzle.end", { m_ui.text( "party." + std::to_string( static_cast<int>( own ) ) ),
-                                                      std::to_string( p.m_now.pointsOf( own ) ),
+    const std::string  party = m_ui.text( "party." + std::to_string( static_cast<int>( own ) ) );
+    auto               sign  = []( int v )
+    { return ( v > 0 ? "+" : v < 0 ? "−" : "" ) + std::to_string( std::abs( v ) ); };
+    s.m_messages.push_back( m_ui.text( "puzzle.end", { party, std::to_string( p.m_now.pointsOf( own ) ),
                                                       sign( trainer::puzzlePoints( p.m_best ) ),
                                                       sign( trainer::puzzlePoints( p.m_missed ) ) } ) );
     if ( m_progress.m_puzzleDone != today() )

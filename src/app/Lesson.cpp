@@ -256,8 +256,9 @@ bool App::lessonHead( const LessonLayoutT &l, bool band )
                              : i == s.m_done ? BandE::CURRENT
                                              : BandE::OPEN );
     m_ui.progressBand( rectOf( l.m_band ), parts );
-    const std::string count = m_ui.text( s.m_kind == KindE::PUZZLE ? "puzzle.move" : "lesson.task", { std::to_string( std::min( s.m_done + 1, s.m_total ) ),
-                                                          std::to_string( s.m_total ) } );
+    const std::string count = m_ui.text( s.m_kind == KindE::PUZZLE ? "puzzle.move" : "lesson.task",
+                                         { std::to_string( std::min( s.m_done + 1, s.m_total ) ),
+                                           std::to_string( s.m_total ) } );
     const float       countSize = wide ? 17.0f : 20.0f;
     const float       right     = l.m_count.m_x + l.m_count.m_w;
     const float       cy        = l.m_count.m_y + l.m_count.m_h * 0.5f;

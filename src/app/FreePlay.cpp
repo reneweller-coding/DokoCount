@@ -583,7 +583,7 @@ void App::freeBotMove()
     const int own     = doko::levelSamples( r.m_level );
     const int samples = trainer::budgetSamples( own, f.m_msPerSample );
     const double start = GetTime();
-    if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ||
+    if ( g.toPlay() == 0 && ( m_options.m_screen == "freestelle" || m_options.m_screen == "freewarum" || m_options.m_screen == "freepractice" ||
                                  m_options.m_screen == "freelist" ) &&
          !r.m_practice )
         r.play( doko::levelCard( g, 0, moment ) ); // the autoplay as a beginner, so that the review finds something
@@ -1534,6 +1534,8 @@ void App::openReview( const doko::Game &game, ScreenE back, const doko::Round *r
     m_reviewBack  = back;
     m_reviewPick  = -1;
     m_reviewTrick = 0;
+    m_reviewWhy   = -1;
+    m_reviewPlayed.reset();
     if ( m_options.m_autoplay && !fast() )
         m_autoAt = m_now + 5.0; // a video: the list is looked at before the first moment opens
     m_reviewRound.reset();

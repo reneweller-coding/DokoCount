@@ -794,6 +794,12 @@ private:
      *  @param[in] pick the costly card shown
      */
     void reviewStelle( const ReviewLayoutT &l, int pick );
+
+    /** @brief The panel „Warum diese Karte?“: who played it, how it compares and the principle behind it.
+     *  @param[in] box the panel
+     *  @param[in] wide the landscape canvas
+     */
+    void reviewWhyPanel( Rectangle box, bool wide );
     /** @brief The name of a seat in the game reviewed: "Du", the character of its round, or the seat's place for a
      *         game of a lesson.
      *  @param[in] seat 0 to 3
@@ -1148,7 +1154,9 @@ private:
     std::optional<doko::Round> m_reviewRound; ///< the free round of the game reviewed (to play on from a card)
     std::string         m_reviewQueued;    ///< that game as queued for the error profile (taken out once reviewed)
     int                 m_reviewPick  = -1; ///< the costly card looked at, -1 for the list
-    int                 m_reviewTrick = 0; ///< the trick shown with it (its own or one before)
+    int                 m_reviewTrick = 0; ///< the place shown with it: a trick before it, the decision, a trick after
+    int                 m_reviewWhy   = -1; ///< the card of another player asked about (cards before it), -1 for none
+    std::optional<trainer::PlayedT> m_reviewPlayed; ///< why it was played, once reckoned
     float               m_reviewScroll = 0.0f; ///< how far the review's list is scrolled
     float               m_reviewHeight = 0.0f; ///< the height of the list (last frame)
     std::optional<doko::Game> m_lastPlayed; ///< the last game played in a lesson (to review it)

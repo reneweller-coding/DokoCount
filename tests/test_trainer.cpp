@@ -1305,6 +1305,36 @@ std::optional<ReviewMoveT> madeUpMove( const doko::Game &game, double loss )
 
 } // namespace
 
+/** @brief Test: „Warum hat Greta das gespielt?“ has an answer for every card of a game: forced exactly when only one
+ *         card was allowed, a worse card with a better one and its cost, else no cost. */
+TEST_CASE( "every card of a game can be asked about" )
+{
+    const doko::Round round      = playedRound( 77 );
+    const doko::Game &game       = *round.m_game;
+    int               kinds[ 4 ] = {};
+    for ( int card = 0; card < static_cast<int>( game.tricks().size() ) * doko::PlayerCount; ++card )
+    {
+        INFO( "card " << card );
+        const doko::TrickT &t  = game.tricks()[ card / doko::PlayerCount ];
+        const doko::Game    at = gameAt( game, card );
+        const PlayedT       p  = explainPlayed( game, card, 6, 11 );
+        ++kinds[ static_cast<int>( p.m_kind ) ];
+        CHECK( p.m_seat == ( t.m_leader + card % doko::PlayerCount ) % doko::PlayerCount );
+        CHECK( p.m_played == t.m_cards[ card % doko::PlayerCount ] );
+        const std::vector<doko::Card> legal = at.legal();
+        const bool one = std::all_of( legal.begin(), legal.end(),
+                                      [&]( const doko::Card &c ) { return c == legal.front(); } );
+        CHECK( ( p.m_kind == PlayedE::FORCED ) == one );
+        CHECK( std::find( legal.begin(), legal.end(), p.m_best ) != legal.end() );
+        CHECK( ( p.m_kind == PlayedE::WORSE || p.m_kind == PlayedE::SAME ) == ( p.m_best != p.m_played ) );
+        CHECK( ( p.m_kind == PlayedE::WORSE ? p.m_loss >= SameValue : p.m_loss == 0.0 ) );
+        if ( p.m_kind != PlayedE::FORCED && hasPrinciple( p.m_why ) )
+            CHECK( p.m_why.m_best == ( p.m_kind == PlayedE::WORSE ? p.m_best : p.m_played ) );
+    }
+    CHECK( kinds[ static_cast<int>( PlayedE::FORCED ) ] > 0 );
+    CHECK( kinds[ static_cast<int>( PlayedE::BEST ) ] > 0 );
+}
+
 /** @brief Test: the review's principles belong to kinds of mistake of the error profile; a made-up position shows
  *         the principle against the card played. */
 TEST_CASE( "the review explains a costly card and sorts it into the error profile" )

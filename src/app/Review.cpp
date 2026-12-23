@@ -32,7 +32,7 @@ void App::reviewScreen()
 {
     const ReviewLayoutT l    = reviewLayout( m_ui.fit() );
     const bool          wide = l.m_wide;
-    const bool          list = !m_review || m_review->m_moves.empty() || wide || m_reviewPick < 0;
+    const bool          list = !m_review || wide || m_reviewPick < 0;
     // The head: the round back button (in portrait from a position back to the list), the title, the summary.
     if ( m_ui.toolButton( middleOf( l.m_back ), IconE::CHEVRON_LEFT, "", false, l.m_back.m_w ) )
     {
@@ -104,14 +104,14 @@ void App::reviewScreen()
     }
 
     const trainer::GameReviewT &r = *m_review;
-    if ( r.m_moves.empty() )
+    if ( r.m_moves.empty() && m_reviewPick < 0 )
     {
         // A clean game: a panel with a mint ring and a tick, the note how it was reckoned, and back.
         const RectT     whole = l.m_whole;
         const float     pw    = std::min( wide ? 640.0f : whole.m_w, whole.m_w ), inner = pw - 64.0f;
         const float     noteH = m_ui.measureWrapped( m_ui.text( "review.note" ), inner, small );
-        const float     ph    = 112.0f + ( wide ? 40.0f : 48.0f ) + 16.0f + noteH + 24.0f + ( wide ? 56.0f : 72.0f ) +
-                         32.0f;
+        const float     pillH = wide ? 56.0f : 72.0f;
+        const float     ph = 112.0f + ( wide ? 40.0f : 48.0f ) + 16.0f + noteH + 24.0f + 2.0f * pillH + 12.0f + 32.0f;
         const Rectangle box = { whole.m_x + ( whole.m_w - pw ) * 0.5f,
                                 whole.m_y + std::max( 0.0f, ( whole.m_h - ph ) * 0.38f ), pw, ph };
         m_ui.glass( box, 22.0f, GlassE::FLOATING );
@@ -124,9 +124,17 @@ void App::reviewScreen()
                                AlignE::CENTRE, FontE::TITLE ) +
              16.0f;
         y += m_ui.drawWrapped( m_ui.text( "review.note" ), c.x, y, inner, small, theme::Soft, AlignE::CENTRE ) + 24.0f;
-        const float bw = std::min( 280.0f, inner );
+        const float bw = std::min( 320.0f, inner );
+        // The tricks can be looked through all the same, to ask why the others played what they did.
+        if ( m_ui.pill( { c.x - bw * 0.5f, y, bw, pillH }, m_ui.text( "review.look" ), PillE::SECONDARY, IconE::EYE ) )
+        {
+            m_reviewPick  = 0;
+            m_reviewTrick = 0;
+            return;
+        }
+        y += pillH + 12.0f;
         m_ui.preferFocus();
-        if ( m_ui.pill( { c.x - bw * 0.5f, y, bw, wide ? 56.0f : 72.0f }, m_ui.text( "ui.back" ), PillE::PRIMARY,
+        if ( m_ui.pill( { c.x - bw * 0.5f, y, bw, pillH }, m_ui.text( "ui.back" ), PillE::PRIMARY,
                         IconE::CHEVRON_LEFT ) ||
              ( m_options.m_autoplay && m_options.m_screen.rfind( "free", 0 ) != 0 && m_now > m_autoAt ) )
         {
@@ -142,7 +150,7 @@ void App::reviewScreen()
         if ( m_screen == ScreenE::REVIEW )
             reviewStelle( l, m_reviewPick >= 0 ? m_reviewPick : 0 );
     }
-    else if ( m_reviewPick < 0 || m_reviewPick >= static_cast<int>( r.m_moves.size() ) )
+    else if ( m_reviewPick < 0 || ( m_reviewPick > 0 && m_reviewPick >= static_cast<int>( r.m_moves.size() ) ) )
         reviewList( l );
     else
         reviewStelle( l, m_reviewPick );
@@ -171,8 +179,8 @@ void App::reviewList( const ReviewLayoutT &l )
     m_ui.beginScroll( rectOf( view ), m_reviewHeight, m_reviewScroll );
     const float start = view.m_y + m_reviewScroll;
     float       y     = start;
-    y += m_ui.drawWrapped( m_ui.text( wide ? "review.choose" : "review.tap" ), view.m_x + 6.0f, y + 4.0f,
-                           view.m_w - 12.0f, small, theme::Soft ) +
+    const char *const top = r.m_moves.empty() ? "review.clean" : wide ? "review.choose" : "review.tap";
+    y += m_ui.drawWrapped( m_ui.text( top ), view.m_x + 6.0f, y + 4.0f, view.m_w - 12.0f, small, theme::Soft ) +
          14.0f;
     for ( size_t i = 0; i < r.m_moves.size(); ++i )
     {
@@ -199,6 +207,7 @@ void App::reviewList( const ReviewLayoutT &l )
         {
             m_reviewPick  = static_cast<int>( i );
             m_reviewTrick = m.m_trick;
+            m_reviewWhy   = -1;
         }
         if ( chosen )
             DrawRectangleRoundedLinesEx( row, 2.0f * 16.0f / std::min( row.width, row.height ), 12, 2.0f,
@@ -218,12 +227,14 @@ void App::reviewList( const ReviewLayoutT &l )
         if ( !reason.empty() )
             drawLines( m_ui, reason, tx, ty + 4.0f, tw, small, theme::Soft, 3 );
         if ( hit || ( i == 0 && m_reviewPick < 0 && m_options.m_autoplay &&
-                      ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ) &&
+                      ( m_options.m_screen == "freestelle" || m_options.m_screen == "freepractice" ||
+                        m_options.m_screen == "freewarum" ) &&
                       m_now > m_autoAt ) )
         {
             m_autoAt      = m_now + pause( 0.05, 7.0 );
             m_reviewPick  = static_cast<int>( i );
             m_reviewTrick = m.m_trick;
+            m_reviewWhy   = -1;
         }
         y += row.height + 10.0f;
     }
@@ -238,16 +249,26 @@ void App::reviewList( const ReviewLayoutT &l )
 void App::reviewStelle( const ReviewLayoutT &l, int pick )
 {
     const doko::Game           &game  = *m_reviewGame;
-    const trainer::ReviewMoveT &m     = m_review->m_moves[ pick ];
+    const int                   count = static_cast<int>( game.tricks().size() );
+    // Without a costly card the tricks are looked through alone: the decision lies behind the last one.
+    const bool                  clean = m_review->m_moves.empty();
+    trainer::ReviewMoveT        none;
+    none.m_trick = count;
+    const trainer::ReviewMoveT &m     = clean ? none : m_review->m_moves[ pick ];
     const bool                  wide  = l.m_wide;
     const bool                  mine  = m_reviewPick == pick; // chosen (else the first is shown before a choice)
     const float                 label = wide ? 19.0f : 23.0f, small = wide ? 16.0f : 20.0f, body = wide ? 18.0f : 22.0f;
+    // The places in order: the tricks before, the decision, then its trick and the later ones as they went.
+    const int last = clean ? count - 1 : count;
     if ( mine )
-        m_reviewTrick = std::clamp( m_reviewTrick, 0, m.m_trick );
-    const int        shownTrick = mine ? m_reviewTrick : m.m_trick;
-    const bool       atMove     = shownTrick == m.m_trick;
+        m_reviewTrick = std::clamp( m_reviewTrick, 0, last );
+    const int  place      = mine ? m_reviewTrick : std::min( m.m_trick, last );
+    const bool atMove     = !clean && place == m.m_trick;
+    const int  shownTrick = place > m.m_trick ? place - 1 : place;
     const doko::Game at         = trainer::gameAt( game, atMove ? m.m_card : shownTrick * doko::PlayerCount );
-    const std::string where     = m_ui.text( atMove ? "review.at_move" : "review.at_trick",
+    const std::string where     = m_ui.text( atMove                ? "review.at_move"
+                                             : place < m.m_trick && !clean ? "review.at_trick"
+                                                                   : "review.whole_trick",
                                              { std::to_string( shownTrick + 1 ), std::to_string( m.m_trick + 1 ) } );
     m_ui.draw( where, l.m_where.m_x + ( wide ? 0.0f : 4.0f ), l.m_where.m_y + 2.0f,
                m_ui.fitted( where, wide ? 21.0f : 25.0f, l.m_where.m_w, FontE::SEMIBOLD ),
@@ -298,6 +319,22 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
         const int seat = ( trick.m_leader + static_cast<int>( i ) ) % doko::PlayerCount;
         drawCardTurned( m_ui, cards[ i ], rectOf( cross.m_card[ seat ] ), cross.m_angle[ seat ], WHITE,
                         i == 0 ? 3.0f : 0.0f, !atMove && seat == trick.m_winner ? 1.0f : 0.0f );
+        // A card of another player tells why it was played; a second tap closes that again.
+        const int  card = shownTrick * doko::PlayerCount + static_cast<int>( i );
+        const bool ask  = m_options.m_autoplay && m_options.m_screen == "freewarum" && mine && m_reviewWhy < 0 &&
+                         m_now > m_autoAt;
+        if ( seat != 0 && ( m_ui.tapped( rectOf( cross.m_card[ seat ] ) ) || ask ) )
+        {
+            m_reviewPick  = pick;
+            m_reviewTrick = place;
+            m_reviewWhy   = m_reviewWhy == card ? -1 : card;
+            m_reviewPlayed.reset();
+        }
+        if ( m_reviewWhy == card )
+        {
+            const RectT c = cross.m_card[ seat ];
+            m_ui.icon( IconE::HELP, { c.m_x + c.m_w * 0.5f, c.m_y + c.m_h * 0.5f }, c.m_w * 0.5f, theme::GoldText );
+        }
     }
     if ( atMove && cards.empty() )
     {
@@ -331,7 +368,9 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
         m_ui.glass( box, 22.0f );
         const float pad = wide ? 18.0f : 20.0f;
         float       x = box.x + pad, y = box.y + pad, w = box.width - 2.0f * pad;
-        if ( atMove )
+        if ( m_reviewWhy >= 0 )
+            reviewWhyPanel( box, wide );
+        else if ( atMove )
         {
             m_ui.heading( m_ui.text( "review.decision" ), x, y, small, theme::Mute );
             y += small + 12.0f;
@@ -371,18 +410,26 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
             if ( !reason.empty() )
                 y += m_ui.drawWrapped( reason, x, y, w, body, theme::GoldText, AlignE::LEFT, FontE::SEMIBOLD ) + 8.0f;
             if ( !m_reviewRound )
-                m_ui.drawWrapped( m_ui.text( "review.replay_free" ), x, y, w, small, theme::Soft );
+                y += m_ui.drawWrapped( m_ui.text( "review.replay_free" ), x, y, w, small, theme::Soft ) + 8.0f;
+            // Where there is room: that the cards of the others tell their reason too.
+            const std::string ask = m_ui.text( "review.ask" );
+            if ( !m.m_before.empty() && y + m_ui.measureWrapped( ask, w, small ) <= box.y + box.height - pad )
+                m_ui.drawWrapped( ask, x, y, w, small, theme::Mute );
         }
         else
         {
-            m_ui.heading( m_ui.text( "review.earlier" ), x, y, small, theme::Mute );
+            m_ui.heading( m_ui.text( clean                ? "review.trick"
+                                     : place < m.m_trick ? "review.earlier"
+                                                         : "review.after" ),
+                          x, y, small, theme::Mute );
             y += small + 12.0f;
             y += m_ui.drawWrapped( m_ui.text( "review.trick_won", { std::to_string( shownTrick + 1 ),
                                                                     reviewSeatName( trick.m_winner ),
                                                                     std::to_string( trick.points() ) } ),
                                    x, y, w, label, theme::Cream, AlignE::LEFT, FontE::MEDIUM ) +
                  8.0f;
-            m_ui.drawWrapped( m_ui.text( "review.browse" ), x, y, w, body, theme::Soft );
+            y += m_ui.drawWrapped( m_ui.text( "review.ask" ), x, y, w, body, theme::Soft ) + 8.0f;
+            m_ui.drawWrapped( m_ui.text( "review.browse" ), x, y, w, small, theme::Mute );
         }
     }
 
@@ -393,13 +440,14 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
     const float text    = wide ? 18.0f : 22.0f;
     // L1 and R1 step through the tricks too.
     const bool  back    = m_ui.pill( { l.m_tools.m_x, l.m_tools.m_y, half, pillH }, m_ui.text( "review.prev" ),
-                                     PillE::SECONDARY, IconE::CHEVRON_LEFT, shownTrick > 0, text ) ||
-                      ( m_ui.shoulder() < 0 && shownTrick > 0 ) ||
+                                     PillE::SECONDARY, IconE::CHEVRON_LEFT, place > 0, text ) ||
+                      ( m_ui.shoulder() < 0 && place > 0 ) ||
                       ( m_options.m_autoplay && m_options.m_screen == "freestelle" && !browsed && mine &&
-                        shownTrick > 0 && m_now > m_autoAt + 0.5 );
+                        place > 0 && m_now > m_autoAt + 0.5 );
     const bool on = m_ui.pill( { l.m_tools.m_x + half + 12.0f, l.m_tools.m_y, half, pillH },
-                               m_ui.text( "review.next" ), PillE::SECONDARY, IconE::CHEVRON_RIGHT, !atMove, text ) ||
-                    ( m_ui.shoulder() > 0 && !atMove );
+                               m_ui.text( "review.next" ), PillE::SECONDARY, IconE::CHEVRON_RIGHT, place < last,
+                               text ) ||
+                    ( m_ui.shoulder() > 0 && place < last );
     if ( back || on )
     {
         if ( !mine )
@@ -408,11 +456,11 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
             m_reviewTrick = m.m_trick;
         }
         browsed = browsed || back;
-        m_reviewTrick += back ? -1 : 1;
-        m_reviewTrick = std::clamp( m_reviewTrick, 0, m.m_trick );
+        m_reviewTrick = std::clamp( m_reviewTrick + ( back ? -1 : 1 ), 0, last );
+        m_reviewWhy   = -1;
     }
-    // Play on from here: only a free game has a round to play on in.
-    if ( m_reviewRound )
+    // Play on from here: only a free game has a round to play on in, and only a costly card is a place to start.
+    if ( m_reviewRound && !clean )
     {
         if ( m_ui.pill( rectOf( l.m_replay ), m_ui.text( "review.replay" ), PillE::PRIMARY, IconE::REFRESH ) ||
              ( m_options.m_autoplay && m_options.m_screen == "freepractice" && mine && m_now > m_autoAt + 0.5 ) )
@@ -423,6 +471,63 @@ void App::reviewStelle( const ReviewLayoutT &l, int pick )
         if ( m_ui.pill( rectOf( l.m_replay ), m_ui.text( "review.list" ), PillE::SECONDARY, IconE::CHEVRON_LEFT ) )
             m_reviewPick = -1;
     }
+}
+
+void App::reviewWhyPanel( Rectangle box, bool wide )
+{
+    const float pad = wide ? 18.0f : 20.0f, small = wide ? 16.0f : 20.0f, label = wide ? 19.0f : 23.0f;
+    const float body = wide ? 18.0f : 22.0f, x = box.x + pad, w = box.width - 2.0f * pad;
+    float       y = box.y + pad;
+    m_ui.heading( m_ui.text( "why.title" ), x, y, small, theme::Mute );
+    y += small + 12.0f;
+    const doko::TrickT &trick = m_reviewGame->tricks()[ m_reviewWhy / doko::PlayerCount ];
+    const int           pos   = m_reviewWhy % doko::PlayerCount;
+    const int           seat  = ( trick.m_leader + pos ) % doko::PlayerCount;
+    const int           who   = m_reviewRound ? m_reviewRound->characterAt( seat ) : -1;
+    const std::string   name  = reviewSeatName( seat );
+    // Who: medallion, name and party (the game is over, nothing is given away).
+    const float r = wide ? 22.0f : 26.0f;
+    const float tx = who >= 0 ? x + 2.0f * r + 12.0f : x;
+    if ( who >= 0 )
+        drawCharacterMedal( { x + r, y + r }, who, r );
+    const doko::PartyE party = m_reviewGame->partyOf( seat );
+    m_ui.draw( name, tx, y + 2.0f, label, theme::Cream, AlignE::LEFT, FontE::SEMIBOLD );
+    m_ui.draw( m_ui.text( "party." + std::to_string( static_cast<int>( party ) ) ), tx, y + label * 1.25f, small,
+               party == doko::PartyE::RE ? theme::GoldText : theme::Kontra, AlignE::LEFT, FontE::MEDIUM );
+    y += 2.0f * r + 14.0f;
+    if ( !m_reviewPlayed )
+    {
+        // Reckoned on the frame after this one, so that the panel answers the tap at once.
+        m_ui.drawWrapped( m_ui.text( "why.wait" ), x, y, w, body, theme::Soft );
+        static int asked = -1;
+        if ( asked == m_reviewWhy )
+        {
+            m_reviewPlayed = trainer::explainPlayed( *m_reviewGame, m_reviewWhy, 100, 4243 + m_reviewWhy );
+            asked          = -1;
+        }
+        else
+            asked = m_reviewWhy;
+        return;
+    }
+    const trainer::PlayedT &p    = *m_reviewPlayed;
+    const long              cost = std::lround( p.m_loss * 10.0 );
+    static const char *const Keys[] = { "why.forced", "why.best", "why.same", "why.worse" };
+    y += m_ui.drawWrapped( m_ui.text( Keys[ static_cast<int>( p.m_kind ) ],
+                                      { name, cardName( p.m_played ), cardName( p.m_best ),
+                                        std::to_string( cost / 10 ) + "," + std::to_string( cost % 10 ) } ),
+                           x, y, w, label, theme::Cream, AlignE::LEFT, FontE::MEDIUM ) +
+         8.0f;
+    if ( trainer::hasPrinciple( p.m_why ) )
+        y += m_ui.drawWrapped( m_ui.text( "other." + p.m_why.m_key.substr( 8 ), // without "tip.why."
+                                          { cardName( p.m_why.m_best ), cardName( p.m_why.m_next ),
+                                            std::to_string( p.m_why.m_percent ),
+                                            m_ui.text( "suit." + std::to_string( p.m_why.m_suit ) ) } ),
+                               x, y, w, body, theme::GoldText, AlignE::LEFT, FontE::SEMIBOLD ) +
+             8.0f;
+    else if ( p.m_kind != trainer::PlayedE::FORCED )
+        y += m_ui.drawWrapped( m_ui.text( "why.none" ), x, y, w, body, theme::Soft ) + 8.0f;
+    if ( p.m_kind != trainer::PlayedE::FORCED )
+        m_ui.drawWrapped( m_ui.text( "why.note", { name } ), x, y, w, small, theme::Mute );
 }
 
 } // namespace app
