@@ -48,8 +48,8 @@ code { font: 9.4pt Consolas, monospace; background: #f1ece2; padding: 0 1mm; bor
 .facts { margin-top: 8mm; color: #5b645f; font-size: 10pt; }
 .toc { page-break-after: always; }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li { margin: 0; line-height: 1.22; }
-.toc .top { margin-top: 1.6mm; font-weight: 600; font-size: 10.6pt; }
+.toc li { margin: 0; line-height: 1.12; }
+.toc .top { margin-top: 1.2mm; font-weight: 600; font-size: 10.6pt; }
 .toc .sec { margin-left: 6mm; color: #3a423e; font-size: 8.8pt; }
 .toc a { color: inherit; text-decoration: none; display: flex; }
 .toc a span.t { flex: 0 0 auto; }

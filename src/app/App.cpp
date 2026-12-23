@@ -367,7 +367,12 @@ bool App::frame()
         const float text = m_ui.fitted( m_toast, size, room - 48.0f, FontE::MEDIUM );
         const float tw   = std::min( room, m_ui.width( m_toast, text, FontE::MEDIUM ) + 48.0f );
         const float th   = wide ? 52.0f : 64.0f;
-        const Rectangle box = { ( w - tw ) * 0.5f, h - ( wide ? HintH + 24.0f : BarH + 24.0f ) - th, tw, th };
+        // At the table in landscape the hand lies there: the message takes the place of the line above it.
+        const auto &game = m_free.m_round.m_game;
+        const bool  hand = wide && m_screen == ScreenE::FREE && game && !game->isOver();
+        const float top  = hand ? tableLayout( m_ui.fit() ).m_turn.m_y - 12.0f
+                                : h - ( wide ? HintH + 24.0f : BarH + 24.0f ) - th;
+        const Rectangle box = { ( w - tw ) * 0.5f, top, tw, th };
         m_ui.shadow( box, th * 0.5f, 22.0f, 0.45f, 8.0f );
         DrawRectangleRounded( box, 1.0f, 24, Fade( theme::FeltDark, 0.94f ) );
         DrawRectangleRoundedLinesEx( box, 1.0f, 24, 1.5f, Fade( theme::Gold, 0.55f ) );

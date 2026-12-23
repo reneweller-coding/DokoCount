@@ -1,4 +1,4 @@
-# Die Bilder des Handbuchs: NAME | Fortschritt (fresh, mid) | Bilder bis zur Aufnahme | weitere Argumente der App
+# Die Bilder des Handbuchs: NAME | Fortschritt (fresh, mid, house, four) | Bilder bis zur Aufnahme | weitere Argumente der App
 # make_shots.py startet die App je Zeile stumm und versteckt, 720 x 1280 (Telefon; mit --size eine andere Größe), und
 # legt docs/manual/shots/NAME.jpg ab. Die Namen mit _q sind Querformat (PC, Steam Deck), die Pad-Bilder nur quer.
 # --lesson X --screen holdask hält die Lektion bei der ersten Frage; die Namen hinter --screen stehen in src/app/main.cpp.
@@ -38,7 +38,16 @@ handentry   | mid   | 240 | --screen handentry
 settings    | mid   | 30  | --screen settings
 einstieg    | fresh | 60  | --lesson E2 --screen holddone
 glcard      | fresh | 60  | --lesson E3 --screen holdterm
+talk        | mid   | 40  | --lesson A11 --screen holdtalk
+follow      | house | 60  | --lesson P9 --screen holdask
+four        | four  | 90  | --screen freeaids
 # Querformat (PC, Steam Deck): 1280 x 800
+puzzle_q    | mid   | 60  | --lesson puzzle --screen holdask --size 1280x800
+warum_q     | mid   | 500 | --screen freewarum --size 1280x800
+code_q      | mid   | 30  | --screen code --size 1280x800
+armut_q     | house | 200 | --screen freearmutgive --size 1280x800
+house_q     | house | 40  | --screen holdscrollM --size 1280x800
+profiles_q  | mid   | 30  | --screen holdprofiles --size 1280x800
 home_q      | mid   | 30  | --screen holdhome --size 1280x800
 spielen_q   | mid   | 30  | --screen holdspielen --size 1280x800
 course_q    | mid   | 30  | --screen holdcourseK --size 1280x800

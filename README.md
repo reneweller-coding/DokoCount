@@ -24,6 +24,10 @@ Der Name „DokoCount“ ist ein Arbeitstitel.
 <img src="docs/manual/shots/pile_q.jpg" width="49%" alt="Eine Lektion: Mein Stapel">
 </p>
 <p>
+<img src="docs/manual/shots/puzzle_q.jpg" width="49%" alt="Das Rätsel des Tages: ein Endspiel mit offenen Karten">
+<img src="docs/manual/shots/warum_q.jpg" width="49%" alt="Die Auswertung: Warum diese Karte?">
+</p>
+<p>
 <img src="docs/manual/shots/home.jpg" width="24%" alt="Die Startseite am Telefon">
 <img src="docs/manual/shots/free.jpg" width="24%" alt="Der Spieltisch am Telefon">
 <img src="docs/manual/shots/values.jpg" width="24%" alt="Eine Lektion am Telefon">
@@ -40,17 +44,20 @@ Der Name „DokoCount“ ist ein Arbeitstitel.
 ## Was drin ist
 
 - **„Doppelkopf von null“:** ein Einstieg in fünf Lektionen für alle, die das Spiel noch nicht kennen.
-- **Sechs weitere Lehrgänge**, zusammen 57 Lektionen: Augen, Karten, Partner, Blatt, Spielführung und Merktechniken.
+- **Sechs weitere Lehrgänge**, zusammen 59 Lektionen: Augen, Karten, Partner, Blatt, Spielführung und Merktechniken.
   Stufen werden schwerer oder leichter, je nachdem, wie sicher du bist; eine Einstufung lässt dich Bekanntes
   überspringen, und „Weiter lernen“ sagt mit einem ruhigen Tagesziel, was als Nächstes dran ist.
 - **Begriffe und Regeln** zum Nachschlagen, mit den Abschnitten der Turnierregeln und den Hausregeln.
 - **Freies Spiel** gegen drei von acht erfundenen Figuren mit eigenem Charakter und eigener Stimme (fünf Stufen),
   auch als Turnier mit 24 Spielen. Dazu Tipp mit Begründung, Spickzettel, Zurücknehmen, Zählfragen und eine
-  Auswertung jeder Partie mit „Von hier neu spielen“.
+  Auswertung jeder Partie mit „Warum diese Karte?“ und „Von hier neu spielen“.
+- **Partie teilen:** Ein kurzer Code gibt dasselbe Blatt an jemand anders weiter; danach vergleicht ihr die Ergebnisse.
 - **Meine Fehler**, Fehlerbild und Statistik zeigen, was dich im Spiel Punkte kostet.
-- **Spiel des Tages**, Zählprobe, Wiederholen, Kladde und Abzeichen.
+- **Rätsel des Tages** (ein Endspiel mit offenen Karten), **Spiel des Tages**, Zählprobe, Wiederholen, Kladde und Abzeichen.
 - **Am echten Tisch:** Abendprotokoll und „Blatt eingeben“ (die App bewertet dein Blatt gegen ihre Bots).
-- **Hausregeln** (ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt) oder die **Turnierregeln des DDV**.
+- **Hausregeln** (ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt) oder die **Turnierregeln des DDV**;
+  auf Wunsch Karlchen fangen, Hyperschweine, Pflichtsolo in der freien Runde und Armut.
+- **Profile** für mehrere Personen an einem Gerät, **Vier-Farben-Blatt**, Schrift bis 140 %.
 - Französisches Blatt im Berliner Bild, Musik und Stimmen (abschaltbar), Oberfläche auf Deutsch.
 
 ## Bedienung
@@ -108,7 +115,8 @@ getestet. Der Aufbau ist in `docs/PLAN.md` beschrieben.
 
 Die Regeln folgen den Turnier-Spielregeln des Deutschen Doppelkopf-Verbands (Stand 21.02.2026). Vorgegeben sind
 Hausregeln: ohne Neunen, die zweite Dulle sticht die erste, Schweine verdeckt ausspielbar. Die Turnierregeln (mit
-Neunen, erste Dulle gewinnt, Schweine aus) lassen sich in den Einstellungen wählen.
+Neunen, erste Dulle gewinnt, Schweine aus) lassen sich in den Einstellungen wählen, vier weitere Hausregeln einzeln
+dazuschalten.
 
 DokoCount ist ein unabhängiges Projekt und steht in keiner Verbindung zum Deutschen Doppelkopf-Verband.
 

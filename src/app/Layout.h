@@ -272,7 +272,7 @@ inline TableLayoutT tableLayout( const CanvasFitT &fit )
         l.m_hint           = { 0.0f, h - HintH, w, HintH };
         l.m_back           = { 24.0f, 18.0f, 50.0f, 50.0f };
         l.m_title          = { 88.0f, 18.0f, 420.0f, 56.0f };
-        l.m_chips          = { 712.0f, 22.0f, w - 24.0f - 712.0f, 76.0f };
+        l.m_chips          = { 712.0f, 16.0f, w - 24.0f - 712.0f, 76.0f };
         const float side   = 236.0f;          // the columns at the left and right
         const float band   = w - 2.0f * ( 24.0f + side ); // the table and the hand between them
         const float left   = 24.0f + side;

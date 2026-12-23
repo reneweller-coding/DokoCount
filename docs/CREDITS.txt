@@ -1,4 +1,4 @@
-DokoCount 1.4.0 - Herkunft der Bestandteile
+DokoCount 1.5.0 - Herkunft der Bestandteile
 
 Kartenbilder
   Bube, Dame, Koenig und die Rueckseite nach einem Blatt im Berliner Bild von Joh. Mueller, Schaffhausen,

@@ -1,5 +1,43 @@
 # DokoCount – Versionen
 
+## 1.5.0
+
+Mehr zum Knobeln, mehr zum Verstehen und mehr eigene Regeln. Dein Fortschritt aus 1.4 bleibt erhalten.
+
+**Lernen**
+
+- **Rätsel des Tages:** ein Endspiel mit offenen Karten, jeden Tag dasselbe für alle. Genau eine Karte rettet das
+  Spiel; das Ergebnis lässt sich teilen, ohne die Lösung zu verraten.
+- **„Am lauten Tisch“** (A11): die Augen mitzählen, während die Figuren dazwischenreden, Zahlen nennen und dich etwas
+  fragen.
+- **„Noch einmal Kreuz oder Pik“** (P9): was der erste Stich in einer schwarzen Farbe darüber sagt, wer sie noch einmal
+  ausspielt. Die Lektion erscheint, wenn das „Nachspiel“ eingeschaltet ist.
+
+**Verstehen**
+
+- **„Warum diese Karte?“:** In der Auswertung kannst du auch die Karten der anderen antippen und liest, was sie sich
+  dabei gedacht haben. Mit „Stiche ansehen“ blätterst du jede Partie ganz durch, auch eine ohne teure Karte.
+- **Rückblick** in der Statistik: die letzten zwei Wochen neben den zwei Wochen vor vier Wochen.
+
+**Spielen**
+
+- **Partie teilen:** Ein kurzer Code enthält Blatt, Figuren, Regeln und dein Ergebnis. Wer ihn eingibt, spielt dasselbe
+  Blatt; danach stehen beide Ergebnisse nebeneinander.
+- **Weitere Hausregeln**, einzeln einschaltbar: Karlchen fangen, Hyperschweine, ein Pflichtsolo auch in der freien Runde
+  und Armut (bis zu drei Trümpfe abgeben).
+- **Konventionen:** Du bestimmst, ob die Figuren Zeichen geben und ob sie Kreuz und Pik nachspielen.
+
+**Rund ums Spiel**
+
+- **Profile:** bis zu acht Personen auf einem Gerät, jede mit eigenem Fortschritt und eigenen Einstellungen.
+- **Vier-Farben-Blatt:** Kreuz grün, Karo orange.
+
+**Berichtigt**
+
+- Waren mehrere Karten richtig, nannte die Rückmeldung manchmal eine andere Karte als „Deine Antwort“, als du gelegt
+  hattest.
+- Ein Solo mit beiden Kreuz-Damen auf der Hand wertete die Auswertung als Hochzeit; jetzt rechnet sie das Solo nach.
+
 ## 1.4.0
 
 Die erste öffentliche Version. DokoCount bringt dir bei, beim Doppelkopf mitzuzählen und besser zu spielen: in

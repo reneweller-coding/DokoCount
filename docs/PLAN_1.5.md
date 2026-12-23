@@ -76,3 +76,9 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
   Kontra 85 %, Re 53 %, bei beiden Zehnen Kontra 48 %, Re 69 %; bei einer Zehn kein klarer Unterschied. Das Nachspiel
   kommt in 16 % der Spiele mit Neunen vor, in 5 % ohne, und kostet nichts Messbares; Zeichen kosten eine einfache
   Figur 0,03 Punkte je Spiel, eine mittlere 0,07 (±0,10).
+- **E (23.12.):** Version 1.5.0: Handbuch (39 Seiten, neun neue Bilder, alle Bilder neu aufgenommen), Versionshinweise,
+  README, Kurzübersicht, Bilder für itch.io (dazu das Rätsel). Berichtigt im Handbuch: Am Touchscreen hebt der erste
+  Tipp eine Karte an, der zweite spielt sie. Beim Durchsehen geändert: Kurze Hinweise am Tisch verdecken im Querformat
+  nicht mehr die Hand, die zweite Reihe der Marken berührt den goldenen Knopf nicht mehr. Drei neue Ausrufe („Armut!“,
+  „Ich nehme mit.“, „Hyperschweine!“) laufen mit den Stimmen für A11 durch dieselbe Warteschlange der Grafikkarte; bis
+  sie da sind, erscheinen die Sprechblasen ohne Ton. Veröffentlicht wird erst, wenn Rene es sagt.

@@ -19,11 +19,12 @@ Kurzübersicht; bei Änderungen an der App zuerst das Handbuch nachführen.
 ## Bereiche
 
 Die Startseite hat fünf Bereiche (quer als Leiste links, hoch als Leiste unten): **Lernen** („Weiter lernen“ mit der
-nächsten Lektion oder Wiederholung, freies Spiel, Spiel des Tages, Meine Fehler, Zählprobe und Fehlertraining, wenn
-sie anstehen, die sieben Lehrgänge mit dem Einstieg zuerst), **Spielen** (freies Spiel mit Gegnerstufe, Spielart und
-Zählfrage, Spiel des Tages, Meine Fehler), **Kladde** (Trefferquote je Lektion, Überblick, Abzeichen), **Statistik**
-(Wertung, Zählquote, Fehlerbild, Bilanz gegen die Figuren, alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben,
-Handbuch, Herkunft, Begriffe und Regeln, Einstellungen, Tempo messen).
+nächsten Lektion oder Wiederholung, freies Spiel, Spiel und Rätsel des Tages, Meine Fehler, Zählprobe und
+Fehlertraining, wenn sie anstehen, die sieben Lehrgänge mit dem Einstieg zuerst), **Spielen** (freies Spiel mit
+Gegnerstufe, Spielart und Zählfrage, Spiel und Rätsel des Tages, Code eingeben, Meine Fehler), **Kladde** (Trefferquote
+je Lektion, Überblick, Abzeichen), **Statistik** (Wertung, Zählquote, Rückblick, Fehlerbild, Bilanz gegen die Figuren,
+alle Spiele) und **Mehr** (Abendprotokoll, Blatt eingeben, Profile, Handbuch, Herkunft, Begriffe und Regeln,
+Einstellungen, Tempo messen).
 
 Beim ersten Start bietet die letzte Erklärseite die Einstufung, die Kartenwerte oder „Ich kenne Doppelkopf noch
 nicht“ an; dann führt „Weiter lernen“ durch den Einstieg (E1–E5) und danach ohne Einstufung zu den Kartenwerten. Wer
@@ -33,6 +34,18 @@ Doppelkopf kennt, bekommt den Einstieg nie empfohlen.
 Einstufung oder eine neue Stufe, das Tagesspiel (ab drei geschafften Augen-Lektionen) und eine Runde „Meine Fehler“.
 Erledigtes bekommt einen grünen Haken; ist alles erledigt: „Für heute geschafft – alles Weitere ist Zugabe.“ Offenes
 verfällt ohne Folgen. Regeln in `src/trainer_core/Goal.h`.
+
+**Rätsel des Tages:** Endspiel mit offenen Karten aus der Tageszahl, für alle gleich, mit den voreingestellten Regeln:
+drei Stiche (Montag bis Mittwoch) oder vier, am Wochenende drei Entscheidungen statt zwei; je Entscheidung rettet genau
+eine Karte das Spiel (`src/trainer_core/Puzzle.h`).
+
+**Partie teilen:** Code aus zwanzig Zeichen mit Blatt, Figuren, Stufe, Regeln und Ergebnis
+(`src/trainer_core/ShareCode.h`); eingegeben unter Spielen, gespielt ohne Punkteliste und Statistik, danach Vergleich.
+
+**Profile:** bis zu acht, jedes mit eigener Fortschrittsdatei; nur das gemessene Tempo gilt für alle.
+
+**Auswertung:** Auch die Karten der anderen lassen sich antippen („Warum diese Karte?“, Texte `other.*` in
+`assets/text/de.txt`); „Stiche ansehen“ blättert durch jede Partie.
 
 **Tempo messen** (Mehr, „Dieses Gerät“): etwa 30 Sekunden Messlauf mit Ring, abbrechbar; je teurer Lektion (S1,
 S4–S7, B8, B9, K9) die Zeit je Aufgabe und je Stufe der starken Figuren die Zeit je Zug, typisch und längste, mit
@@ -66,24 +79,26 @@ Spiel, eine angefangene Lektion und das Beenden von der Startseite fragen vor de
 ## Lehrgänge
 
 Einstieg E1–E5 (Doppelkopf von null: die Karten, Bedienen, wer den Stich bekommt, Re und Kontra, ein erstes Spiel
-mit offenen Karten), Augen A0–A10, Karten K1–K9, Partner P1–P8, Blatt B1–B9, Spiel S1–S7, Techniken T1–T8. Neun von
+mit offenen Karten), Augen A0–A11, Karten K1–K9, Partner P1–P9 (P9 nur mit
+eingeschaltetem „Nachspiel“), Blatt B1–B9, Spiel S1–S7, Techniken T1–T8. Neun von
 zehn richtig macht eine Stufe schwerer, unter sieben von zehn oder zwei Fehler in Folge machen sie leichter (`StepUp`
 0,9, `StepDown` 0,7 in `src/trainer_core/Course.h`); E5 schaut auf ein Spiel je Stufe (`LessonT::m_window`).
 
 ## Nachschlagen
 
-**Begriffe und Regeln** unter Mehr: zwanzig Karten in fünf Gruppen (Trumpf, Fehl, Dulle, Augen, Volle, Lusche,
-Schweine; Bedienen, Stich, Schmieren; Re und Kontra, Ansage und Absage; Vorbehalt, Hochzeit, Solo, Pflichtsolo;
-Spielwert und Wertung, Doppelkopf, Fuchs, Karlchen), je mit TSR-Abschnitt und, wo die Hausregeln abweichen, deren
-Stand in den Einstellungen. Erklärungen in Lektionen und der Tipp im freien Spiel zeigen für ihre Fachwörter Marken
-mit Fragezeichen, die die Karte öffnen. Texte: `gl.*` in `assets/text/de.txt`.
+**Begriffe und Regeln** unter Mehr: 22 Karten in fünf Gruppen (Trumpf, Fehl, Dulle, Augen, Volle, Lusche, Schweine,
+Hyperschweine; Bedienen, Stich, Schmieren; Re und Kontra, Ansage und Absage; Vorbehalt, Hochzeit, Solo, Pflichtsolo,
+Armut; Spielwert und Wertung, Doppelkopf, Fuchs, Karlchen), je mit TSR-Abschnitt und, wo die Hausregeln abweichen, deren
+Stand in den Einstellungen. Erklärungen in Lektionen und der Tipp im freien Spiel zeigen für ihre Fachwörter Marken mit
+Fragezeichen, die die Karte öffnen. Texte: `gl.*` in `assets/text/de.txt`.
 
 ## Einstellungen (Vorgabe)
 
 Hausregeln: ohne Neunen, zweite Dulle sticht die erste, Schweine verdeckt ausspielbar, Sonderpunkte an. Turnierregeln
-nach dem DDV: mit Neunen, erste Dulle gewinnt, Schweine aus (`RulesT::tournament()`). Klänge, Musik, Stimmen,
-Schriftgröße 100–140 %, große Indizes, Spickzettel, Tischdecke, Kartenrücken, Fortschritt sichern und laden
-(`DokoCount-Fortschritt.json`).
+nach dem DDV: mit Neunen, erste Dulle gewinnt, Schweine aus (`RulesT::tournament()`). Weitere Hausregeln (alle aus, nur
+im freien Spiel): Karlchen fangen, Hyperschweine, Pflichtsolo in der freien Runde, Armut. Konventionen: Zeichen der
+Figuren nach Stufe, Nachspiel aus. Klänge, Musik, Stimmen, Schriftgröße 100–140 %, große Indizes, vier Farben (aus),
+Spickzettel, Tischdecke, Kartenrücken, Fortschritt sichern und laden (`DokoCount-Fortschritt.json`).
 
 ## Regeln
 

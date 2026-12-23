@@ -34,7 +34,7 @@ def exe_path():
     sys.exit('no bin/msvc/DokoCount.exe: .\\build.ps1 first')
 
 
-LESSONS = (['A%d' % i for i in range(0, 11)] + ['K%d' % i for i in range(1, 10)] + ['P%d' % i for i in range(1, 9)] +
+LESSONS = (['A%d' % i for i in range(0, 12)] + ['K%d' % i for i in range(1, 10)] + ['P%d' % i for i in range(1, 10)] +
            ['B%d' % i for i in range(1, 10)] + ['S%d' % i for i in range(1, 8)] + ['T%d' % i for i in range(1, 9)])
 
 
@@ -113,6 +113,17 @@ def profile_for(kind, today):
         j['mistakes'] = [{'id': 1, 'round': ROUND, 'card': 3, 'played': 'HA', 'good': ['ST', 'SK'], 'loss': 0.8,
                           'why': '', 'percent': 0, 'suit': 0, 'day': today - 1, 'right': 0, 'rightDay': -1,
                           'askedDay': -1}]
+        return j
+    if kind == 'house':  # every house rule and the Nachspiel switched on
+        j = mid_profile(today)
+        j['rules'].update({'karlchenCaught': True, 'hyper': True, 'duty': True, 'poverty': True})
+        j['choices'].update({'follow': '1'})
+        for id_ in ('P4', 'P6', 'P7'):
+            j['lessons'][id_] = lesson(True, 1, 30, 27)
+        return j
+    if kind == 'four':  # the four-colour deck
+        j = mid_profile(today)
+        j['choices']['four'] = '1'
         return j
     sys.exit('unknown profile ' + kind)
 

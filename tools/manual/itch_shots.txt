@@ -4,3 +4,4 @@
 3_lektion   | mid   | 60  | --lesson A5 --screen holdask --size 1920x1080
 4_auswertung| mid   | 60  | --screen freestelle --size 1920x1080
 5_kladde    | mid   | 30  | --screen kladde --size 1920x1080
+6_raetsel   | mid   | 60  | --lesson puzzle --screen holdask --size 1920x1080

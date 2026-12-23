@@ -60,8 +60,12 @@ CALLS = {
         "wedding": ("Hochzeit!", "Hochzeit!"),
         "solo": ("Solo!", "Solo!"),
         "pigs": ("Schweine!", "Schweine!"),
+        "poverty": ("Armut!", "Armut!"),
+        "take": ("Ich nehme mit.", "Ich nehme mit."),
+        "hyper": ("Hyperschweine!", "Hyperschweine!"),
     },
 }
+ADDED = {"poverty", "take", "hyper"}   # the calls of the house rules of 1.5, spoken along with --talk
 
 # The players (all invented). describe: the voice design prompt; pitch: the range the kept voice should sit in (Hz);
 # ref: the German sentence the design speaks; cheer/grumble: their table remarks when their party wins/loses.
@@ -359,7 +363,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="speak the takes again")
     ap.add_argument("--retry", action="store_true", help="more takes for the lines asr.json found misheard")
     ap.add_argument("--encode-only", action="store_true")
-    ap.add_argument("--talk", action="store_true", help="only the talk of the lesson A11")
+    ap.add_argument("--talk", action="store_true", help="only the talk of the lesson A11 and the calls added in 1.5")
     a = ap.parse_args()
     chars = a.only or list(CHARS)
     below_normal()
@@ -370,12 +374,12 @@ def main():
     if a.retry:
         bad = misheard(chars, a.lang)
         if a.talk:
-            bad = {k: v & set(TALK[k[0]]) for k, v in bad.items() if v & set(TALK[k[0]])}
+            bad = {k: v & (set(TALK[k[0]]) | ADDED) for k, v in bad.items() if v & (set(TALK[k[0]]) | ADDED)}
         print("retry: %d lines" % sum(len(v) for v in bad.values()))
         have = max([0] + [t for c in chars for l in a.lang for ln in lines(c, l) for t in takes_of(l, c, ln)])
         speak(chars, a.lang, range(have + 1, have + 1 + RETRY_TAKES), bad)
     else:
-        only = {(c, "de"): set(TALK[c]) for c in chars} if a.talk else None
+        only = {(c, "de"): set(TALK[c]) | ADDED for c in chars} if a.talk else None
         speak(chars, a.lang, range(1, TAKES + 1), only, a.force)
 
 
