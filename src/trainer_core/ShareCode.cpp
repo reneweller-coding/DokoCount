@@ -118,7 +118,8 @@ std::optional<SharedGameT> readSigns( const std::string &signs )
     g.m_other.m_party   = b.get( 1 ) ? doko::PartyE::KONTRA : doko::PartyE::RE;
     g.m_other.m_augen   = static_cast<int>( b.get( 8 ) );
     g.m_other.m_points  = static_cast<int>( b.get( 8 ) ) - Shift;
-    const bool distinct = g.m_cast[ 0 ] != g.m_cast[ 1 ] && g.m_cast[ 0 ] != g.m_cast[ 2 ] && g.m_cast[ 1 ] != g.m_cast[ 2 ];
+    const bool distinct = g.m_cast[ 0 ] != g.m_cast[ 1 ] && g.m_cast[ 0 ] != g.m_cast[ 2 ] &&
+                          g.m_cast[ 1 ] != g.m_cast[ 2 ];
     if ( g.m_level >= doko::LevelCount || !distinct || g.m_other.m_augen > doko::DeckPoints )
         return {};
     return g;

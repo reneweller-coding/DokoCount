@@ -280,12 +280,14 @@ void App::codeEntry()
             {
                 const Vector2 c = { x + step * ( s + 0.5f ), y + r };
                 drawCharacterMedal( c, game->m_cast[ s ], r );
-                const std::string name = m_ui.text( std::string( "char." ) + doko::character( game->m_cast[ s ] ).m_id );
+                const std::string name =
+                    m_ui.text( std::string( "char." ) + doko::character( game->m_cast[ s ] ).m_id );
                 m_ui.draw( name, c.x, c.y + r + 6.0f, m_ui.fitted( name, small, step - 8.0f, FontE::MEDIUM ),
                            theme::Cream, AlignE::CENTRE, FontE::MEDIUM );
             }
             y += 2.0f * r + small + 26.0f;
-            const std::string level = m_ui.text( "free.level", { m_ui.text( "level." + std::to_string( game->m_level ) ) } );
+            const std::string level =
+                m_ui.text( "free.level", { m_ui.text( "level." + std::to_string( game->m_level ) ) } );
             y += m_ui.drawWrapped( level, x, y, w, body, theme::Cream, AlignE::LEFT, FontE::MEDIUM ) + 6.0f;
             y += m_ui.drawWrapped( rulesLine( game->m_rules ), x, y, w, small, theme::Soft ) + 12.0f;
             m_ui.drawWrapped( m_ui.text( "code.note" ), x, y, w, small, theme::Soft );
@@ -310,8 +312,8 @@ void App::codeEntry()
             const Rectangle key = { k.m_x + ( i % 8 ) * ( kw + gap ), k.m_y + ( i / 8 ) * ( kh + gap ), kw, kh };
             const bool  hit  = m_ui.card( key, 14.0f, GlassE::HIGH, !full );
             const float size = std::min( kh * 0.46f, 34.0f );
-            m_ui.draw( std::string( 1, trainer::ShareSigns[ i ] ), key.x + kw * 0.5f, key.y + ( kh - size * 1.2f ) * 0.5f,
-                       size, full ? theme::Mute : theme::Cream, AlignE::CENTRE, FontE::SEMIBOLD );
+            m_ui.draw( std::string( 1, trainer::ShareSigns[ i ] ), key.x + kw * 0.5f,
+                       key.y + ( kh - size * 1.2f ) * 0.5f, size, full ? theme::Mute : theme::Cream, AlignE::CENTRE, FontE::SEMIBOLD );
             if ( hit )
                 next += trainer::ShareSigns[ i ];
         }

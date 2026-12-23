@@ -94,7 +94,8 @@ App::App( Ui &ui, const OptionsT &options )
     m_ui.setVolume( choice( "volume", choice( "sound", 1 ) != 0 ? 2 : 0 ) );
     m_ui.audio().setMusicLevel( choice( "music", 1 ) );
     m_ui.audio().setVoices( choice( "voices", 1 ) != 0 );
-    m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0 );
+    m_ui.setLook( choice( "felt", 0 ), choice( "back", 0 ), choice( "text", 100 ) / 100.0f, choice( "index", 0 ) != 0,
+                  choice( "four", 0 ) != 0 );
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
     m_autoAt     = m_options.m_record.empty() ? 0.0 : 4.0; // a video: the first screen is looked at first
     m_afterTitle = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;

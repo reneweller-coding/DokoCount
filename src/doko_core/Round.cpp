@@ -393,10 +393,11 @@ std::string Round::save() const
     out << "round 1\n";
     out << "level " << m_level << "\ntournament " << m_tournament << "\ndealer " << m_dealer << "\ngames " << m_games
         << "\ndealagain " << m_dealAgain << "\nseed " << m_seed << "\nwritten " << m_written << "\nundos " << m_undos
-        << "\ntips " << m_tips << "\npractice " << m_practice << "\ncast " << m_cast[ 0 ] << ' ' << m_cast[ 1 ] << ' ' << m_cast[ 2 ]
-        << "\n";
+        << "\ntips " << m_tips << "\npractice " << m_practice << "\ncast " << m_cast[ 0 ] << ' ' << m_cast[ 1 ] << ' '
+        << m_cast[ 2 ] << "\n";
     if ( m_other.m_set )
-        out << "other " << static_cast<int>( m_other.m_party ) << ' ' << m_other.m_augen << ' ' << m_other.m_points << "\n";
+        out << "other " << static_cast<int>( m_other.m_party ) << ' ' << m_other.m_augen << ' ' << m_other.m_points
+            << "\n";
     out << "totals";
     for ( const int t : m_totals )
         out << ' ' << t;

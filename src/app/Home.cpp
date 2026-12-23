@@ -651,7 +651,9 @@ float App::learnPage( RectT page, bool wide )
                            m_ui.text( "home.drill.short" ), 4 } );
     if ( !small.empty() )
     {
-        const int   perRow = wide ? std::max( 3, static_cast<int>( small.size() ) ) : 3;
+        // Portrait: three in a row, but four fit side by side rather than leave one alone below.
+        const int   count  = static_cast<int>( small.size() );
+        const int   perRow = wide ? std::max( 3, count ) : count == 4 ? 4 : 3;
         const float gap = 14.0f, h = wide ? 68.0f : 104.0f;
         const float cw  = ( w - gap * ( perRow - 1 ) ) / perRow;
         for ( size_t i = 0; i < small.size(); ++i )
@@ -1218,7 +1220,7 @@ float App::morePage( RectT page, bool wide )
             backs.push_back( 2 + i );
         const bool        locked  = felts < 3 || mastered < 10;
         const float       previewH = wide ? 112.0f : 132.0f;
-        panel( 1, m_ui.text( "set.group.display" ), Ui::panelExtra( true ) + 5 * rowH + previewH - 6.0f );
+        panel( 1, m_ui.text( "set.group.display" ), Ui::panelExtra( true ) + 6 * rowH + previewH - 6.0f );
         const int text  = chosen( "text", 100 );
         int       v     = row( m_ui.text( "set.row.text" ), m_ui.text( "set.sub.text" ), { "100 %", "120 %", "140 %" },
                                std::clamp( ( text - 100 ) / 20, 0, 2 ) );
@@ -1233,6 +1235,13 @@ float App::morePage( RectT page, bool wide )
         {
             m_progress.m_choices[ "index" ] = std::to_string( v );
             changed                         = true;
+        }
+        const int four = chosen( "four", 0 ) != 0 ? 1 : 0;
+        v              = row( m_ui.text( "set.row.four" ), m_ui.text( "set.sub.four" ), offOn, four );
+        if ( v != four )
+        {
+            m_progress.m_choices[ "four" ] = std::to_string( v );
+            changed                        = true;
         }
         const int crib = chosen( "free.crib", 0 ) != 0 ? 1 : 0;
         v              = row( m_ui.text( "set.row.crib" ), m_ui.text( "set.sub.crib" ), offOn, crib );
@@ -1270,13 +1279,14 @@ float App::morePage( RectT page, bool wide )
         }
         // The preview: a card on a patch of the chosen felt, and the back; the note on what is still locked.
         const float     cw    = wide ? 56.0f : 66.0f;
-        const Rectangle patch = { panelX + 20.0f, ry + 6.0f, cw * 2.0f + 34.0f, previewH - 20.0f };
+        const Rectangle patch = { panelX + 20.0f, ry + 6.0f, cw * 3.0f + 46.0f, previewH - 20.0f };
         const theme::FeltT f  = theme::feltOf( chosen( "felt", 0 ) );
         m_ui.fillRounded( patch, 16.0f, f.m_light, f.m_dark );
         DrawRectangleRoundedLinesEx( patch, 0.25f, 10, 1.0f, theme::Line );
         const float cy = patch.y + ( patch.height - cw * CardRatio ) * 0.5f;
         m_ui.drawCard( *doko::parseCard( "CQ" ), { patch.x + 11.0f, cy, cw, cw * CardRatio } );
-        m_ui.drawBack( { patch.x + 23.0f + cw, cy, cw, cw * CardRatio } );
+        m_ui.drawCard( *doko::parseCard( "DT" ), { patch.x + 23.0f + cw, cy, cw, cw * CardRatio } );
+        m_ui.drawBack( { patch.x + 35.0f + 2.0f * cw, cy, cw, cw * CardRatio } );
         if ( locked )
             drawLines( m_ui, m_ui.text( "felt.locked" ), patch.x + patch.width + 16.0f, patch.y + 6.0f,
                        panelW - 40.0f - patch.width - 16.0f, sub, theme::Soft, 4 );
@@ -1324,7 +1334,7 @@ float App::morePage( RectT page, bool wide )
     if ( changed )
     {
         m_ui.setLook( chosen( "felt", 0 ), chosen( "back", 0 ), chosen( "text", 100 ) / 100.0f,
-                      chosen( "index", 0 ) != 0 );
+                      chosen( "index", 0 ) != 0, chosen( "four", 0 ) != 0 );
         save();
     }
     return std::max( ys[ 0 ], ys[ 1 ] ) - gap - top;

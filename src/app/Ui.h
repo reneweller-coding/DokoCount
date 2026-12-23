@@ -801,8 +801,15 @@ public:
      *  @param[in] back the card back: 0 the picture, 1 the same in red, 2 and 3 the program's own designs
      *  @param[in] textScale the size of running text, 1 to 1.4
      *  @param[in] bigIndex draw the corner index of the cards larger
+     *  @param[in] fourColours the four-colour deck: Kreuz green, Karo orange
      */
-    void setLook( int felt, int back, float textScale, bool bigIndex );
+    void setLook( int felt, int back, float textScale, bool bigIndex, bool fourColours );
+
+    /** @brief A suit sign's colour on the dark ground, as the deck chosen has it.
+     *  @param[in] pip the suit
+     *  @return the colour
+     */
+    Color pipColour( PipE pip ) const;
 
     /** @brief The table's colour (the middle shade of the table cloth).
      *  @return it
@@ -875,6 +882,18 @@ private:
     std::vector<int>                   m_codepoints;        ///< the characters the atlases hold
     std::map<std::string, std::string> m_texts;             ///< key to text
     std::map<int, Texture2D>           m_cards;             ///< kindOf() to picture
+    std::map<int, Texture2D>           m_fourCards;         ///< the same for Kreuz and Karo of the four-colour deck
+    bool                               m_fourColours = false; ///< the four-colour deck is chosen
+
+    /** @brief The picture of a card in the deck chosen.
+     *  @param[in] card the card
+     *  @return the picture, null when it is missing
+     */
+    const Texture2D *picture( doko::Card card ) const;
+
+    /** @brief Loads Kreuz and Karo of the four-colour deck: the aces, tens and nines as they are, the court cards with
+     *         their index field laid over the figure at both corners. */
+    void loadFourColours();
     Texture2D                          m_back     = {};     ///< the back
     Texture2D                          m_ownBacks[ OwnBacks ] = {}; ///< the backs drawn by the program at the start
     bool                               m_audio    = false;  ///< the sound device is open

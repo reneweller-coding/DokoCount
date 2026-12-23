@@ -502,6 +502,9 @@ void Ui::unload()
     for ( auto &[ kind, t ] : m_cards )
         UnloadTexture( t );
     m_cards.clear();
+    for ( auto &[ kind, t ] : m_fourCards )
+        UnloadTexture( t );
+    m_fourCards.clear();
     UnloadTexture( m_back );
     for ( const Texture2D &t : m_ownBacks )
         UnloadTexture( t );
@@ -1151,8 +1154,65 @@ void Ui::heading( const std::string &text, float x, float y, float size, Color c
     draw( text, x, y, size, colour, AlignE::LEFT, FontE::SEMIBOLD, size * 0.06f );
 }
 
-void Ui::setLook( int felt, int back, float textScale, bool bigIndex )
+void Ui::loadFourColours()
 {
+    for ( int kind = 0; kind < doko::KindCount; ++kind )
+    {
+        const doko::Card card = doko::cardOfKind( kind );
+        if ( card.m_suit != doko::SuitE::CLUBS && card.m_suit != doko::SuitE::DIAMONDS )
+            continue;
+        const std::string name  = doko::code( card ) + ".png";
+        Image             image = LoadImage( ( "cards/four/" + name ).c_str() );
+        if ( card.m_rank == doko::RankE::JACK || card.m_rank == doko::RankE::QUEEN || card.m_rank == doko::RankE::KING )
+        {
+            // The field lies 10 in and 14 down (make_cards.py), and turned at the opposite corner.
+            Image       whole = LoadImage( ( "cards/" + name ).c_str() );
+            const float w = static_cast<float>( image.width ), h = static_cast<float>( image.height );
+            ImageFormat( &whole, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 );
+            ImageDraw( &whole, image, { 0.0f, 0.0f, w, h }, { 10.0f, 14.0f, w, h }, WHITE );
+            ImageRotateCW( &image );
+            ImageRotateCW( &image );
+            ImageDraw( &whole, image, { 0.0f, 0.0f, w, h }, { whole.width - 10.0f - w, whole.height - 14.0f - h, w, h },
+                       WHITE );
+            UnloadImage( image );
+            image = whole;
+        }
+        Texture2D t = LoadTextureFromImage( image );
+        UnloadImage( image );
+        if ( t.id == 0 )
+            continue; // the picture is missing: the card keeps its usual colours
+        GenTextureMipmaps( &t );
+        SetTextureFilter( t, TEXTURE_FILTER_TRILINEAR );
+        m_fourCards[ kind ] = t;
+    }
+}
+
+const Texture2D *Ui::picture( doko::Card card ) const
+{
+    const int kind = doko::kindOf( card );
+    if ( m_fourColours )
+        if ( const auto four = m_fourCards.find( kind ); four != m_fourCards.end() )
+            return &four->second;
+    const auto it = m_cards.find( kind );
+    return it == m_cards.end() ? nullptr : &it->second;
+}
+
+Color Ui::pipColour( PipE pip ) const
+{
+    switch ( pip )
+    {
+    case PipE::CLUBS: return m_fourColours ? theme::PipGreen : theme::Cream;
+    case PipE::HEARTS: return theme::PipRed;
+    case PipE::DIAMONDS: return m_fourColours ? theme::PipOrange : theme::PipRed;
+    default: return theme::Cream;
+    }
+}
+
+void Ui::setLook( int felt, int back, float textScale, bool bigIndex, bool fourColours )
+{
+    if ( fourColours && m_fourCards.empty() )
+        loadFourColours();
+    m_fourColours = fourColours;
     m_felt      = felt;
     m_backKind  = back;
     m_textScale = textScale;
@@ -1791,10 +1851,10 @@ void Ui::drawPip( PipE pip, Vector2 c, float size, Color colour ) const
 
 void Ui::drawCard( doko::Card card, Rectangle box, Color tint ) const
 {
-    const auto it = m_cards.find( doko::kindOf( card ) );
-    if ( it == m_cards.end() )
+    const Texture2D *const found = picture( card );
+    if ( !found )
         return;
-    const Texture2D &t = it->second;
+    const Texture2D &t = *found;
     // A soft shadow below (the design: 8 down, 18 wide at 112 across).
     shadow( box, box.width * 0.07f, box.width * 0.15f, 0.36f, box.width * 0.06f );
     DrawTexturePro( t, { 0, 0, static_cast<float>( t.width ), static_cast<float>( t.height ) }, box, { 0, 0 }, 0.0f,
@@ -1803,7 +1863,8 @@ void Ui::drawCard( doko::Card card, Rectangle box, Color tint ) const
     {
         // The index field enlarged over the corner, for poor eyes.
         const Rectangle source = { 0.0f, 0.0f, t.width * 0.23f, t.height * 0.25f };
-        const Rectangle big    = { box.x + 2, box.y + 2, box.width * 0.36f, box.width * 0.36f * 0.25f / 0.23f * 728.0f / 472.0f };
+        const float     bw     = box.width * 0.36f;
+        const Rectangle big    = { box.x + 2, box.y + 2, bw, bw * 0.25f / 0.23f * 728.0f / 472.0f };
         DrawRectangleRounded( big, 0.2f, 6, colours::Paper );
         DrawTexturePro( t, source, big, { 0, 0 }, 0.0f, tint );
     }
@@ -1811,10 +1872,10 @@ void Ui::drawCard( doko::Card card, Rectangle box, Color tint ) const
 
 void Ui::drawCorner( doko::Card card, Rectangle box ) const
 {
-    const auto it = m_cards.find( doko::kindOf( card ) );
-    if ( it == m_cards.end() )
+    const Texture2D *const found = picture( card );
+    if ( !found )
         return;
-    const Texture2D &t = it->second;
+    const Texture2D &t = *found;
     // The index field of make_cards.py: about the left fifth and the top quarter of the card.
     const Rectangle source = { 0.0f, 0.0f, t.width * 0.23f, t.height * 0.25f };
     DrawRectangleRounded( box, 0.2f, 6, colours::Paper );

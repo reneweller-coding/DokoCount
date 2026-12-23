@@ -3,14 +3,15 @@
  *
  *  Command line (Windows): --mute (no sound device), --frames n (quit after n frames), --shot file.png (the last
  *  frame as a picture), --size wxh (the window), --profile file.json (the progress file instead of the user's),
- *  --lesson A1 (start straight in a lesson, E1 to E5 too; also probe, daily, mine, repeat, drill:carry and the other
- *  keys of drill.* in the texts), --screen
- *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freewarum|freepractice|code|codefresh|codeplay|freelist|freetip|
+ *  --lesson A1 (start straight in a lesson, E1 to E5 too; also probe, daily, puzzle, mine, repeat, drill:carry and
+ *  the other keys of drill.* in the texts), --screen
+ *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freewarum|
+ *  freepractice|code|codefresh|codeplay|freelist|freetip|
  *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
  *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
- *  holdintro|holdshow|holdtalk|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
- *  first feedback, a wrong answer, „Nachzählen“, its result), holdterm (held at the first feedback, with the glossary's
+ *  holdintro|holdshow|holdtalk|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step
+ *  shown, its first feedback, a wrong answer, „Nachzählen“, its result), holdterm (held at the first feedback, with the glossary's
  *  card of the explanation's first word opened), holdguide (the first game E5 held at the player's card once a trick
  *  has been explained), holdglossary („Begriffe und Regeln“ under „Mehr“), gl:dulle (a card of it opened, any card's
  *  id after "gl:"), kladdeend|statsend (Kladde, Statistik scrolled to the end), logtyped (the evening log with
@@ -279,7 +280,8 @@ int main( int argc, char **argv )
             run = false;
     }
     if ( options.m_autoplay )
-        std::printf( "autoplay: %s after %d frames\n", application.autoplayDone() ? "all lessons done" : "stopped", frame );
+        std::printf( "autoplay: %s after %d frames\n", application.autoplayDone() ? "all lessons done" : "stopped",
+                     frame );
     recorder.finish();
     ui.unload();
     CloseWindow();

@@ -27,7 +27,6 @@ constexpr float LabelSize = 16.0f;                  ///< a row's label
 constexpr float LineH     = 30.0f;                  ///< the height of a line of entries
 constexpr float BadgeR    = 12.0f;                  ///< the radius of a count's disc
 constexpr float SmallR    = 10.0f;                  ///< the radius of a seat's small medallion
-constexpr Color RedPip    = { 240, 128, 128, 255 }; ///< Herz and Karo on the dark glass
 
 /** One entry of a row: a sign (a suit's pip and a rank, or a word), the count in a disc, the seats out of it. */
 struct ItemT
@@ -151,10 +150,8 @@ float App::freeCrib( RectT area )
         const float fade = gone ? 0.45f : 1.0f;
         if ( item.m_pip >= 0 )
         {
-            const bool red = item.m_pip == static_cast<int>( doko::SuitE::HEARTS ) ||
-                             item.m_pip == static_cast<int>( doko::SuitE::DIAMONDS );
-            m_ui.drawPip( static_cast<PipE>( item.m_pip ), { x + 9.0f * k, y }, 17.0f * k,
-                          Fade( red ? RedPip : theme::Cream, fade ) );
+            const PipE pip = static_cast<PipE>( item.m_pip );
+            m_ui.drawPip( pip, { x + 9.0f * k, y }, 17.0f * k, Fade( m_ui.pipColour( pip ), fade ) );
             x += 20.0f * k;
         }
         if ( !item.m_word.empty() )

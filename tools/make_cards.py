@@ -2,6 +2,11 @@
 Schaffhausen, 1863-1873; Wikimedia Commons, see docs/CARD_SOURCES.md).
 
     python tools/make_cards.py [--src work/cards_src] [--sheet work/card_sheet.png]
+    python tools/make_cards.py --four      (sheet: work/card_sheet_four.png)
+
+With --four only the parts of the four-colour deck are made (assets/cards/four): Kreuz in green, Karo in orange. The
+aces, tens and nines are whole pictures, the court cards only their index field, which the program lays over the
+figure.
 
 The court cards keep the old figures; their large corner pips give way to an index as on today's Altenburger
 Doppelkopf cards (B, D, K, A over a small suit sign). The suit signs are drawn as clean shapes; aces, tens and nines are
@@ -19,9 +24,12 @@ W, H = 472, 728                     # 59 x 91 mm
 PAPER = ( 247, 242, 229 )           # the card's paper
 INK = ( 34, 30, 28 )                # black suits and the frame
 RED = ( 196, 32, 38 )               # red suits
+GREEN = ( 18, 108, 58 )             # Kreuz in the four-colour deck
+ORANGE = ( 222, 112, 8 )            # Karo in the four-colour deck
 SUITS = "CSHD"
 RED_SUITS = "HD"
 LETTERS = { "J": "B", "Q": "D", "K": "K", "A": "A", "T": "10", "9": "9" }
+COLOURS = { "C": INK, "S": INK, "H": RED, "D": RED }  # the signs' colours; --four changes two of them
 FONT = "C:/Windows/Fonts/georgiab.ttf"
 RADIUS = 30
 
@@ -156,7 +164,7 @@ def colour_pip( sprite: Image.Image, suit: str, height: int, flip: bool = False 
     alpha = sprite.resize( ( w, height ), Image.LANCZOS )
     if flip:
         alpha = alpha.rotate( 180 )
-    pip = Image.new( "RGBA", alpha.size, RED if suit in RED_SUITS else INK )
+    pip = Image.new( "RGBA", alpha.size, COLOURS[ suit ] )
     pip.putalpha( alpha )
     return pip
 
@@ -172,7 +180,7 @@ def blank_card() -> Image.Image:
 def draw_index( card: Image.Image, label: str, suit: str, pip: Image.Image ):
     """The corner index, top left and turned bottom right: the letter over a small suit sign."""
     font = ImageFont.truetype( FONT, 58 if len( label ) == 1 else 50 )
-    colour = RED if suit in RED_SUITS else INK
+    colour = COLOURS[ suit ]
     corner = Image.new( "RGBA", ( 84, 150 ), ( 0, 0, 0, 0 ) )
     d = ImageDraw.Draw( corner )
     tw = d.textlength( label, font=font )
@@ -237,6 +245,40 @@ def pip_card( suit: str, rank: str, sprite: Image.Image ) -> Image.Image:
     return card
 
 
+def index_field( suit: str, rank: str, sprite: Image.Image ) -> Image.Image:
+    """The index field of a court card alone, 92 x 158, to lie at (10, 14) and turned at the other corner."""
+    card = Image.new( "RGBA", ( W, H ), ( 0, 0, 0, 0 ) )
+    ImageDraw.Draw( card ).rounded_rectangle( ( 10, 14, 101, 171 ), 16, fill=PAPER + ( 255, ) )
+    draw_index( card, LETTERS[ rank ], suit, sprite )
+    return card.crop( ( 10, 14, 102, 172 ) )
+
+
+def make_four( sheet_path: str ):
+    """The parts of the four-colour deck, and a sheet that lays them over the deck as the program does."""
+    COLOURS.update( C=GREEN, D=ORANGE )
+    cards = ROOT / "assets" / "cards"
+    out = cards / "four"
+    out.mkdir( parents=True, exist_ok=True )
+    gap = 16
+    sheet = Image.new( "RGB", ( 6 * ( W + gap ) + gap, 4 * ( H + gap ) + gap ), ( 22, 92, 58 ) )
+    for row, suit in enumerate( SUITS ):
+        sprite = vector_pip( suit )
+        for col, rank in enumerate( "ATKQJ9" ):
+            name = suit + rank
+            card = Image.open( cards / f"{name}.png" ).convert( "RGBA" )
+            if suit in "CD":
+                part = index_field( suit, rank, sprite ) if rank in "JQK" else pip_card( suit, rank, sprite )
+                part.save( out / f"{name}.png", optimize=True )
+                if rank in "JQK":
+                    card.alpha_composite( part, ( 10, 14 ) )
+                    card.alpha_composite( part.rotate( 180 ), ( W - 10 - 92, H - 14 - 158 ) )
+                else:
+                    card = part
+            sheet.paste( card, ( gap + col * ( W + gap ), gap + row * ( H + gap ) ), card )
+    sheet.resize( ( sheet.width // 3, sheet.height // 3 ), Image.LANCZOS ).save( sheet_path )
+    print( f"12 parts in {out}, sheet {sheet_path}" )
+
+
 def back_card( scan: Image.Image ) -> Image.Image:
     """The back: the scan's pattern inside the card's corners."""
     box = frame_box( scan ) if False else None
@@ -255,7 +297,11 @@ def main():
     parser = argparse.ArgumentParser( description=__doc__.splitlines()[ 0 ] )
     parser.add_argument( "--src", default=str( ROOT / "work" / "cards_src" ) )
     parser.add_argument( "--sheet", default=str( ROOT / "work" / "card_sheet.png" ) )
+    parser.add_argument( "--four", action="store_true", help="only the parts of the four-colour deck" )
     options = parser.parse_args()
+    if options.four:
+        make_four( str( ROOT / "work" / "card_sheet_four.png" ) )
+        return
     src = Path( options.src )
     out = ROOT / "assets" / "cards"
     out.mkdir( parents=True, exist_ok=True )

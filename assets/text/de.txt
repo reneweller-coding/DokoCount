@@ -1785,3 +1785,7 @@ code.paste = Einfügen
 code.paste_none = In der Zwischenablage ist kein gültiger Code.
 code.back = Zurücknehmen
 code.play = Partie spielen
+
+# Vier-Farben-Blatt
+set.row.four = Vier Farben
+set.sub.four = Kreuz grün, Karo orange
