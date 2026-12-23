@@ -62,7 +62,19 @@ std::string defaultProfile()
 App::App( Ui &ui, const OptionsT &options )
     : m_ui( ui ), m_options( options ), m_course( m_progress ), m_auto( trainer::LearnerProfileT(), 7 )
 {
-    m_path = options.m_profile.empty() ? defaultProfile() : options.m_profile;
+    m_base = options.m_profile.empty() ? defaultProfile() : options.m_profile;
+    if ( std::ifstream list{ profilesPath(), std::ios::binary } )
+    {
+        std::stringstream text;
+        text << list.rdbuf();
+        trainer::loadProfiles( text.str(), m_profiles );
+    }
+    m_path = profileFile( m_profiles.m_current );
+    if ( m_profiles.m_current != 0 )
+    {
+        std::error_code ignored;
+        std::filesystem::create_directories( std::filesystem::path( m_path ).parent_path(), ignored );
+    }
     // Automatic runs export beside their profile: a script or the autoplay must never touch the user's documents.
     if ( options.automatic() )
         setExportFolder( std::filesystem::path( m_path ).parent_path().string() );
@@ -73,6 +85,16 @@ App::App( Ui &ui, const OptionsT &options )
         std::stringstream text;
         text << in.rdbuf();
         trainer::loadProgress( text.str(), m_progress );
+    }
+    if ( options.m_before )
+    {
+        // Another profile on the same device: how fast it is is known, and a new profile starts as loud as the last.
+        const trainer::ProgressT &before = *options.m_before;
+        if ( before.m_tempo.m_day > m_progress.m_tempo.m_day )
+            m_progress.m_tempo = before.m_tempo;
+        for ( const char *key : { "volume", "music", "voices" } )
+            if ( !known && before.m_choices.count( key ) )
+                m_progress.m_choices[ key ] = before.m_choices.at( key );
     }
     // „Tempo messen“: the lesson makers count less on a device measured slow, and the strong bots start with the time
     // per sample measured (both change nothing on a fast device).
@@ -99,7 +121,7 @@ App::App( Ui &ui, const OptionsT &options )
     m_seed   = static_cast<std::uint64_t>( std::time( nullptr ) );
     m_autoAt     = m_options.m_record.empty() ? 0.0 : 4.0; // a video: the first screen is looked at first
     m_afterTitle = known || options.m_autoplay ? ScreenE::HOME : ScreenE::INTRO;
-    m_screen     = options.m_autoplay ? ScreenE::HOME : ScreenE::TITLE;
+    m_screen     = options.m_autoplay ? ScreenE::HOME : options.m_before ? m_afterTitle : ScreenE::TITLE;
     if ( m_options.m_autoplay )
     {
         trainer::LearnerProfileT strong;
@@ -134,6 +156,17 @@ App::App( Ui &ui, const OptionsT &options )
     {
         m_area     = AreaE::MORE;
         m_morePage = m_options.m_screen == "holdmanual" ? MorePageE::MANUAL : MorePageE::CREDITS;
+    }
+    else if ( m_options.m_screen == "holdprofiles" || m_options.m_screen == "holdname" )
+    {
+        trainer::addProfile( m_profiles, "Mia" ); // in memory only, for pictures
+        trainer::addProfile( m_profiles, "Opa Karl" );
+        openProfiles();
+        if ( m_options.m_screen == "holdname" )
+        {
+            m_name   = "Jörg";
+            m_screen = ScreenE::NAME;
+        }
     }
     else if ( m_options.m_screen == "holdspielen" )
         m_area = AreaE::PLAY;
@@ -311,6 +344,7 @@ bool App::frame()
     case ScreenE::REVIEW: reviewScreen(); break;
     case ScreenE::HANDENTRY: handEntry(); break;
     case ScreenE::CODE: codeEntry(); break;
+    case ScreenE::NAME: nameEntry(); break;
     case ScreenE::BAUSTEINE: bausteine(); break;
     }
     if ( m_screen == ScreenE::SESSION )
@@ -461,6 +495,12 @@ void App::confirmDialog()
         no    = m_ui.text( "confirm.lesson.stay" );
         break;
     }
+    case ConfirmE::DELETE_PROFILE:
+        title = m_ui.text( "confirm.profile", { profileName( m_profileAsk ) } );
+        text  = m_ui.text( "confirm.profile.text" );
+        yes   = m_ui.text( "profile.delete" );
+        no    = m_ui.text( "confirm.cancel" );
+        break;
     case ConfirmE::QUIT:
         title = m_ui.text( "confirm.quit" );
         text  = m_ui.text( "confirm.quit.text" );
@@ -501,9 +541,16 @@ void App::confirmDialog()
     y += titleSize * 1.2f + 14.0f;
     y += m_ui.drawWrapped( text, box.x + pad, y, inner, textSize, theme::Cream ) + 28.0f;
     const float pw = ( inner - gap ) * 0.5f;
-    const bool  stay = m_ui.pill( { box.x + pad, y, pw, pillH }, no, PillE::SECONDARY );
-    m_ui.preferFocus();
-    const bool  go = m_ui.pill( { box.x + pad + pw + gap, y, pw, pillH }, yes, PillE::PRIMARY );
+    // What cannot be undone is not what Enter and A do at once: there „Abbrechen“ is the main action.
+    const bool  careful = m_confirm == ConfirmE::DELETE_PROFILE;
+    if ( careful )
+        m_ui.preferFocus();
+    const bool stay =
+        m_ui.pill( { box.x + pad, y, pw, pillH }, no, careful ? PillE::PRIMARY : PillE::SECONDARY );
+    if ( !careful )
+        m_ui.preferFocus();
+    const bool go = m_ui.pill( { box.x + pad + pw + gap, y, pw, pillH }, yes,
+                               careful ? PillE::SECONDARY : PillE::PRIMARY );
     // A tap beside the dialog closes it, like „Abbrechen“.
     const bool beside = !m_confirmFresh && m_ui.pointerReleased() && !m_ui.dragged() &&
                         !CheckCollisionPointRec( m_ui.pressPoint(), box ) &&
@@ -512,7 +559,7 @@ void App::confirmDialog()
     {
         // The dialog's own hint line over the screen's.
         DrawRectangleRec( { 0, h - HintH, w, HintH }, theme::FeltDeep );
-        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, yes },
+        m_ui.hintLine( { { { PadE::A }, { m_ui.text( "key.enter" ) }, careful ? no : yes },
                          { { PadE::B }, { m_ui.text( "key.esc" ) }, no } } );
     }
     m_confirmFresh = false;
@@ -527,6 +574,7 @@ void App::confirmDialog()
             m_screen = ScreenE::HOME;
             break;
         case ConfirmE::LEAVE_LESSON: m_screen = ScreenE::HOME; break;
+        case ConfirmE::DELETE_PROFILE: deleteProfile( m_profileAsk ); break;
         case ConfirmE::QUIT: m_quit = true; break;
         case ConfirmE::CALL:
         {

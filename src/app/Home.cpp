@@ -35,15 +35,6 @@ constexpr char Courses[] = { 'E', 'A', 'K', 'P', 'B', 'S', 'T' };
 /** The counting question's choices of the free game, as saved in "free.ask" (FreePlay.cpp). */
 const char *const AskChoices[] = { "off", "some", "often" };
 
-/** @brief Where the progress is exported to and imported from: the documents folder on Windows, the app's
- *         folder on the shared storage on Android (Android/data/app.dokocount.trainer/files).
- *  @return the path
- */
-std::string exportPath()
-{
-    return App::exportFolder() + "/DokoCount-Fortschritt.json";
-}
-
 /** @brief A text of the progress' greeting by the time of day: morning, day or evening.
  *  @return the text key
  */
@@ -305,6 +296,7 @@ void App::home()
                  : m_morePage == MorePageE::CREDITS  ? textPage( page, "credits" )
                  : m_morePage == MorePageE::TEMPO    ? tempoPage( page, wide )
                  : m_morePage == MorePageE::GLOSSARY ? glossaryPage( page, wide )
+                 : m_morePage == MorePageE::PROFILES ? profilesPage( page, wide )
                                                      : morePage( page, wide );
         break;
     default: height = m_courseOpen != 0 ? coursePage( page, wide ) : learnPage( page, wide ); break;
@@ -551,6 +543,12 @@ void App::freeCard( Rectangle box, bool wide )
         startFreeGame();
 }
 
+std::string App::exportPath() const
+{
+    const std::string name = m_profiles.m_current == 0 ? "" : trainer::fileName( profileName( m_profiles.m_current ) );
+    return exportFolder() + "/DokoCount-Fortschritt" + ( name.empty() ? "" : "-" + name ) + ".json";
+}
+
 float App::learnPage( RectT page, bool wide )
 {
     const float x = page.m_x, w = page.m_w, top = page.m_y;
@@ -569,14 +567,27 @@ float App::learnPage( RectT page, bool wide )
                            IconE::FLAME } );
     if ( badges > 0 )
         chips.push_back( { m_ui.text( "home.badges.n", { std::to_string( badges ) } ), IconE::AWARD } );
+    // Several profiles: who plays, a tap away from changing it.
+    const bool several = m_profiles.m_list.size() > 1;
+    if ( several )
+        chips.push_back( { profileName( m_profiles.m_current ), IconE::USERS } );
+    auto tapProfile = [&]( size_t chip, float left, float topOf, float width, float height )
+    {
+        if ( several && chip + 1 == chips.size() &&
+             m_ui.tapped( { left - 4.0f, topOf - 6.0f, width + 8.0f, height + 12.0f } ) )
+            openProfiles();
+    };
     m_ui.draw( m_ui.text( greetingKey() ), x, y, wide ? 40.0f : 48.0f, theme::TitleGold, AlignE::LEFT, FontE::TITLE );
     if ( wide )
     {
         float right = x + w;
         for ( size_t i = chips.size(); i-- > 0; )
-            right -= m_ui.chip( right, y + 38.0f, chips[ i ].first, chips[ i ].second,
-                                i == 0 && series > 0 ? ChipE::GOLDEN : ChipE::NEUTRAL, AlignE::RIGHT ) +
-                     10.0f;
+        {
+            const float cw = m_ui.chip( right, y + 38.0f, chips[ i ].first, chips[ i ].second,
+                                        i == 0 && series > 0 ? ChipE::GOLDEN : ChipE::NEUTRAL, AlignE::RIGHT );
+            tapProfile( i, right - cw, y + 38.0f, cw, 34.0f );
+            right -= cw + 10.0f;
+        }
         m_ui.draw( rank, x, y + 50.0f, std::max( 16.0f, m_ui.fitted( rank, 20.0f, right - x - 10.0f ) ), theme::Soft );
         y += 96.0f;
     }
@@ -586,9 +597,12 @@ float App::learnPage( RectT page, bool wide )
         y += 96.0f;
         float cx = x;
         for ( size_t i = 0; i < chips.size(); ++i )
-            cx += m_ui.chip( cx, y, chips[ i ].first, chips[ i ].second,
-                             i == 0 && series > 0 ? ChipE::GOLDEN : ChipE::NEUTRAL, AlignE::LEFT, 40.0f ) +
-                  10.0f;
+        {
+            const float cw = m_ui.chip( cx, y, chips[ i ].first, chips[ i ].second,
+                                        i == 0 && series > 0 ? ChipE::GOLDEN : ChipE::NEUTRAL, AlignE::LEFT, 40.0f );
+            tapProfile( i, cx, y, cw, 40.0f );
+            cx += cw + 10.0f;
+        }
         y += chips.empty() ? 4.0f : 58.0f;
     }
 
@@ -1087,13 +1101,14 @@ float App::morePage( RectT page, bool wide )
     const std::vector<std::string> offOn = { m_ui.text( "set.opt.off" ), m_ui.text( "set.opt.on" ) };
     const float                    noteW = ( wide ? cols[ 0 ].m_w : w ) - 40.0f;
 
-    // The entries: the evening log, Blatt eingeben, the manual, the credits.
+    // The entries: the evening log, Blatt eingeben, the profiles, the manual, the credits.
     {
         const float entryH = wide ? 72.0f : 88.0f;
-        panel( 0, m_ui.text( "more.entries" ), Ui::panelExtra( true ) + 4 * ( entryH + 8.0f ) - 8.0f );
-        static const IconE icons[] = { IconE::NOTE, IconE::HAND_FINGER, IconE::BOOK, IconE::INFO_CIRCLE };
-        static const char *keys[]  = { "more.log", "more.hand", "more.manual", "more.credits" };
-        for ( int i = 0; i < 4; ++i )
+        panel( 0, m_ui.text( "more.entries" ), Ui::panelExtra( true ) + 5 * ( entryH + 8.0f ) - 8.0f );
+        static const IconE icons[] = { IconE::NOTE, IconE::HAND_FINGER, IconE::USERS, IconE::BOOK,
+                                       IconE::INFO_CIRCLE };
+        static const char *keys[]  = { "more.log", "more.hand", "more.profiles", "more.manual", "more.credits" };
+        for ( int i = 0; i < 5; ++i )
         {
             const Rectangle box = { panelX + 14.0f, ry, panelW - 28.0f, entryH };
             if ( i == 0 )
@@ -1103,9 +1118,10 @@ float App::morePage( RectT page, bool wide )
             const float tx = box.x + 62.0f, room = box.width - 62.0f - 44.0f;
             m_ui.draw( m_ui.text( keys[ i ] ), tx, box.y + entryH * 0.5f - label - 1.0f, label, theme::Cream,
                        AlignE::LEFT, FontE::SEMIBOLD );
-            drawLines( m_ui, m_ui.text( std::string( keys[ i ] ) + ".sub" ), tx, box.y + entryH * 0.5f + 3.0f, room,
-                       sub,
-                       theme::Soft, 1 );
+            const std::string line = i == 2 && m_profiles.m_list.size() > 1
+                                         ? m_ui.text( "more.profiles.who", { profileName( m_profiles.m_current ) } )
+                                         : m_ui.text( std::string( keys[ i ] ) + ".sub" );
+            drawLines( m_ui, line, tx, box.y + entryH * 0.5f + 3.0f, room, sub, theme::Soft, 1 );
             m_ui.icon( IconE::CHEVRON_RIGHT, { box.x + box.width - 24.0f, box.y + entryH * 0.5f }, 24.0f, theme::Soft );
             ry += entryH + 8.0f;
             if ( hit )
@@ -1115,8 +1131,10 @@ float App::morePage( RectT page, bool wide )
                     m_screen = ScreenE::LOG;
                 else if ( i == 1 )
                     m_screen = ScreenE::HANDENTRY;
+                else if ( i == 2 )
+                    openProfiles();
                 else
-                    m_morePage = i == 2 ? MorePageE::MANUAL : MorePageE::CREDITS;
+                    m_morePage = i == 3 ? MorePageE::MANUAL : MorePageE::CREDITS;
             }
         }
     }

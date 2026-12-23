@@ -578,14 +578,21 @@ void Ui::readInput()
     // held (repeat), the characters typed; or the script's step of this frame.
     m_keys.clear();
     m_typed.clear();
+    m_letters.clear();
     for ( int k = GetKeyPressed(); k != 0; k = GetKeyPressed() )
         m_keys.push_back( k );
     for ( const int k : { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_BACKSPACE } )
         if ( IsKeyPressedRepeat( k ) )
             m_keys.push_back( k );
     for ( int c = GetCharPressed(); c > 0; c = GetCharPressed() )
+    {
         if ( c < 128 )
             m_typed += static_cast<char>( c );
+        int bytes = 0;
+        if ( c >= 32 && c < 256 && c != 127 ) // the characters the fonts have
+            if ( const char *sign = CodepointToUTF8( c, &bytes ) )
+                m_letters.append( sign, static_cast<size_t>( bytes ) );
+    }
     m_ctrl  = IsKeyDown( KEY_LEFT_CONTROL ) || IsKeyDown( KEY_RIGHT_CONTROL );
     m_shift = IsKeyDown( KEY_LEFT_SHIFT ) || IsKeyDown( KEY_RIGHT_SHIFT );
     m_alt   = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
@@ -599,10 +606,16 @@ void Ui::readInput()
         if ( step.m_key != 0 )
             m_keys.push_back( step.m_key );
         if ( step.m_char != 0 )
+        {
             m_typed += static_cast<char>( step.m_char );
+            m_letters += static_cast<char>( step.m_char );
+        }
     }
     if ( m_ctrl || m_alt )
+    {
         m_typed.clear();
+        m_letters.clear();
+    }
     const bool key = !m_keys.empty();
 
     // The pointer: the script while it runs, else the mouse (a finger on Android and the Steam Deck's screen).
@@ -817,7 +830,8 @@ void Ui::readPad()
     dx       = dx != 0 ? dx : keyRaw( KEY_LEFT ) ? -1 : keyRaw( KEY_RIGHT ) ? 1 : 0;
     dy       = dy != 0 ? dy : keyRaw( KEY_UP ) ? -1 : keyRaw( KEY_DOWN ) ? 1 : 0;
     tab      = keyRaw( KEY_TAB ) ? ( m_shift ? -1 : 1 ) : 0;
-    keyPress = keyRaw( KEY_ENTER ) || keyRaw( KEY_KP_ENTER ) || keyRaw( KEY_SPACE );
+    keyPress = keyRaw( KEY_ENTER ) || keyRaw( KEY_KP_ENTER ) || ( keyRaw( KEY_SPACE ) && !m_textEntry );
+    m_textEntry = false; // asked for anew by the screen
     m_page   = m_page != 0 ? m_page : keyRaw( KEY_PAGE_UP ) ? -1 : keyRaw( KEY_PAGE_DOWN ) ? 1 : 0;
     m_paged           = false;
     m_shoulder        = shoulder;
@@ -1052,6 +1066,7 @@ void Ui::endCanvas()
     bool digits = false;
     for ( const char c : m_typed )
         digits = digits || ( c >= '0' && c <= '9' );
+    digits = digits || ( m_textEntry && !m_letters.empty() );
     if ( digits && !m_wantFocusSet && !m_blocked )
         m_padUsed = false;
     EndMode2D();

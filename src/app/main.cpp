@@ -9,6 +9,7 @@
  *  freepractice|code|codefresh|codeplay|freelist|freetip|
  *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
  *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
+ *  holdprofiles|holdname|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
  *  holdintro|holdshow|holdtalk|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step
  *  shown, its first feedback, a wrong answer, „Nachzählen“, its result), holdterm (held at the first feedback, with the glossary's
@@ -46,6 +47,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 
 namespace
 {
@@ -174,7 +176,7 @@ void saveScreen( const std::string &path )
  */
 int main( int argc, char **argv )
 {
-    const app::OptionsT options = parseOptions( argc, argv );
+    app::OptionsT options = parseOptions( argc, argv );
     app::Recorder       recorder;
     recorder.start( options );
     if ( options.automatic() )
@@ -252,22 +254,22 @@ int main( int argc, char **argv )
     ui.setPadScript( pad, start( padAt, 3 * static_cast<long>( pad.size() ) ) );
     ui.setKeyScript( keySteps, start( keysAt, 3 * static_cast<long>( keySteps.size() ) ) );
     ui.setPointerScript( tapSteps, mouse, start( tapsAt, app::pointerScriptLength( tapSteps ) ) );
-    app::App application( ui, options );
+    auto application = std::make_unique<app::App>( ui, options );
     int      frame = 0;
     bool     run   = true;
     while ( run && !WindowShouldClose() )
     {
-        run = application.frame();
+        run = application->frame();
         ++frame;
         if ( recorder.active() )
-            application.recordNote();
-        bool last = ( options.m_frames > 0 && frame >= options.m_frames ) || application.autoplayDone();
+            application->recordNote();
+        bool last = ( options.m_frames > 0 && frame >= options.m_frames ) || application->autoplayDone();
         if ( recorder.active() )
         {
             // The frame just drawn is kept once the run has reached its place. The recording ends at its limit, at
-            // the place it waited for, or after 40 minutes of the app's clock (a place that is never reached).
-            if ( recorder.taken() > 0 || application.recordStarted() )
-                last = recorder.capture( application.clock() ) >= recorder.limit() || application.recordDone() || last;
+            // the place it waited for, or after 40 minutes of the app's clock (a place never reached).
+            if ( recorder.taken() > 0 || application->recordStarted() )
+                last = recorder.capture( application->clock() ) >= recorder.limit() || application->recordDone() || last;
             last = last || frame >= 40 * 60 * options.m_fps;
         }
         if ( last && !options.m_shot.empty() )
@@ -278,9 +280,17 @@ int main( int argc, char **argv )
         EndDrawing();
         if ( last )
             run = false;
+        else if ( application->restart() )
+        {
+            // Another profile: the app anew from its files, straight on its home screen.
+            options.m_lesson.clear();
+            options.m_screen.clear();
+            options.m_before = application->progress();
+            application      = std::make_unique<app::App>( ui, options );
+        }
     }
     if ( options.m_autoplay )
-        std::printf( "autoplay: %s after %d frames\n", application.autoplayDone() ? "all lessons done" : "stopped",
+        std::printf( "autoplay: %s after %d frames\n", application->autoplayDone() ? "all lessons done" : "stopped",
                      frame );
     recorder.finish();
     ui.unload();

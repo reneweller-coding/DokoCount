@@ -231,7 +231,7 @@ void App::codeEntry()
                theme::Soft );
 
     // Typed on a keyboard, or pasted: a whole message will do, the code is found in it.
-    std::string next = m_code + trainer::shareSigns( m_ui.ctrl() ? std::string() : m_ui.typed() );
+    std::string next = m_code + trainer::shareSigns( m_ui.letters() );
     if ( m_ui.key( KEY_BACKSPACE ) && !next.empty() )
         next.pop_back();
     bool paste = m_ui.ctrl() && m_ui.key( KEY_V );
@@ -313,7 +313,8 @@ void App::codeEntry()
             const bool  hit  = m_ui.card( key, 14.0f, GlassE::HIGH, !full );
             const float size = std::min( kh * 0.46f, 34.0f );
             m_ui.draw( std::string( 1, trainer::ShareSigns[ i ] ), key.x + kw * 0.5f,
-                       key.y + ( kh - size * 1.2f ) * 0.5f, size, full ? theme::Mute : theme::Cream, AlignE::CENTRE, FontE::SEMIBOLD );
+                       key.y + ( kh - size * 1.2f ) * 0.5f, size, full ? theme::Mute : theme::Cream,
+                       AlignE::CENTRE, FontE::SEMIBOLD );
             if ( hit )
                 next += trainer::ShareSigns[ i ];
         }

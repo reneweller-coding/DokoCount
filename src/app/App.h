@@ -9,6 +9,7 @@
 #include "app/Layout.h"
 #include "app/Ui.h"
 
+#include "trainer_core/Profiles.h"
 #include "trainer_core/Puzzle.h"
 #include "trainer_core/ShareCode.h"
 #include "trainer_core/Analysis.h"
@@ -55,6 +56,8 @@ struct OptionsT
     int         m_fps      = 30;    ///< recording: frames a second; the app's clock advances 1 / m_fps a frame
     std::string m_until;            ///< recording: stop earlier, "result:<s>" or "detail:<s>" (s seconds after it)
     std::string m_from;             ///< recording: no frames before result, review, detail, ask, tip or game:n
+    std::shared_ptr<const trainer::ProgressT> m_before; ///< after a change of profile: the progress of the one before
+                                                        ///< (the loudness for a new profile, the device's tempo)
 
     /** @brief Whether a script drives the input without the simulated learner (--keys, --taps, or --pad without
      *         --autoplay): the window is hidden, the clock runs on a fixed step, the deals are fixed.
@@ -79,6 +82,7 @@ enum class ScreenE
     LOG,      ///< the evening log (Screens.cpp)
     FREE,     ///< a free game with the full rules
     REVIEW,   ///< the review of a game the player played (Review.cpp)
+    NAME,      ///< the name of a profile (ProfileView.cpp)
     CODE,      ///< the code of a game somebody shares (CodeEntry.cpp)
     HANDENTRY, ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
     BAUSTEINE  ///< the sample of the building blocks of 1.4 (--screen bausteine; not in the menus, Bausteine.cpp)
@@ -101,6 +105,7 @@ enum class ConfirmE
     NONE,         ///< no dialog
     LEAVE_GAME,   ///< leave a running free game (it is saved and goes on later)
     LEAVE_LESSON, ///< leave a session in progress (the task begun does not count)
+    DELETE_PROFILE, ///< delete a profile with all its progress
     QUIT,         ///< close the app (from the home areas and the title)
     CALL          ///< make the announcement chosen by its key (A at the table)
 };
@@ -112,6 +117,7 @@ enum class MorePageE
     MANUAL,   ///< where the manual is
     CREDITS,  ///< where the parts of the app come from
     TEMPO,    ///< „Tempo messen“: how fast this device reckons (TempoView.cpp)
+    PROFILES, ///< the profiles of this device (ProfileView.cpp)
     GLOSSARY  ///< „Begriffe und Regeln“: the glossary's cards in their groups (Glossary.cpp)
 };
 
@@ -365,6 +371,19 @@ public:
      *  @return false when the app is to close
      */
     bool frame();
+
+    /** @brief Whether another profile was chosen: the app is to be made anew (main.cpp).
+     *  @return true then
+     */
+    bool restart() const { return m_restart; }
+
+    /** @brief The progress, handed on when the profile changes.
+     *  @return a copy
+     */
+    std::shared_ptr<const trainer::ProgressT> progress() const
+    {
+        return std::make_shared<const trainer::ProgressT>( m_progress );
+    }
 
     /** @brief The autoplay is through all lessons it can play.
      *  @return true when done
@@ -848,6 +867,55 @@ private:
      */
     void startShared( const trainer::SharedGameT &game );
 
+    /** @brief The progress file of a profile.
+     *  @param[in] id the profile
+     *  @return its path
+     */
+    std::string profileFile( int id ) const;
+
+    /** @brief The file of the profiles' list.
+     *  @return its path
+     */
+    std::string profilesPath() const;
+
+    /** @brief Writes the profiles' list. */
+    void saveProfileList() const;
+
+    /** @brief A profile's name to show („Ich“ for the first one as long as it has none).
+     *  @param[in] id the profile
+     *  @return the name
+     */
+    std::string profileName( int id ) const;
+
+    /** @brief Opens the page „Profile“ and reads how far each is. */
+    void openProfiles();
+
+    /** @brief Saves and goes over to another profile (the app starts anew with it).
+     *  @param[in] id the profile
+     */
+    void switchProfile( int id );
+
+    /** @brief Deletes a profile with its files.
+     *  @param[in] id the profile, not the one who plays
+     */
+    void deleteProfile( int id );
+
+    /** @brief The page „Profile“ under „Mehr“.
+     *  @param[in] page where
+     *  @param[in] wide the landscape canvas
+     *  @return its height
+     */
+    float profilesPage( RectT page, bool wide );
+
+    /** @brief The page a profile's name is typed on. */
+    void nameEntry();
+
+    /** @brief Where the progress is exported to and imported from: the documents folder on Windows, the app's folder
+     *         on the shared storage on Android; with the name in it for all profiles but the first.
+     *  @return the path
+     */
+    std::string exportPath() const;
+
     /** @brief The page „Code eingeben“ (CodeEntry.cpp). */
     void codeEntry();
 
@@ -1140,6 +1208,13 @@ private:
     Ui                 &m_ui;              ///< the shared parts
     OptionsT            m_options;         ///< the command line
     std::string         m_path;            ///< the progress file
+    std::string         m_base;            ///< the first profile's progress file; the others lie in folders beside it
+    trainer::ProfilesT  m_profiles;        ///< the profiles of this device
+    std::map<int, std::string> m_profileLines; ///< „Profile“: how far each is, by its id
+    int                 m_profileAsk = -1; ///< the profile the question to delete is about
+    int                 m_nameOf     = -1; ///< the profile whose name is typed, -1 for a new one
+    std::string         m_name;            ///< the name so far
+    bool                m_restart    = false; ///< another profile was chosen
     trainer::ProgressT  m_progress;        ///< the player's progress
     trainer::Course     m_course;          ///< the course on it
     ScreenE             m_screen = ScreenE::HOME; ///< the screen shown

@@ -1789,3 +1789,27 @@ code.play = Partie spielen
 # Vier-Farben-Blatt
 set.row.four = Vier Farben
 set.sub.four = Kreuz grün, Karo orange
+
+# Profile: mehrere Personen an einem Gerät
+more.profiles = Profile
+more.profiles.sub = Mehrere Personen an diesem Gerät
+more.profiles.who = Es spielt: {0}
+profile.title = Profile
+profile.sub = Jedes Profil hat eigene Lektionen, eine eigene Statistik, eigene Einstellungen und eine eigene Liste.
+profile.me = Ich
+profile.line = {0} · {1} Lektionen gemeistert
+profile.line0 = {0} · noch keine Lektion gemeistert
+profile.line1 = {0} · eine Lektion gemeistert
+profile.now = Spielt gerade
+profile.switch = Wechseln
+profile.rename = Umbenennen
+profile.delete = Löschen
+profile.new = Neues Profil
+name.sub = Wie soll es heißen?
+name.about = Das neue Profil beginnt von vorn, mit dem Einstieg und der Einstufung. Dein bisheriges Profil bleibt, wie es ist. Wechseln kannst du jederzeit unter „Mehr“ und „Profile“.
+name.about.rename = Nur der Name ändert sich, der Fortschritt bleibt.
+name.space = Leerzeichen
+name.create = Anlegen
+name.done = Fertig
+confirm.profile = {0} löschen?
+confirm.profile.text = Lektionen, Statistik und Liste dieses Profils sind dann weg und lassen sich nicht zurückholen.

@@ -252,6 +252,16 @@ public:
      */
     const std::string &typed() const { return m_blocked ? m_none : m_typed; }
 
+    /** @brief The characters typed this frame for a text, in UTF-8 with umlauts and blanks. A screen that asks for them
+     *         takes text: Space is a character there and taps nothing, and typing hides the focus.
+     *  @return them
+     */
+    const std::string &letters() const
+    {
+        m_textEntry = true;
+        return m_blocked ? m_none : m_letters;
+    }
+
     /** @brief Whether Ctrl is held (the keyboard or the script).
      *  @return true then
      */
@@ -975,6 +985,8 @@ private:
     Rectangle                          m_slopBox  = {};     ///< the box it meant
     std::vector<int>                   m_keys;              ///< the keys pressed this frame
     std::string                        m_typed;             ///< the characters typed this frame
+    std::string                        m_letters;           ///< the same with umlauts, in UTF-8
+    mutable bool                       m_textEntry = false; ///< the screen takes text (letters() was called)
     std::string                        m_none;              ///< nothing typed (while blocked)
     bool                               m_ctrl     = false;  ///< Ctrl is held
     bool                               m_shift    = false;  ///< Shift is held
