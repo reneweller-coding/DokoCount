@@ -165,6 +165,18 @@ App::App( Ui &ui, const OptionsT &options )
         m_area   = AreaE::MORE;
         m_screen = ScreenE::HANDENTRY;
     }
+    else if ( m_options.m_screen.rfind( "code", 0 ) == 0 ) // code (held), codefresh, codeplay: a game shared
+    {
+        m_area   = AreaE::PLAY;
+        m_screen = ScreenE::CODE;
+        doko::OtherT other;
+        other.m_set   = true;
+        other.m_augen = 134;
+        other.m_points = 2;
+        if ( m_options.m_screen != "codefresh" )
+            m_code = trainer::shareSigns( trainer::shareCode( { m_progress.m_rules, 1, { 0, 4, 6 }, 3, 55835000023ull,
+                                                               other } ) );
+    }
     else if ( m_options.m_screen == "title" )
         m_screen = ScreenE::TITLE;
     else if ( m_options.m_screen == "bausteine" )
@@ -297,6 +309,7 @@ bool App::frame()
     case ScreenE::FREE: freePlay(); break;
     case ScreenE::REVIEW: reviewScreen(); break;
     case ScreenE::HANDENTRY: handEntry(); break;
+    case ScreenE::CODE: codeEntry(); break;
     case ScreenE::BAUSTEINE: bausteine(); break;
     }
     if ( m_screen == ScreenE::SESSION )

@@ -977,19 +977,26 @@ float App::playPage( RectT page, bool wide )
     }
     float ry = wide ? y : y + freeH + 18.0f;
 
-    // The game of the day and „Meine Fehler“: a panel each.
+    // The game and the puzzle of the day, a shared game and „Meine Fehler“: a panel each. In landscape the last two
+    // stand side by side under the free game.
+    const std::vector<RectT> under =
+        columns( { cols[ 0 ].m_x, 0.0f, cols[ 0 ].m_w, 0.0f }, { 1.0f, 1.0f }, 20.0f );
+    float uy = y + freeH + 18.0f, low = 0.0f;
     const bool dailyDone = m_progress.m_dailyDone == today();
     const int  mine      = static_cast<int>( trainer::dueMistakes( m_progress.m_mistakes, today() ).size() );
     auto       side      = [&]( IconE icon, const std::string &title, const std::string &sub, const std::string &go,
-                                bool enabled )
+                                bool enabled, int place )
     {
-        const RectT     col  = cols[ 1 ];
+        // Where it stands: -1 the side column (portrait: the one column), 0 and 1 under the free game.
+        const bool      below = wide && place >= 0;
+        const RectT     col   = below ? under[ place ] : cols[ 1 ];
+        float          &at    = below ? uy : ry;
         const float     pad  = 22.0f, room = col.m_w - 2.0f * pad - 44.0f;
         const float     subS = wide ? 18.0f : 22.0f;
         const float     subH = drawLines( m_ui, sub, 0, 0, room, subS, BLANK, 3, false );
         const float     pillH = wide ? 52.0f : 68.0f;
         const float     h    = 22.0f + 36.0f + subH + 16.0f + pillH + 22.0f;
-        const Rectangle box  = { col.m_x, ry, col.m_w, h };
+        const Rectangle box  = { col.m_x, at, col.m_w, h };
         m_ui.glass( box, 22.0f );
         m_ui.icon( icon, { box.x + pad + 16.0f, box.y + 22.0f + 18.0f }, 32.0f, theme::GoldText );
         m_ui.draw( title, box.x + pad + 44.0f, box.y + 22.0f,
@@ -1000,23 +1007,32 @@ float App::playPage( RectT page, bool wide )
             std::min( col.m_w - 2.0f * pad, std::max( 170.0f, m_ui.width( go, 22.0f, FontE::SEMIBOLD ) + 60.0f ) );
         const bool  hit = m_ui.pill( { box.x + box.width - pad - pw, box.y + h - 22.0f - pillH, pw, pillH }, go,
                                      PillE::SECONDARY, IconE::NONE, enabled );
-        ry += h + 18.0f;
+        if ( below )
+            low = std::max( low, at + h );
+        else
+            at += h + 18.0f;
         return hit;
     };
     if ( side( IconE::CALENDAR_STAR, m_ui.text( "daily.title" ),
                m_ui.text( dailyDone ? "play.daily.done" : "play.daily.open" ),
-               m_ui.text( dailyDone ? "play.daily.again" : "home.free.play" ), true ) )
+               m_ui.text( dailyDone ? "play.daily.again" : "home.free.play" ), true, -1 ) )
         startDaily();
     const bool solved = m_progress.m_puzzleDone == today();
     if ( side( IconE::BULB, m_ui.text( "puzzle.title" ), m_ui.text( solved ? "play.puzzle.done" : "play.puzzle.open" ),
-               m_ui.text( solved ? "play.daily.again" : "play.puzzle.go" ), true ) )
+               m_ui.text( solved ? "play.daily.again" : "play.puzzle.go" ), true, -1 ) )
         startPuzzle();
+    if ( side( IconE::USERS, m_ui.text( "code.card" ), m_ui.text( "code.card.sub" ), m_ui.text( "code.card.go" ), true,
+               0 ) )
+    {
+        m_code.clear();
+        m_screen = ScreenE::CODE;
+    }
     if ( side( IconE::TARGET_ARROW, m_ui.text( "home.mine.title" ),
                mine > 0 ? m_ui.text( mine == 1 ? "home.mine.sub1" : "home.mine.sub", { std::to_string( mine ) } )
                         : m_ui.text( "play.mine.none" ),
-               m_ui.text( "play.mine.go" ), mine > 0 ) )
+               m_ui.text( "play.mine.go" ), mine > 0, 1 ) )
         startMistakes();
-    const float bottom = std::max( wide ? y + freeH : 0.0f, ry - 18.0f );
+    const float bottom = std::max( { wide ? y + freeH : 0.0f, ry - 18.0f, low } );
     return bottom - top;
 }
 

@@ -118,6 +118,15 @@ struct MoveT
     Card  m_card   = {};             ///< the card played
 };
 
+/** How a shared game ended for the one who shared it („Partie teilen“). */
+struct OtherT
+{
+    bool   m_set    = false;      ///< there is something to compare with
+    PartyE m_party  = PartyE::RE; ///< the party he played
+    int    m_augen  = 0;          ///< its Augen
+    int    m_points = 0;          ///< his game points
+};
+
 /** A round of free games: player 0 against three bots. */
 class Round
 {
@@ -230,6 +239,7 @@ public:
     int                                        m_undos      = 0;     ///< cards taken back in this game
     int                                        m_tips       = 0;     ///< tips asked for in this game
     bool                                       m_practice   = false; ///< a practice position: counts nowhere
+    OtherT                                     m_other;              ///< a shared game: how it ended for the other
     std::array<int, PlayerCount - 1>           m_cast       = { 0, 1, 2 }; ///< the characters in seats 1 to 3
 
 private:

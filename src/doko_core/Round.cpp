@@ -174,6 +174,7 @@ void Round::deal( const RulesT &rules, std::uint64_t seed )
     m_undos    = 0;
     m_tips     = 0;
     m_practice = false;
+    m_other    = OtherT();
 }
 
 int Round::presented() const
@@ -394,6 +395,8 @@ std::string Round::save() const
         << "\ndealagain " << m_dealAgain << "\nseed " << m_seed << "\nwritten " << m_written << "\nundos " << m_undos
         << "\ntips " << m_tips << "\npractice " << m_practice << "\ncast " << m_cast[ 0 ] << ' ' << m_cast[ 1 ] << ' ' << m_cast[ 2 ]
         << "\n";
+    if ( m_other.m_set )
+        out << "other " << static_cast<int>( m_other.m_party ) << ' ' << m_other.m_augen << ' ' << m_other.m_points << "\n";
     out << "totals";
     for ( const int t : m_totals )
         out << ' ' << t;
@@ -467,6 +470,15 @@ bool Round::load( const std::string &text )
             for ( int &c : r.m_cast )
                 if ( words >> c )
                     c = std::clamp( c, 0, CharacterCount - 1 );
+        }
+        else if ( key == "other" )
+        {
+            int party = 0;
+            if ( words >> party >> r.m_other.m_augen >> r.m_other.m_points )
+            {
+                r.m_other.m_set   = true;
+                r.m_other.m_party = party == 0 ? PartyE::RE : PartyE::KONTRA;
+            }
         }
         else if ( key == "totals" )
         {

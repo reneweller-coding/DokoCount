@@ -375,8 +375,8 @@ TEST_CASE( "canvas: the reservation's and the result's rectangles stay on the ca
             for ( size_t j = i + 1; j < std::size( panels ); ++j )
                 CHECK( !overlap( panels[ i ], panels[ j ] ) );
         }
-        // Room for five actions of 56 (landscape) or one of 74 and two rows of 68 (portrait).
-        CHECK( o.m_actions.m_h >= ( o.m_wide ? 5 * 56.0f + 4 * 12.0f : 74.0f + 2 * 68.0f + 2 * 12.0f ) );
+        // Room for six actions of 56 (landscape) or one of 74 and two rows of 68 (portrait).
+        CHECK( o.m_actions.m_h >= ( o.m_wide ? 6 * 56.0f + 5 * 12.0f : 74.0f + 2 * 68.0f + 2 * 12.0f ) );
     }
 }
 
@@ -595,6 +595,11 @@ TEST_CASE( "canvas: the hand entry's, the log's and the intro's rectangles stay 
         // taken off).
         const float least = e.m_wide ? 78.0f : 70.0f;
         CHECK( bestGrid( 24, inset( e.m_grid, 16.0f, 16.0f ), 130.0f, 10.0f )[ 0 ].m_w >= least );
+        const CodeLayoutT c = codeLayout( fit );
+        apart( { c.m_back, c.m_title, c.m_code, c.m_info, c.m_keys, c.m_actions }, c.m_hint );
+        CHECK( c.m_info.m_h >= 280.0f );
+        CHECK( ( c.m_keys.m_w - 7.0f * 8.0f ) / 8.0f >= 64.0f ); // a key as wide as a finger
+        CHECK( ( c.m_keys.m_h - 3.0f * 8.0f ) / 4.0f >= 64.0f );
         const LogLayoutT g = logLayout( fit );
         apart( { g.m_back, g.m_title, g.m_list, g.m_entry }, g.m_hint );
         // Two fields, the number pad with keys of 64 and a row of actions fit the entry's panel.

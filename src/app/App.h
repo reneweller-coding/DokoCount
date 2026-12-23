@@ -10,6 +10,7 @@
 #include "app/Ui.h"
 
 #include "trainer_core/Puzzle.h"
+#include "trainer_core/ShareCode.h"
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
 #include "trainer_core/Explain.h"
@@ -78,6 +79,7 @@ enum class ScreenE
     LOG,      ///< the evening log (Screens.cpp)
     FREE,     ///< a free game with the full rules
     REVIEW,   ///< the review of a game the player played (Review.cpp)
+    CODE,      ///< the code of a game somebody shares (CodeEntry.cpp)
     HANDENTRY, ///< a hand from the real table, tapped in and judged (HandEntry.cpp)
     BAUSTEINE  ///< the sample of the building blocks of 1.4 (--screen bausteine; not in the menus, Bausteine.cpp)
 };
@@ -831,6 +833,28 @@ private:
     /** @brief Starts the game of the day. */
     void startDaily();
 
+    /** @brief Hands a text to others: Android's share menu, else the clipboard with a note.
+     *  @param[in] text the text
+     */
+    void shareText( const std::string &text );
+
+    /** @brief Shares a finished game as a code (trainer::shareCode()) with how it ended.
+     *  @param[in] round the round
+     */
+    void shareGame( const doko::Round &round );
+
+    /** @brief Deals a shared game; the running round is set aside until it is over.
+     *  @param[in] game the shared game
+     */
+    void startShared( const trainer::SharedGameT &game );
+
+    /** @brief The page „Code eingeben“ (CodeEntry.cpp). */
+    void codeEntry();
+
+    /** @brief Reads the free round left in its file, and the one set aside for a practice position, unless they are
+     *         there already. */
+    void loadRound();
+
     /** @brief Starts the puzzle of the day (prepared in the background since the app's start). */
     void startPuzzle();
 
@@ -1155,6 +1179,7 @@ private:
     std::string         m_reviewQueued;    ///< that game as queued for the error profile (taken out once reviewed)
     int                 m_reviewPick  = -1; ///< the costly card looked at, -1 for the list
     int                 m_reviewTrick = 0; ///< the place shown with it: a trick before it, the decision, a trick after
+    std::string         m_code;             ///< „Code eingeben“: the signs so far
     int                 m_reviewWhy   = -1; ///< the card of another player asked about (cards before it), -1 for none
     std::optional<trainer::PlayedT> m_reviewPlayed; ///< why it was played, once reckoned
     float               m_reviewScroll = 0.0f; ///< how far the review's list is scrolled

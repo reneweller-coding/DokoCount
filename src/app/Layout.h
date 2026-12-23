@@ -891,6 +891,56 @@ inline HandEntryLayoutT handEntryLayout( const CanvasFitT &fit )
     return l;
 }
 
+/** The named rectangles of „Code eingeben“ (a game somebody shares). */
+struct CodeLayoutT
+{
+    bool  m_wide = false; ///< the landscape canvas
+    RectT m_back;         ///< the round back button
+    RectT m_title;        ///< the title and its line
+    RectT m_code;         ///< the panel of the twenty signs
+    RectT m_info;         ///< the panel of what the code holds
+    RectT m_keys;         ///< the keys, eight in a row
+    RectT m_actions;      ///< paste and take back, below them the start
+    RectT m_hint;         ///< the hint line at the bottom (empty in portrait)
+};
+
+/** @brief The rectangles of „Code eingeben“.
+ *  @param[in] fit the canvas of the frame
+ *  @return in landscape the code and what it holds at the left, the keys and the actions at the right; in portrait
+ *          one below the other
+ */
+inline CodeLayoutT codeLayout( const CanvasFitT &fit )
+{
+    CodeLayoutT l;
+    l.m_wide      = fit.m_layer == CanvasE::LANDSCAPE;
+    const float w = fit.m_w, h = fit.m_h;
+    if ( l.m_wide )
+    {
+        l.m_hint                   = { 0.0f, h - HintH, w, HintH };
+        l.m_back                   = { 24.0f, 18.0f, 50.0f, 50.0f };
+        l.m_title                  = { 88.0f, 14.0f, w - 112.0f, 64.0f };
+        const std::vector<RectT> c = columns( { 24.0f, 92.0f, w - 48.0f, h - HintH - 12.0f - 92.0f },
+                                              { 520.0f, 660.0f }, 20.0f );
+        RectT left                 = c[ 0 ];
+        l.m_code                   = takeTop( left, 170.0f, 14.0f );
+        l.m_info                   = left;
+        RectT right                = c[ 1 ];
+        l.m_actions                = takeBottom( right, 2.0f * 56.0f + 12.0f, 16.0f );
+        l.m_keys                   = right;
+    }
+    else
+    {
+        l.m_hint    = { 0.0f, h, w, 0.0f };
+        l.m_back    = { 20.0f, 24.0f, 56.0f, 56.0f };
+        l.m_title   = { 92.0f, 18.0f, w - 112.0f, 70.0f };
+        l.m_code    = { 20.0f, 106.0f, w - 40.0f, 96.0f };
+        l.m_actions = { 20.0f, h - 18.0f - 2.0f * 72.0f - 12.0f, w - 40.0f, 2.0f * 72.0f + 12.0f };
+        l.m_keys    = { 20.0f, l.m_actions.m_y - 16.0f - 4.0f * 84.0f - 24.0f, w - 40.0f, 4.0f * 84.0f + 24.0f };
+        l.m_info    = { 20.0f, 216.0f, w - 40.0f, l.m_keys.m_y - 16.0f - 216.0f };
+    }
+    return l;
+}
+
 /** The named rectangles of the evening log (Abendprotokoll). */
 struct LogLayoutT
 {

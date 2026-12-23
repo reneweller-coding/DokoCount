@@ -146,11 +146,9 @@ void App::saveRound() const
     out << m_free.m_round.save();
 }
 
-void App::startFreeGame()
+void App::loadRound()
 {
     FreeT &f = m_free;
-    m_screen = ScreenE::FREE;
-    // Continue where the round was left: the reservation, the game, or its result.
     if ( f.m_round.m_hands[ 0 ].empty() )
     {
         std::ifstream in( roundPath(), std::ios::binary );
@@ -172,6 +170,14 @@ void App::startFreeGame()
         if ( in && original.load( text.str() ) )
             f.m_original = original;
     }
+}
+
+void App::startFreeGame()
+{
+    FreeT &f = m_free;
+    m_screen = ScreenE::FREE;
+    // Continue where the round was left: the reservation, the game, or its result.
+    loadRound();
     if ( f.m_round.m_hands[ 0 ].empty() )
     {
         f.m_round.m_level = std::clamp( std::atoi( m_progress.m_choices[ "free.level" ].c_str() ), 0, doko::LevelCount - 1 );
@@ -341,7 +347,7 @@ void App::freePlay()
     else
         line += " · " + m_ui.text( "free.rating", { std::to_string( static_cast<int>( m_progress.m_rating + 0.5 ) ) } );
     if ( r.m_practice )
-        line = m_ui.text( "free.practice" );
+        line = m_ui.text( r.m_other.m_set ? "share.kind" : "free.practice" );
     if ( freeHead( l.m_back, l.m_title, m_ui.text( "free.title" ), false, line,
                    r.m_practice ? theme::GoldText : theme::Soft ) )
         return;
@@ -383,7 +389,8 @@ void App::freeReserve()
         for ( int i = 0; i < doko::LevelCount; ++i )
             levels.push_back( m_ui.text( "level." + std::to_string( i ) ) );
         const int level = choiceRow( { l.m_settings.m_x, l.m_settings.m_y, l.m_settings.m_w, rowH },
-                                     m_ui.text( "play.level" ), levels, r.m_level, !r.m_tournament || fresh );
+                                     m_ui.text( "play.level" ), levels, r.m_level,
+                                     ( !r.m_tournament || fresh ) && !r.m_practice );
         if ( level != r.m_level )
         {
             r.m_level                            = level;
@@ -1249,7 +1256,7 @@ void App::freeResult()
                                 : m_ui.text( "free.nobody" );
     std::string line = freeKind();
     if ( r.m_practice )
-        line += " · " + m_ui.text( "free.practice" );
+        line += " · " + m_ui.text( r.m_other.m_set ? "share.kind" : "free.practice" );
     else
         line += " · " + ( r.m_tournament
                               ? m_ui.text( "free.tournament_game",
@@ -1373,6 +1380,20 @@ void App::freeResult()
         {
             note    = m_ui.text( "free.practice_note" );
             noteInk = theme::GoldText;
+            if ( r.m_other.m_set )
+            {
+                // A shared game: how it went for the other beside the own result.
+                auto side = [&]( doko::PartyE party, int augen, int points )
+                {
+                    return m_ui.text( "share.side", { m_ui.text( "party." + std::to_string( static_cast<int>( party ) ) ),
+                                                      std::to_string( augen ),
+                                                      ( points > 0 ? "+" : "" ) + std::to_string( points ) } );
+                };
+                const doko::PartyE own = g.partyOf( 0 );
+                note = m_ui.text( "share.compare",
+                                  { side( r.m_other.m_party, r.m_other.m_augen, r.m_other.m_points ),
+                                    side( own, g.pointsOf( own ), score.m_playerScores[ 0 ] ) } );
+            }
         }
         else if ( r.roundOver() )
         {
@@ -1437,7 +1458,9 @@ void App::freeResult()
     // The actions: the next game as the main action, the rest as glass pills.
     const RectT a = l.m_actions;
     std::vector<Rectangle> boxes;
-    const int   count = r.m_practice ? 3 : 5;
+    const bool  shared   = r.m_practice && r.m_other.m_set;
+    const bool  sharable = trainer::sharedGame( r ).has_value();
+    const int   count    = shared ? 4 : r.m_practice ? 3 : 6;
     if ( wide )
     {
         const float h = 56.0f, gap = 12.0f;
@@ -1448,10 +1471,14 @@ void App::freeResult()
     {
         const float h = 68.0f, gap = 12.0f, half = ( a.m_w - gap ) * 0.5f;
         boxes.push_back( { a.m_x, a.m_y, a.m_w, h + 6.0f } );
-        for ( int i = 1; i < count; ++i )
-            boxes.push_back( { a.m_x + ( ( i - 1 ) % 2 ) * ( half + gap ), a.m_y + h + 6.0f + gap +
-                                                                                ( ( i - 1 ) / 2 ) * ( h + gap ),
-                               ( i == count - 1 && ( count - 1 ) % 2 == 1 ) ? a.m_w : half, h } );
+        // Two in the first row, the rest (one to three) in the second.
+        const float y1 = a.m_y + h + 6.0f + gap;
+        for ( int i = 1; i < std::min( count, 3 ); ++i )
+            boxes.push_back( { a.m_x + ( i - 1 ) * ( half + gap ), y1, half, h } );
+        const int   rest  = count - 3;
+        const float third = rest > 0 ? ( a.m_w - ( rest - 1 ) * gap ) / rest : 0.0f;
+        for ( int i = 0; i < rest; ++i )
+            boxes.push_back( { a.m_x + i * ( third + gap ), y1 + h + gap, third, h } );
     }
     freeHints( l.m_hint, false );
     if ( r.m_practice )
@@ -1459,12 +1486,27 @@ void App::freeResult()
         // On with a new game of the round set aside, back to the review it came from, or home.
         m_ui.preferFocus();
         if ( m_ui.pill( boxes[ 0 ], m_ui.text( "free.new_game" ), PillE::PRIMARY, IconE::PLAYER_PLAY ) ||
-             ( m_options.m_autoplay && m_options.m_screen != "freepractice" && m_now > m_autoAt ) )
+             ( m_options.m_autoplay && m_options.m_screen != "freepractice" && m_options.m_screen != "codeplay" &&
+               m_now > m_autoAt ) )
         {
             m_autoAt = m_now + pause( 0.05, 0.5 );
             endPractice();
             if ( m_free.m_step == 2 )
                 dealFreeGame();
+            return;
+        }
+        if ( shared )
+        {
+            // Its own review, the own result sent back, home.
+            if ( m_ui.pill( boxes[ 1 ], m_ui.text( "review.open" ), PillE::SECONDARY, IconE::TARGET_ARROW ) )
+            {
+                openReview( g, ScreenE::FREE, &r );
+                return;
+            }
+            if ( m_ui.pill( boxes[ 2 ], m_ui.text( "share.back" ), PillE::SECONDARY, IconE::USERS, sharable ) )
+                shareGame( r );
+            if ( m_ui.pill( boxes[ 3 ], m_ui.text( "ui.back" ), PillE::SECONDARY, IconE::CHEVRON_LEFT ) )
+                m_screen = ScreenE::HOME;
             return;
         }
         if ( m_ui.pill( boxes[ 1 ], m_ui.text( "review.back_to" ), PillE::SECONDARY, IconE::TARGET_ARROW ) )
@@ -1502,7 +1544,9 @@ void App::freeResult()
         openReview( g, ScreenE::FREE, &r );
         return;
     }
-    if ( m_ui.pill( boxes[ 2 ], m_ui.text( "free.text" ), PillE::SECONDARY, IconE::DOWNLOAD ) )
+    if ( m_ui.pill( boxes[ 2 ], m_ui.text( "share.open" ), PillE::SECONDARY, IconE::USERS, sharable ) )
+        shareGame( r );
+    if ( m_ui.pill( boxes[ 3 ], m_ui.text( "free.text" ), PillE::SECONDARY, IconE::DOWNLOAD ) )
     {
         const std::string text = freeText();
         char              stamp[ 32 ];
@@ -1518,12 +1562,12 @@ void App::freeResult()
         m_toast      = m_ui.text( out ? "free.text_saved" : "free.text_failed", { path } );
         m_toastUntil = m_now + 3.0;
     }
-    if ( m_ui.pill( boxes[ 3 ], m_ui.text( "stats.open" ), PillE::SECONDARY, IconE::CHART_LINE ) )
+    if ( m_ui.pill( boxes[ 4 ], m_ui.text( "stats.open" ), PillE::SECONDARY, IconE::CHART_LINE ) )
     {
         goArea( AreaE::STATS );
         m_statsBack = ScreenE::FREE; // its back button and B lead back here
     }
-    if ( m_ui.pill( boxes[ 4 ], m_ui.text( "ui.back" ), PillE::SECONDARY, IconE::CHEVRON_LEFT ) )
+    if ( m_ui.pill( boxes[ 5 ], m_ui.text( "ui.back" ), PillE::SECONDARY, IconE::CHEVRON_LEFT ) )
         m_screen = ScreenE::HOME;
 }
 

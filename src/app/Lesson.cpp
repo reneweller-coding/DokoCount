@@ -2049,14 +2049,9 @@ void App::result()
         pieces.push_back( headingPiece( m_ui.text( "result.score" ), k.m_heading ) );
         pieces.push_back( textPiece( share, k.m_body + 2.0f, theme::Cream, FontE::MEDIUM, k.m_small ) );
         const RectT foot = takeBottom( in, k.m_pill, 12.0f );
-        if ( m_ui.pill( rectOf( foot ), m_ui.text( "result.copy" ), PillE::SECONDARY, IconE::DOWNLOAD ) )
+        if ( m_ui.pill( rectOf( foot ), m_ui.text( "result.copy" ), PillE::SECONDARY, IconE::USERS ) )
         {
-#if !defined( __ANDROID__ )
-            if ( !m_options.automatic() ) // an automatic run leaves the user's clipboard alone
-                SetClipboardText( share.c_str() );
-#endif
-            m_toast      = m_ui.text( "ui.share" ) + " " + share;
-            m_toastUntil = m_now + 3.0;
+            shareText( share );
         }
     }
     else if ( s.m_done > 0 )
