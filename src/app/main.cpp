@@ -6,7 +6,7 @@
  *  --lesson A1 (start straight in a lesson, E1 to E5 too; also probe, daily, puzzle, mine, repeat, drill:carry and
  *  the other keys of drill.* in the texts), --screen
  *  kladde|log|stats|settings|intro|intro2|intro3|title|free|freereview|freestelle|freewarum|
- *  freepractice|code|codefresh|codeplay|freelist|freetip|
+ *  freepractice|code|codefresh|codeplay|freelist|freetip|freearmut(ask|give|own|ownhold|owntable) (an Armut)|
  *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
  *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdprofiles|holdname|

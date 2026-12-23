@@ -15,6 +15,7 @@ namespace
 constexpr Card ClubQueen   = { SuitE::CLUBS, RankE::QUEEN };   ///< die Alte
 constexpr Card ClubJack    = { SuitE::CLUBS, RankE::JACK };    ///< Karlchen
 constexpr Card DiamondAce  = { SuitE::DIAMONDS, RankE::ACE };  ///< der Fuchs
+constexpr Card DiamondKing = { SuitE::DIAMONDS, RankE::KING }; ///< a Hyperschwein, by the house rule
 constexpr int  WeddingSpan = 3;                                ///< the tricks in which a wedding finds its partner
 
 /** @brief The index of a party in the arrays of two.
@@ -68,9 +69,36 @@ Game::Game( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount
         const Card fox = DiamondAce;
         if ( rules.m_swines && std::count( hands[ p ].begin(), hands[ p ].end(), fox ) == 2 )
             m_swinesSeat = p;
+        if ( rules.m_swines && rules.m_hyper && std::count( hands[ p ].begin(), hands[ p ].end(), DiamondKing ) == 2 )
+            m_hyperSeat = p;
     }
     // Schweine announced before the first trick are in force at once; covert ones when the first is played.
     m_rules.m_swinesLive = m_swinesSeat >= 0 && !rules.m_swinesCovert;
+    m_rules.m_hyperLive  = m_rules.m_swinesLive && m_hyperSeat >= 0;
+}
+
+Game Game::armut( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount> &hands, int leader,
+                  const PovertyT &poverty )
+{
+    Game game( rules, hands, leader );
+    game.m_contract = ContractE::POVERTY;
+    game.m_declarer = poverty.m_taker;
+    game.m_poverty  = poverty;
+    for ( int p = 0; p < PlayerCount; ++p )
+        game.m_re[ p ] = p == poverty.m_poor || p == poverty.m_taker;
+    return game;
+}
+
+Game Game::fromStart() const
+{
+    const int leader = m_tricks.empty() ? m_current.m_leader : m_tricks[ 0 ].m_leader;
+    if ( m_contract == ContractE::POVERTY )
+        return armut( m_rules, m_dealt, leader, m_poverty );
+    // A solo of a hand with both Kreuz-Damen whose wedding found no partner is dealt again as the wedding it was.
+    const bool wedding = m_contract == ContractE::SOLO && m_weddingTrick >= 0;
+    if ( m_contract == ContractE::SOLO && !wedding )
+        return solo( m_rules, m_dealt, leader, m_declarer, m_type );
+    return Game( m_rules, m_dealt, leader, m_contract == ContractE::SILENT_WEDDING );
 }
 
 Game Game::solo( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount> &hands, int leader, int soloist,
@@ -83,8 +111,10 @@ Game Game::solo( const RulesT &rules, const std::array<std::vector<Card>, Player
     // No Schweine in a solo but the Karo solo.
     if ( type != GameTypeE::SOLO_DIAMONDS )
     {
-        game.m_swinesSeat          = -1;
+        game.m_swinesSeat         = -1;
+        game.m_hyperSeat          = -1;
         game.m_rules.m_swinesLive = false;
+        game.m_rules.m_hyperLive  = false;
     }
     for ( int p = 0; p < PlayerCount; ++p )
         game.m_re[ p ] = p == soloist; // TSR 2.4.7
@@ -111,6 +141,8 @@ bool Game::play( Card card )
     held.erase( std::find( held.begin(), held.end(), card ) );
     if ( player == m_swinesSeat && card == DiamondAce )
         m_rules.m_swinesLive = true; // the covert Schweine show themselves
+    if ( player == m_hyperSeat && card == DiamondKing && m_rules.m_swinesLive )
+        m_rules.m_hyperLive = true; // a Karo-König played before the Schweine showed was an ordinary one
     m_current.m_cards[ m_current.m_played++ ] = card;
     if ( m_current.m_played == PlayerCount )
         closeTrick();
@@ -330,6 +362,10 @@ ScoreT Game::score() const
                 const int position = ( t.m_winner - t.m_leader + PlayerCount ) % PlayerCount;
                 if ( t.m_cards[ position ] == ClubJack )
                     add( "karlchen", side, 1 );
+                // House rule „Karlchen fangen“: the other party's Kreuz-Bube in the last trick.
+                for ( int pos = 0; pos < PlayerCount && m_rules.m_karlchenCaught; ++pos )
+                    if ( t.m_cards[ pos ] == ClubJack && partyOf( t.playerAt( pos ) ) != partyOf( t.m_winner ) )
+                        add( "karlchenCaught", side, 1 );
             }
         }
     }

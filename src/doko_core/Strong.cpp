@@ -270,7 +270,7 @@ Card strongCard( const Game &game, int samples, std::uint64_t seed, const Strong
 void strongCalls( Game &game, std::uint64_t seed, double bias )
 {
     const int seat = game.toPlay();
-    if ( game.contract() != ContractE::NORMAL || game.calls( game.partyOf( seat ) ) != CallE::NONE ||
+    if ( ( game.contract() != ContractE::NORMAL && game.contract() != ContractE::POVERTY ) || game.calls( game.partyOf( seat ) ) != CallE::NONE ||
          !game.mayCall( seat, CallE::PARTY ) || static_cast<int>( game.hand( seat ).size() ) != game.rules().handSize() )
         return;
     const RolloutT r = rollout( game, seat, 60, seed );

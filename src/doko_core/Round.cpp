@@ -23,6 +23,27 @@ const GameTypeE SoloKinds[] = { GameTypeE::SOLO_QUEENS, GameTypeE::SOLO_JACKS,  
                                 GameTypeE::SOLO_SPADES, GameTypeE::SOLO_HEARTS,   GameTypeE::SOLO_DIAMONDS,
                                 GameTypeE::SOLO_ACES };
 
+constexpr double PovertyMargin = 0.3; ///< what taking an Armut must bring on average (game points): else a new deal
+
+/** @brief Takes cards out of others.
+ *  @param[in,out] from the cards to take from; unchanged when one is missing
+ *  @param[in] cards the cards to take
+ *  @return false when one is missing
+ */
+bool takeOut( std::vector<Card> &from, const std::vector<Card> &cards )
+{
+    std::vector<Card> left = from;
+    for ( const Card &c : cards )
+    {
+        const auto it = std::find( left.begin(), left.end(), c );
+        if ( it == left.end() )
+            return false;
+        left.erase( it );
+    }
+    from = left;
+    return true;
+}
+
 } // namespace
 
 int levelSamples( int level )
@@ -168,6 +189,7 @@ void Round::deal( const RulesT &rules, std::uint64_t seed )
     Rng rng( seed );
     m_hands = dealHands( rules, rng );
     m_setup = SetupT();
+    m_stage = StageE::RESERVE;
     m_moves.clear();
     m_game.reset();
     m_written  = false;
@@ -179,12 +201,12 @@ void Round::deal( const RulesT &rules, std::uint64_t seed )
 
 int Round::presented() const
 {
-    if ( !m_tournament )
+    if ( !dutyOn() )
         return -1;
     int missing = 0;
     for ( const bool done : m_soloDone )
         missing += done ? 0 : 1;
-    if ( missing == 0 || missing < TournamentGames - m_games )
+    if ( missing == 0 || missing < TournamentGames - ( m_tournament ? m_games : m_dutyGames ) )
         return -1;
     // TSR 4.2.3: the player missing it who sits next left of the dealer.
     for ( int k = 1; k <= PlayerCount; ++k )
@@ -194,6 +216,89 @@ int Round::presented() const
             return seat;
     }
     return -1;
+}
+
+bool Round::mayPoverty( int seat ) const
+{
+    const auto &hand = m_hands[ seat ];
+    return m_rules.m_poverty && std::count_if( hand.begin(), hand.end(), []( Card c )
+                                               { return isTrump( c, GameTypeE::NORMAL ); } ) <= PovertyTrumps;
+}
+
+void Round::askPoverty( int from )
+{
+    const PovertyT &x = m_setup.m_poverty;
+    for ( int k = from; k < PlayerCount; ++k )
+    {
+        const int seat = ( x.m_poor + k ) % PlayerCount;
+        if ( seat == 0 )
+        {
+            m_stage = StageE::ASKED;
+            return;
+        }
+        const int    given  = static_cast<int>( x.m_given.size() );
+        const double margin = PovertyMargin + character( characterAt( seat ) ).m_soloBias * 0.5;
+        if ( rolloutPoverty( m_rules, m_hands[ seat ], seat, x.m_poor, given, m_setup.m_leader, 120,
+                             m_askSeed + seat ) < margin )
+            continue;
+        std::vector<Card> all = m_hands[ seat ];
+        all.insert( all.end(), x.m_given.begin(), x.m_given.end() );
+        exchange( seat, povertyReturn( all, given ) );
+        return;
+    }
+    m_stage     = StageE::NOBODY;
+    m_dealAgain = true;
+}
+
+void Round::answerPoverty( bool take )
+{
+    if ( m_stage != StageE::ASKED )
+        return;
+    if ( take )
+        m_stage = StageE::RETURNING;
+    else
+        askPoverty( ( PlayerCount - m_setup.m_poverty.m_poor ) % PlayerCount + 1 );
+}
+
+std::vector<Card> Round::takenHand() const
+{
+    std::vector<Card> all = m_hands[ 0 ];
+    all.insert( all.end(), m_setup.m_poverty.m_given.begin(), m_setup.m_poverty.m_given.end() );
+    return all;
+}
+
+bool Round::returnCards( const std::vector<Card> &cards )
+{
+    std::vector<Card> all = takenHand();
+    if ( m_stage != StageE::RETURNING || cards.size() != m_setup.m_poverty.m_given.size() || !takeOut( all, cards ) )
+        return false;
+    exchange( 0, cards );
+    return true;
+}
+
+void Round::exchange( int taker, const std::vector<Card> &back )
+{
+    m_setup.m_poverty.m_taker = taker;
+    m_setup.m_poverty.m_back  = back;
+    m_stage                   = StageE::PLAYING;
+    m_moves.clear();
+    m_game = rebuild( 0 );
+}
+
+std::array<std::vector<Card>, PlayerCount> Round::playedHands() const
+{
+    std::array<std::vector<Card>, PlayerCount> hands = m_hands;
+    const PovertyT                            &x     = m_setup.m_poverty;
+    if ( m_setup.m_kind != ReserveE::POVERTY || x.m_poor < 0 || x.m_taker < 0 )
+        return hands;
+    std::vector<Card> &poor = hands[ x.m_poor ], &taker = hands[ x.m_taker ];
+    if ( takeOut( poor, x.m_given ) )
+        taker.insert( taker.end(), x.m_given.begin(), x.m_given.end() );
+    if ( takeOut( taker, x.m_back ) )
+        poor.insert( poor.end(), x.m_back.begin(), x.m_back.end() );
+    for ( std::vector<Card> *hand : { &poor, &taker } )
+        std::sort( hand->begin(), hand->end(), []( Card a, Card b ) { return kindOf( a ) < kindOf( b ); } );
+    return hands;
 }
 
 void Round::begin( ReserveE reserve, GameTypeE type, std::uint64_t seed )
@@ -237,6 +342,8 @@ void Round::begin( ReserveE reserve, GameTypeE type, std::uint64_t seed )
     if ( chosen == wishes.end() && !wishes.empty() )
         chosen = wishes.begin();
     m_setup = SetupT();
+    m_stage = StageE::PLAYING;
+    m_moves.clear();
     if ( chosen != wishes.end() )
     {
         m_setup.m_kind    = ReserveE::SOLO;
@@ -249,10 +356,30 @@ void Round::begin( ReserveE reserve, GameTypeE type, std::uint64_t seed )
     }
     else
     {
+        // House rule Armut: the first from the left of the dealer. A bot with both Kreuz-Damen announces its wedding.
+        for ( int k = 0; k < PlayerCount && m_setup.m_poverty.m_poor < 0; ++k )
+        {
+            const int   seat   = ( leftOfDealer() + k ) % PlayerCount;
+            const auto &hand   = m_hands[ seat ];
+            const bool  bride  = std::count( hand.begin(), hand.end(), Card{ SuitE::CLUBS, RankE::QUEEN } ) == 2;
+            const bool  poor   = seat == 0 ? reserve == ReserveE::POVERTY : !bride;
+            if ( !poor || !mayPoverty( seat ) )
+                continue;
+            m_setup.m_kind           = ReserveE::POVERTY;
+            m_setup.m_soloist        = seat;
+            m_setup.m_leader         = leftOfDealer();
+            m_setup.m_poverty.m_poor = seat;
+            for ( const Card &c : hand )
+                if ( isTrump( c, GameTypeE::NORMAL ) )
+                    m_setup.m_poverty.m_given.push_back( c );
+            m_askSeed = seed;
+            m_game.reset();
+            askPoverty( 1 );
+            return;
+        }
         m_setup.m_kind   = reserve == ReserveE::SILENT ? ReserveE::SILENT : ReserveE::HEALTHY;
         m_setup.m_leader = leftOfDealer();
     }
-    m_moves.clear();
     m_game = rebuild( 0 );
 }
 
@@ -260,6 +387,8 @@ Game Round::rebuild( size_t count ) const
 {
     Game game = m_setup.m_kind == ReserveE::SOLO
                     ? Game::solo( m_rules, m_hands, m_setup.m_leader, m_setup.m_soloist, m_setup.m_type )
+                : m_setup.m_kind == ReserveE::POVERTY
+                    ? Game::armut( m_rules, playedHands(), m_setup.m_leader, m_setup.m_poverty )
                     : Game( m_rules, m_hands, m_setup.m_leader, m_setup.m_kind == ReserveE::SILENT );
     for ( size_t i = 0; i < count && i < m_moves.size(); ++i )
     {
@@ -344,6 +473,12 @@ void Round::finish()
     ++m_games;
     if ( m_setup.m_duty )
         m_soloDone[ m_setup.m_soloist ] = true;
+    // House rule: in a free list the Pflichtsoli begin anew after 24 games.
+    if ( !m_tournament && m_rules.m_duty && ++m_dutyGames >= TournamentGames )
+    {
+        m_dutyGames = 0;
+        m_soloDone  = {};
+    }
     // TSR 4.2.5: after a Pflichtsolo the same dealer deals again, after a forced one the next.
     m_dealAgain = m_setup.m_duty && !m_setup.m_shown;
     m_written   = true;
@@ -405,7 +540,10 @@ std::string Round::save() const
     for ( const bool d : m_soloDone )
         out << ' ' << d;
     out << "\nrules " << m_rules.m_nines << ' ' << m_rules.m_secondTenBeatsFirst << ' ' << m_rules.m_specialPoints << ' '
-        << m_rules.m_swines << ' ' << m_rules.m_swinesCovert << "\n";
+        << m_rules.m_swines << ' ' << m_rules.m_swinesCovert << ' ' << m_rules.m_karlchenCaught << ' '
+        << m_rules.m_hyper << ' ' << m_rules.m_duty << ' ' << m_rules.m_poverty << "\n";
+    if ( m_dutyGames > 0 )
+        out << "dutygames " << m_dutyGames << "\n";
     for ( int p = 0; p < PlayerCount; ++p )
     {
         out << "hand";
@@ -417,6 +555,14 @@ std::string Round::save() const
     {
         out << "setup " << static_cast<int>( m_setup.m_kind ) << ' ' << static_cast<int>( m_setup.m_type ) << ' '
             << m_setup.m_soloist << ' ' << m_setup.m_leader << ' ' << m_setup.m_duty << ' ' << m_setup.m_shown << "\n";
+        if ( m_setup.m_kind == ReserveE::POVERTY )
+        {
+            out << "poverty " << m_setup.m_poverty.m_taker;
+            for ( const auto *cards : { &m_setup.m_poverty.m_given, &m_setup.m_poverty.m_back } )
+                for ( const Card &c : *cards )
+                    out << ' ' << code( c );
+            out << "\n";
+        }
         out << "moves";
         for ( const MoveT &m : m_moves )
             if ( m.m_call )
@@ -494,7 +640,7 @@ bool Round::load( const std::string &text )
         }
         else if ( key == "rules" )
         {
-            int v[ 5 ] = {};
+            int v[ 9 ] = {}; // the last four since 1.5
             for ( int &x : v )
                 words >> x;
             r.m_rules.m_nines               = v[ 0 ] != 0;
@@ -502,6 +648,22 @@ bool Round::load( const std::string &text )
             r.m_rules.m_specialPoints       = v[ 2 ] != 0;
             r.m_rules.m_swines              = v[ 3 ] != 0;
             r.m_rules.m_swinesCovert        = v[ 4 ] != 0;
+            r.m_rules.m_karlchenCaught      = v[ 5 ] != 0;
+            r.m_rules.m_hyper               = v[ 6 ] != 0;
+            r.m_rules.m_duty                = v[ 7 ] != 0;
+            r.m_rules.m_poverty             = v[ 8 ] != 0;
+        }
+        else if ( key == "dutygames" )
+            words >> r.m_dutyGames;
+        else if ( key == "poverty" )
+        {
+            std::string rest;
+            words >> r.m_setup.m_poverty.m_taker;
+            std::getline( words, rest );
+            const std::vector<Card> cards = parseCards( rest );
+            const size_t            half  = cards.size() / 2;
+            r.m_setup.m_poverty.m_given.assign( cards.begin(), cards.begin() + half );
+            r.m_setup.m_poverty.m_back.assign( cards.begin() + half, cards.end() );
         }
         else if ( key == "hand" && hands < PlayerCount )
         {
@@ -513,7 +675,7 @@ bool Round::load( const std::string &text )
         {
             int kind = 0, type = 0, duty = 0, shown = 0;
             words >> kind >> type >> r.m_setup.m_soloist >> r.m_setup.m_leader >> duty >> shown;
-            r.m_setup.m_kind  = static_cast<ReserveE>( std::clamp( kind, 0, 2 ) );
+            r.m_setup.m_kind  = static_cast<ReserveE>( std::clamp( kind, 0, 3 ) );
             r.m_setup.m_type  = static_cast<GameTypeE>( type );
             r.m_setup.m_duty  = duty != 0;
             r.m_setup.m_shown = shown != 0;
@@ -550,8 +712,22 @@ bool Round::load( const std::string &text )
     for ( const auto &h : r.m_hands )
         if ( static_cast<int>( h.size() ) != r.m_rules.handSize() )
             return false;
+    if ( setup && r.m_setup.m_kind == ReserveE::POVERTY )
+    {
+        // The exchange must fit the hands.
+        PovertyT &x = r.m_setup.m_poverty;
+        x.m_poor    = r.m_setup.m_soloist;
+        if ( x.m_poor < 0 || x.m_poor >= PlayerCount || x.m_taker < 0 || x.m_taker >= PlayerCount ||
+             x.m_taker == x.m_poor )
+            return false;
+        std::vector<Card> poor = r.m_hands[ x.m_poor ], taker = r.m_hands[ x.m_taker ];
+        taker.insert( taker.end(), x.m_given.begin(), x.m_given.end() );
+        if ( x.m_given.size() != x.m_back.size() || !takeOut( poor, x.m_given ) || !takeOut( taker, x.m_back ) )
+            return false;
+    }
     if ( setup )
     {
+        r.m_stage = StageE::PLAYING;
         // Replay the moves; one that does not fit makes the text unreadable.
         Game game = r.rebuild( 0 );
         for ( MoveT &m : r.m_moves )

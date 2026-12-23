@@ -99,7 +99,9 @@ float App::freeCrib( RectT area )
     {
         ItemT item;
         item.m_count = line.m_out;
-        if ( line.m_swine )
+        if ( line.m_hyper )
+            item.m_word = m_ui.text( "crib.hyper" );
+        else if ( line.m_swine )
             item.m_word = m_ui.text( "crib.swines" );
         else if ( line.m_kinds > 1 )
             item.m_word = m_ui.text( "crib.jacks" );

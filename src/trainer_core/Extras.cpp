@@ -99,7 +99,7 @@ std::vector<TaskT> reviewTasks( const Course &course, const ProgressT &progress,
             t = course.next( key.substr( 7 ), rng.next() );
         else
             continue;
-        t.m_rules     = progress.m_rules;
+        t.m_rules     = lessonRules( progress.m_rules );
         t.m_lesson    = "review";
         t.m_reviewKey = key;
         tasks.push_back( t );

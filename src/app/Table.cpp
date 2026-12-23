@@ -35,11 +35,13 @@ std::vector<size_t> handOrder( const std::vector<doko::Card> &cards, const doko:
         return order;
     const doko::GameTypeE type   = game->type();
     const doko::Card      fox    = { doko::SuitE::DIAMONDS, doko::RankE::ACE };
+    const doko::Card      king   = { doko::SuitE::DIAMONDS, doko::RankE::KING };
     const bool            swines = game->swinesSeat() == 0 && doko::isTrump( fox, type );
+    const bool            hyper  = game->hyperSeat() == 0 && ( swines || game->swinesLive() );
     auto                  rank   = [&]( doko::Card c )
     {
         const int group = doko::followGroup( c, type );
-        const int top   = swines && c == fox ? 1000 : doko::strength( c, type );
+        const int top   = hyper && c == king ? 1001 : swines && c == fox ? 1000 : doko::strength( c, type );
         return ( group == doko::TrumpGroup ? 0 : 1 + group ) * 10000 - top;
     };
     std::stable_sort( order.begin(), order.end(),
@@ -453,6 +455,9 @@ std::vector<std::pair<int, std::string>> specialsOf( const doko::Game &g, bool &
     const int        position = ( t.m_winner - t.m_leader + doko::PlayerCount ) % doko::PlayerCount;
     if ( g.isOver() && t.m_cards[ position ] == karlchen )
         labels.push_back( { position, "free.mark.karlchen" } );
+    for ( int pos = 0; pos < doko::PlayerCount && g.isOver() && g.rules().m_karlchenCaught; ++pos )
+        if ( t.m_cards[ pos ] == karlchen && g.partyOf( t.playerAt( pos ) ) != side )
+            labels.push_back( { pos, "free.mark.karlchen_caught" } );
     ours = !labels.empty() && side == g.partyOf( 0 ) && known( t.m_winner );
     return labels;
 }

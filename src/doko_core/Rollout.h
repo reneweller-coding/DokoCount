@@ -34,7 +34,7 @@ struct RolloutT
 };
 
 /** @brief Plays a position out many times.
- *  @param[in] state the game so far (a normal game: no wedding, no solo)
+ *  @param[in] state the game so far (a normal game or an Armut: no wedding, no solo)
  *  @param[in] seat the player whose view counts, 0 to 3
  *  @param[in] games how many deals
  *  @param[in] seed the random numbers; the same seed gives the same result
@@ -96,5 +96,20 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &
  */
 RolloutT rolloutSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, GameTypeE type, int games,
                       std::uint64_t seed );
+
+/** @brief What taking the trumps of an Armut would bring: the other hands dealt at random many times so that the poor
+ *         player holds as many trumps as he said, the cards exchanged as a bot would, the game played by bots.
+ *  @param[in] rules the settings
+ *  @param[in] hand the hand of the one who thinks about it
+ *  @param[in] taker his seat
+ *  @param[in] poor the seat of the Armut
+ *  @param[in] given how many trumps are handed over
+ *  @param[in] leader who leads to the first trick
+ *  @param[in] games how many deals
+ *  @param[in] seed the random numbers
+ *  @return his average score
+ */
+double rolloutPoverty( const RulesT &rules, const std::vector<Card> &hand, int taker, int poor, int given, int leader,
+                       int games, std::uint64_t seed );
 
 } // namespace doko

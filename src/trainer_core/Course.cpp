@@ -61,8 +61,8 @@ TaskT Course::next( const std::string &id, std::uint64_t seed ) const
         return TaskT();
     const LessonStateT s = state( id );
     if ( s.m_testing || ( lesson->m_directTest && !s.m_mastered ) )
-        return makeTask( *lesson, lesson->m_mastery.m_rung, true, m_progress.m_rules, seed );
-    return makeTask( *lesson, s.m_rung, false, m_progress.m_rules, seed );
+        return makeTask( *lesson, lesson->m_mastery.m_rung, true, lessonRules( m_progress.m_rules ), seed );
+    return makeTask( *lesson, s.m_rung, false, lessonRules( m_progress.m_rules ), seed );
 }
 
 FeedbackT Course::submit( const TaskT &task, const std::vector<int> &answers, double seconds, int day )
@@ -269,6 +269,10 @@ std::string saveProgress( const ProgressT &progress )
     j[ "rules" ][ "specialPoints" ]      = progress.m_rules.m_specialPoints;
     j[ "rules" ][ "swines" ]             = progress.m_rules.m_swines;
     j[ "rules" ][ "swinesCovert" ]       = progress.m_rules.m_swinesCovert;
+    j[ "rules" ][ "karlchenCaught" ]     = progress.m_rules.m_karlchenCaught;
+    j[ "rules" ][ "hyper" ]              = progress.m_rules.m_hyper;
+    j[ "rules" ][ "duty" ]               = progress.m_rules.m_duty;
+    j[ "rules" ][ "poverty" ]            = progress.m_rules.m_poverty;
     for ( const auto &[ id, s ] : progress.m_lessons )
     {
         nlohmann::json l;
@@ -366,6 +370,10 @@ bool loadProgress( const std::string &text, ProgressT &progress )
             progress.m_rules.m_specialPoints       = j[ "rules" ].value( "specialPoints", true );
             progress.m_rules.m_swines              = j[ "rules" ].value( "swines", true );
             progress.m_rules.m_swinesCovert        = j[ "rules" ].value( "swinesCovert", true );
+            progress.m_rules.m_karlchenCaught      = j[ "rules" ].value( "karlchenCaught", false );
+            progress.m_rules.m_hyper               = j[ "rules" ].value( "hyper", false );
+            progress.m_rules.m_duty                = j[ "rules" ].value( "duty", false );
+            progress.m_rules.m_poverty             = j[ "rules" ].value( "poverty", false );
         }
         if ( j.contains( "lessons" ) )
             for ( const auto &[ id, l ] : j[ "lessons" ].items() )
@@ -557,8 +565,36 @@ std::string rulesKey( const doko::RulesT &rules, int level )
 {
     const int swines = !rules.m_swines ? 0 : rules.m_swinesCovert ? 2 : 1;
     return std::string( "n" ) + ( rules.m_nines ? "1" : "0" ) + " d" + ( rules.m_secondTenBeatsFirst ? "1" : "0" ) +
-           " s" + std::to_string( swines ) + " p" + ( rules.m_specialPoints ? "1" : "0" ) +
-           " L" + std::to_string( level );
+           " s" + std::to_string( swines ) + " p" + ( rules.m_specialPoints ? "1" : "0" ) + " L" +
+           std::to_string( level ) + ( rules.m_karlchenCaught || rules.m_hyper || rules.m_duty || rules.m_poverty ? " " : "" ) +
+           ( rules.m_karlchenCaught ? "k" : "" ) + ( rules.m_hyper ? "h" : "" ) + ( rules.m_duty ? "d" : "" ) +
+           ( rules.m_poverty ? "a" : "" );
+}
+
+bool readRulesKey( const std::string &key, doko::RulesT &rules, int &level )
+{
+    // "n0 d1 s2 p1 L3", and since 1.5 the letters of the added house rules after it: "n0 d1 s2 p1 L3 kha".
+    if ( key.size() < 14 || key[ 12 ] != 'L' || key[ 13 ] < '0' || key[ 13 ] >= '0' + doko::LevelCount )
+        return false;
+    auto has                    = [&]( char letter ) { return key.find( letter, 14 ) != std::string::npos; };
+    rules                       = doko::RulesT();
+    rules.m_nines               = key[ 1 ] == '1';
+    rules.m_secondTenBeatsFirst = key[ 4 ] == '1';
+    rules.m_swines              = key[ 7 ] != '0';
+    rules.m_swinesCovert        = key[ 7 ] == '2';
+    rules.m_specialPoints       = key[ 10 ] == '1';
+    rules.m_karlchenCaught      = has( 'k' );
+    rules.m_hyper               = has( 'h' );
+    rules.m_duty                = has( 'd' );
+    rules.m_poverty             = has( 'a' );
+    level                       = key[ 13 ] - '0';
+    return true;
+}
+
+doko::RulesT lessonRules( doko::RulesT rules )
+{
+    rules.m_karlchenCaught = rules.m_hyper = rules.m_duty = rules.m_poverty = false;
+    return rules;
 }
 
 void countGame( ProgressT &progress, const doko::Game &game, int level, int undos, int tips )

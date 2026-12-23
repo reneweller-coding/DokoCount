@@ -95,7 +95,18 @@ enum class ReserveE : std::uint8_t
 {
     HEALTHY, ///< gesund (with both Kreuz-Damen: the wedding is announced)
     SILENT,  ///< stille Hochzeit
-    SOLO     ///< a solo
+    SOLO,    ///< a solo
+    POVERTY  ///< house rule Armut: hand the few trumps over
+};
+
+/** Where the game stands before its first card. */
+enum class StageE : std::uint8_t
+{
+    RESERVE,   ///< the reservations are open
+    ASKED,     ///< Armut: the player is asked whether to take the trumps
+    RETURNING, ///< Armut: the player has taken them and chooses the cards to return
+    PLAYING,   ///< the game runs or is over
+    NOBODY     ///< Armut: nobody took the trumps, the same dealer deals again
 };
 
 /** How the game came about: the setup it can be dealt again from. */
@@ -103,10 +114,11 @@ struct SetupT
 {
     ReserveE  m_kind    = ReserveE::HEALTHY;  ///< the winning reservation
     GameTypeE m_type    = GameTypeE::NORMAL;  ///< the solo's kind
-    int       m_soloist = -1;                 ///< who plays the solo
+    int       m_soloist = -1;                 ///< who plays the solo or has the Armut
     int       m_leader  = 0;                  ///< who leads to the first trick
     bool      m_duty    = false;              ///< the solo is a Pflichtsolo
     bool      m_shown   = false;              ///< the Pflichtsolo was forced at the end of the round ("vorgeführt")
+    PovertyT  m_poverty;                      ///< the exchange of an Armut
 };
 
 /** One move: an announcement or a card. */
@@ -142,11 +154,22 @@ public:
      */
     int leftOfDealer() const { return ( m_dealer + 1 ) % PlayerCount; }
 
-    /** @brief Whether a player still owes the Pflichtsolo of the tournament round.
-     *  @param[in] seat 0 to 3
-     *  @return true in a tournament round before the player's Pflichtsolo
+    /** @brief Whether each player owes a Pflichtsolo: in a tournament round, or by the house rule in a free list.
+     *  @return true then
      */
-    bool owesSolo( int seat ) const { return m_tournament && !m_soloDone[ seat ]; }
+    bool dutyOn() const { return m_tournament || ( m_rules.m_duty && !m_practice ); }
+
+    /** @brief Whether a player still owes the Pflichtsolo of the round.
+     *  @param[in] seat 0 to 3
+     *  @return true before the player's Pflichtsolo where dutyOn()
+     */
+    bool owesSolo( int seat ) const { return dutyOn() && !m_soloDone[ seat ]; }
+
+    /** @brief Whether a player may declare an Armut: the house rule is on and he has at most PovertyTrumps trumps.
+     *  @param[in] seat 0 to 3
+     *  @return true then
+     */
+    bool mayPoverty( int seat ) const;
 
     /** @brief The player who must play the Pflichtsolo now (TSR 4.2.3: as many open Pflichtsoli as games left).
      *  @return 0 to 3, or -1
@@ -159,12 +182,34 @@ public:
     bool roundOver() const { return m_tournament && m_games >= TournamentGames; }
 
     /** @brief Starts the game from the player's reservation and the bots' (TSR 4.1.5 to 4.1.7: Pflichtsolo before
-     *         Lustsolo before a wedding, the front seat first).
+     *         Lustsolo before a wedding, the front seat first; an Armut by the house rule comes after the solos and
+     *         before a wedding). With an Armut the game may have to wait for the player, see m_stage.
      *  @param[in] reserve what the player says
      *  @param[in] type the player's solo
      *  @param[in] seed the bots' choices come from it
      */
     void begin( ReserveE reserve, GameTypeE type, std::uint64_t seed );
+
+    /** @brief The player's answer to an Armut (stage ASKED). After a no the next players are asked.
+     *  @param[in] take take the trumps
+     */
+    void answerPoverty( bool take );
+
+    /** @brief The cards the player returns for the trumps taken (stage RETURNING); the game begins then.
+     *  @param[in] cards as many as were handed over, from takenHand()
+     *  @return false when they are not (nothing changes then)
+     */
+    bool returnCards( const std::vector<Card> &cards );
+
+    /** @brief The player's hand together with the trumps of an Armut taken.
+     *  @return the cards
+     */
+    std::vector<Card> takenHand() const;
+
+    /** @brief The hands as they are played: the deal, after the exchange of an Armut.
+     *  @return the four hands
+     */
+    std::array<std::vector<Card>, PlayerCount> playedHands() const;
 
     /** @brief Plays a card for the player to play and records it.
      *  @param[in] card the card
@@ -229,10 +274,12 @@ public:
     int                                        m_games      = 0;     ///< the games written down
     std::array<int, PlayerCount>               m_totals     = {};    ///< the list's sums
     std::array<bool, PlayerCount>              m_soloDone   = {};    ///< the Pflichtsolo is played
+    int                                        m_dutyGames  = 0;     ///< free list with Pflichtsoli: games of these 24
     bool                                       m_dealAgain  = false; ///< the dealer deals again (after a Pflichtsolo)
     std::uint64_t                              m_seed       = 0;     ///< the deal's seed
     std::array<std::vector<Card>, PlayerCount> m_hands;              ///< the deal
     SetupT                                     m_setup;              ///< how the game came about
+    StageE                                     m_stage = StageE::RESERVE; ///< where it stands before the first card
     std::vector<MoveT>                         m_moves;              ///< the moves so far
     std::optional<Game>                        m_game;               ///< the game, once begun
     bool                                       m_written    = false; ///< the finished game is on the list
@@ -243,11 +290,25 @@ public:
     std::array<int, PlayerCount - 1>           m_cast       = { 0, 1, 2 }; ///< the characters in seats 1 to 3
 
 private:
+    /** @brief Asks the players after the one with the Armut in turn, until one takes the trumps, the player must
+     *         answer, or nobody is left.
+     *  @param[in] from the first to ask, 1 for the left neighbour of the Armut
+     */
+    void askPoverty( int from );
+
+    /** @brief The exchange of an Armut is done: the game begins.
+     *  @param[in] taker who took the trumps
+     *  @param[in] back the cards returned
+     */
+    void exchange( int taker, const std::vector<Card> &back );
+
     /** @brief The game from the setup and the first moves.
      *  @param[in] count how many moves
      *  @return the game
      */
     Game rebuild( size_t count ) const;
+
+    std::uint64_t m_askSeed = 0; ///< the bots' choices about an Armut come from it
 };
 
 /** @brief Whether a solo should be declared, and which (the strong bot's rollouts).

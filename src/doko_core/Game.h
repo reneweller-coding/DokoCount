@@ -43,7 +43,17 @@ enum class ContractE : std::uint8_t
     NORMAL,         ///< Normalspiel: the two Kreuz-Damen against the others
     WEDDING,        ///< angemeldete Hochzeit: the first other player to take a trick in tricks 1 to 3 is the partner
     SILENT_WEDDING, ///< stille Hochzeit: both Kreuz-Damen in one hand, played and scored as a Karo solo (TSR 4.4.5)
-    SOLO            ///< a solo: the soloist against the three others
+    SOLO,           ///< a solo: the soloist against the three others
+    POVERTY         ///< house rule Armut: who handed the trumps over and who took them against the two others
+};
+
+/** The exchange of an Armut (house rule): the trumps handed over and the cards returned for them. */
+struct PovertyT
+{
+    int               m_poor  = -1; ///< who had few trumps, -1: no Armut
+    int               m_taker = -1; ///< who took them, -1 while nobody has
+    std::vector<Card> m_given;      ///< the trumps handed over
+    std::vector<Card> m_back;       ///< the cards returned, as many
 };
 
 /** The announcements of a party, each including the ones below (TSR 6, 6.4.3). */
@@ -156,10 +166,31 @@ public:
     static Game solo( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount> &hands, int leader,
                       int soloist, GameTypeE type );
 
+    /** @brief An Armut (house rule): the two who exchanged cards are Re, against the two others; the special points
+     *         count as in a normal game.
+     *  @param[in] rules the settings
+     *  @param[in] hands the four hands after the exchange
+     *  @param[in] leader the player who leads to the first trick
+     *  @param[in] poverty who gave what to whom
+     *  @return the game
+     */
+    static Game armut( const RulesT &rules, const std::array<std::vector<Card>, PlayerCount> &hands, int leader,
+                       const PovertyT &poverty );
+
+    /** @brief The same game before its first card: the hands as dealt, the kind of game as it was declared.
+     *  @return the game at its start, without announcements
+     */
+    Game fromStart() const;
+
     /** @brief The settings.
      *  @return them
      */
     const RulesT &rules() const { return m_rules; }
+
+    /** @brief The exchange of an Armut.
+     *  @return it; m_poor is -1 in every other game
+     */
+    const PovertyT &poverty() const { return m_poverty; }
 
     /** @brief The trumps of the game.
      *  @return the kind of game
@@ -171,7 +202,7 @@ public:
      */
     ContractE contract() const { return m_contract; }
 
-    /** @brief The player with both Kreuz-Damen, or the soloist.
+    /** @brief The player with both Kreuz-Damen, the soloist, or in an Armut the one who took the trumps.
      *  @return the player, or -1 in a normal game
      */
     int declarer() const { return m_declarer; }
@@ -196,6 +227,16 @@ public:
      *  @return true when they are the highest trumps now
      */
     bool swinesLive() const { return m_rules.m_swinesLive; }
+
+    /** @brief The player with both Karo-Könige when the house rule Hyperschweine is on.
+     *  @return the player, or -1
+     */
+    int hyperSeat() const { return m_hyperSeat; }
+
+    /** @brief Whether the Hyperschweine are in force: the Schweine are, and their holder has shown one since.
+     *  @return true when the Karo-Könige are the highest trumps now
+     */
+    bool hyperLive() const { return m_rules.m_hyperLive; }
 
     /** @brief The cards a player still holds.
      *  @param[in] player 0 to 3
@@ -294,7 +335,7 @@ private:
     RulesT                                      m_rules;               ///< the settings
     GameTypeE                                   m_type     = GameTypeE::NORMAL; ///< the trumps
     ContractE                                   m_contract = ContractE::NORMAL; ///< how the game came about
-    int                                         m_declarer = -1;       ///< wedding player or soloist
+    int                                         m_declarer = -1;       ///< wedding player, soloist or taker of an Armut
     int                                         m_weddingTrick = -1;   ///< the trick that settled the wedding
     std::array<bool, PlayerCount>               m_re       = {};       ///< who is Re
     std::array<std::vector<Card>, PlayerCount>  m_hands;               ///< the cards still held
@@ -304,6 +345,8 @@ private:
     std::array<CallE, 2>                        m_calls    = {};       ///< the announcements of Re and Kontra
     std::array<bool, 2>                         m_partyOnTime = {};    ///< the party's Re or Kontra came in time as a first announcement
     int                                         m_swinesSeat  = -1;    ///< the holder of both Karo-Asse (house rule Schweine)
+    int                                         m_hyperSeat   = -1;    ///< the holder of both Karo-Könige (Hyperschweine)
+    PovertyT                                    m_poverty;             ///< the exchange of an Armut
     std::vector<CallEventT>                     m_callEvents;          ///< the announcements as made
 };
 

@@ -100,6 +100,14 @@ void botCalls( Game &game, const BotStyleT &style, Rng &rng );
  */
 bool strongHand( const std::vector<Card> &hand, GameTypeE type, const RulesT &rules, int ease );
 
+/** @brief The cards a bot returns for the trumps of an Armut: plain cards that make it void in a suit, no aces, and
+ *         low trumps only when the plain cards do not do.
+ *  @param[in] cards its hand with the trumps handed over
+ *  @param[in] count how many to return
+ *  @return the cards
+ */
+std::vector<Card> povertyReturn( std::vector<Card> cards, int count );
+
 /** @brief Deals and plays a whole game with four bots.
  *  @param[in] rules the settings
  *  @param[in] seed the deal and the choices come from it; the same seed gives the same game

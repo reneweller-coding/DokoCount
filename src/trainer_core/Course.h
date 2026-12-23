@@ -203,6 +203,21 @@ void noteDay( ProgressT &progress, int today );
  */
 std::string rulesKey( const doko::RulesT &rules, int level );
 
+/** @brief Reads a key made by rulesKey().
+ *  @param[in] key the key
+ *  @param[out] rules the settings
+ *  @param[out] level the opponents' level
+ *  @return false when it is none
+ */
+bool readRulesKey( const std::string &key, doko::RulesT &rules, int &level );
+
+/** @brief The settings for lessons, exercises and puzzles: the house rules added in 1.5 (Karlchen fangen,
+ *         Hyperschweine, Pflichtsoli, Armut) count in the free game only.
+ *  @param[in] rules the player's settings
+ *  @return the settings without them
+ */
+doko::RulesT lessonRules( doko::RulesT rules );
+
 /** @brief Counts a finished game for the player in seat 0 and updates the rating.
  *  @param[in,out] progress the progress
  *  @param[in] game the finished game

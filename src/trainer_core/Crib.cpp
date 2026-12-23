@@ -32,6 +32,13 @@ CribT cribSheet( const doko::Game &game, int seat )
     for ( const doko::TrickT &trick : game.tricks() )
         look( trick );
     look( game.current() );
+    if ( const int poor = game.poverty().m_poor; poor >= 0 )
+    {
+        // Armut: how many trumps went back was said aloud; the poor player has no others.
+        const auto &hand = game.hand( poor );
+        crib.m_void[ poor ][ doko::TrumpGroup ] =
+            std::none_of( hand.begin(), hand.end(), [&]( doko::Card c ) { return doko::isTrump( c, type ); } );
+    }
     for ( const doko::Card &card : game.hand( seat ) )
         ++own[ doko::kindOf( card ) ];
 
@@ -72,6 +79,14 @@ CribT cribSheet( const doko::Game &game, int seat )
         t.m_out  = 2 - played[ doko::kindOf( card ) ] - t.m_own;
         return t;
     };
+    const doko::Card king  = { doko::SuitE::DIAMONDS, doko::RankE::KING };
+    const bool       hyper = game.hyperLive() || ( swines && game.hyperSeat() == seat );
+    if ( hyper )
+    {
+        CribTrumpT t = line( king );
+        t.m_hyper    = true;
+        crib.m_high.push_back( t );
+    }
     if ( swines )
     {
         CribTrumpT t = line( fox );

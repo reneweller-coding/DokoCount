@@ -1196,6 +1196,33 @@ float App::morePage( RectT page, bool wide )
         m_ui.drawWrapped( m_ui.text( "set.note" ), panelX + 20.0f, ry + 2.0f, panelW - 40.0f, sub, theme::Soft );
     }
 
+    // More house rules, all off at first: they count in the free game only (trainer::lessonRules).
+    {
+        const float note = m_ui.measureWrapped( m_ui.text( "set.house.note" ), noteW, sub );
+        panel( 0, m_ui.text( "set.group.house" ), Ui::panelExtra( true ) + 4 * rowH + note + 8.0f );
+        const struct
+        {
+            const char *m_id;   ///< the row's texts
+            bool       &m_rule; ///< the rule
+        } all[] = { { "karlchen", rules.m_karlchenCaught },
+                    { "hyper", rules.m_hyper },
+                    { "duty", rules.m_duty },
+                    { "poverty", rules.m_poverty } };
+        for ( const auto &r : all )
+        {
+            const std::string id   = r.m_id;
+            const bool        idle = id == "hyper" && !rules.m_swines; // no Hyperschweine without Schweine
+            const int         v    = row( m_ui.text( "set.row." + id ),
+                                          m_ui.text( idle ? "set.sub.hyper0" : "set.sub." + id ), offOn, r.m_rule ? 1 : 0 );
+            if ( v != ( r.m_rule ? 1 : 0 ) )
+            {
+                r.m_rule = v == 1;
+                changed  = true;
+            }
+        }
+        m_ui.drawWrapped( m_ui.text( "set.house.note" ), panelX + 20.0f, ry + 2.0f, panelW - 40.0f, sub, theme::Soft );
+    }
+
     // Sound and music.
     {
         panel( 1, m_ui.text( "set.group.sound" ), Ui::panelExtra( true ) + 3 * rowH - 6.0f );

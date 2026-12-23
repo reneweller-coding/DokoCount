@@ -357,6 +357,13 @@ PartyView::PartyView( const Game &game, int seat )
             m_known[ p ] = p == game.declarer() ? PartyE::RE : PartyE::KONTRA;
         return;
     }
+    if ( contract == ContractE::POVERTY )
+    {
+        // Everybody saw who took the trumps.
+        for ( int p = 0; p < PlayerCount; ++p )
+            m_known[ p ] = game.partyOf( p );
+        return;
+    }
     if ( contract == ContractE::WEDDING )
     {
         m_known[ game.declarer() ] = PartyE::RE;
@@ -477,6 +484,29 @@ void botCalls( Game &game, const BotStyleT &style, Rng &rng )
         return;
     if ( strongHand( game.hand( seat ), game.type(), game.rules(), style.m_callEase ) && rng.chance( style.m_callChance ) )
         game.call( seat, CallE::PARTY );
+}
+
+std::vector<Card> povertyReturn( std::vector<Card> cards, int count )
+{
+    std::vector<Card> back;
+    for ( int i = 0; i < count && !cards.empty(); ++i )
+    {
+        std::array<int, SuitCount> length = {};
+        for ( const Card &c : cards )
+            if ( !isTrump( c, GameTypeE::NORMAL ) )
+                ++length[ static_cast<int>( c.m_suit ) ];
+        auto keep = [&]( Card c )
+        {
+            if ( isTrump( c, GameTypeE::NORMAL ) )
+                return 1000 + strength( c, GameTypeE::NORMAL );
+            return ( c.m_rank == RankE::ACE ? 100 : 0 ) + length[ static_cast<int>( c.m_suit ) ] * 20 - points( c );
+        };
+        const auto worst =
+            std::min_element( cards.begin(), cards.end(), [&]( Card a, Card b ) { return keep( a ) < keep( b ); } );
+        back.push_back( *worst );
+        cards.erase( worst );
+    }
+    return back;
 }
 
 Game playBotGame( const RulesT &rules, std::uint64_t seed, const BotStyleT &style )

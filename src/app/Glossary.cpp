@@ -160,9 +160,18 @@ void App::glossaryCard()
                                                                           : m_ui.text( glKey( id, "house" ) );
     // The house rule's state in the settings: the rules the lessons and the free game use now.
     const doko::RulesT &rules = m_progress.m_rules;
-    const bool          on    = entry->m_house == trainer::HouseRuleE::TEN      ? rules.m_secondTenBeatsFirst
-                                : entry->m_house == trainer::HouseRuleE::SWINES ? rules.m_swines
-                                                                                : !rules.m_nines;
+    bool                on    = false;
+    switch ( entry->m_house )
+    {
+    case trainer::HouseRuleE::NONE: break;
+    case trainer::HouseRuleE::TEN: on = rules.m_secondTenBeatsFirst; break;
+    case trainer::HouseRuleE::SWINES: on = rules.m_swines; break;
+    case trainer::HouseRuleE::NINES: on = !rules.m_nines; break;
+    case trainer::HouseRuleE::CAUGHT: on = rules.m_karlchenCaught; break;
+    case trainer::HouseRuleE::HYPER: on = rules.m_swines && rules.m_hyper; break;
+    case trainer::HouseRuleE::DUTY: on = rules.m_duty; break;
+    case trainer::HouseRuleE::POVERTY: on = rules.m_poverty; break;
+    }
     // The cards of the words the text uses, itself left out.
     std::vector<std::string> related = termsIn( text + " " + house, 8 );
     related.erase( std::remove( related.begin(), related.end(), id ), related.end() );

@@ -55,3 +55,11 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
 - **B2 (23.12.):** „Vier Farben“ unter „Anzeige“: Kreuz grün, Karo orange, auch auf dem Spickzettel.
 - **B3 (23.12.):** „Profile“ unter „Mehr“, bis zu acht. Jedes hat eigene Dateien; das gemessene Tempo des Geräts gilt
   für alle. Ein neues Profil beginnt mit Einführung und Einstufung.
+- **C (23.12.):** Vier Schalter unter „Weitere Hausregeln“, alle aus. Sie gelten nur im freien Spiel (auch geteilt,
+  außer dem Pflichtsolo), nicht in Lektionen, Übungen und Rätseln. Hyperschweine brauchen Schweine; ein Karo-König,
+  der vor den Schweinen fällt, ist gewöhnlich. Armut: Ein Solo geht vor, eine Hochzeit nicht; gefragt wird reihum ab
+  dem linken Nachbarn der Armut; die beiden sind Re, die Sonderpunkte zählen; danach gibt derselbe Geber noch einmal,
+  wenn niemand sie nimmt. Ein Bot nimmt sie, wenn sie ihm in 120 ausgespielten Verteilungen im Schnitt mindestens 0,3
+  Punkte bringt. In 260 Probespielen kam sie 34-mal vor, 30-mal nahm sie jemand, im Schnitt mit 3,4 Punkten Gewinn
+  (gegen die einfachen Bots; ob das am echten Tisch so günstig ist, ist offen).
+- **Fehler aus 1.4 behoben:** Ein Solo mit beiden Kreuz-Damen auf der Hand setzte die Auswertung als Hochzeit neu auf.

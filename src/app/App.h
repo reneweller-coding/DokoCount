@@ -272,6 +272,7 @@ struct SayT
     std::uint64_t        m_seed   = 0;     ///< the deal looked at
     int                  m_calls  = -1;    ///< the announcements seen of it (-1: no game looked at yet)
     bool                 m_swines = false; ///< the Schweine were in force when last looked
+    bool                 m_hyper  = false; ///< likewise the Hyperschweine
     std::vector<BubbleT> m_bubbles;        ///< the bubbles shown or still to come
 };
 
@@ -301,6 +302,7 @@ struct FreeT
     double                      m_dealAt   = -1.0; ///< when the deal shown began (-1: none shown, the hand lies open)
     double                      m_resultAt = -1.0; ///< when the result was first shown (the Augen bar fills from then)
     SayT                        m_say;             ///< the speech bubbles of the announcements
+    std::vector<bool>           m_giving;          ///< Armut: the cards of takenHand() chosen to be returned
 };
 
 /** @brief A character's medallion: a disc in its colour with its emblem, as at the free game's table (Table.cpp).
@@ -682,6 +684,16 @@ private:
      *  @param[in] type the player's solo
      */
     void beginFreeGame( doko::ReserveE reserve, doko::GameTypeE type );
+
+    /** @brief After the reservations or an answer to an Armut: the game begins, waits for the player, or is dealt
+     *         again because nobody took the trumps. */
+    void enterFreeGame();
+
+    /** @brief The Armut in the panel of the reservation: whether to take the trumps, or which cards to return.
+     *  @param[in] box the panel
+     *  @param[in] wide the landscape canvas
+     */
+    void freePoverty( RectT box, bool wide );
     /** @brief The bot's or the autoplay's move in the free game, timed for the device. */
     void freeBotMove();
     /** @brief Draws and handles the counting question during the game: a glass panel with round number keys.
@@ -699,6 +711,12 @@ private:
      *  @return the line
      */
     std::string rulesLine( const doko::RulesT &rules ) const;
+
+    /** @brief How many of the cards returned in an Armut are trumps, in words ("ohne Trumpf", "1 Trumpf zurück").
+     *  @param[in] g the game, an Armut
+     *  @return the words
+     */
+    std::string trumpsBack( const doko::Game &g ) const;
     /** @brief The free game's table and the player's cards and announcements. */
     void freeTable();
     /** @brief Notes a card just played on the free game's table, so that it glides in (Table.cpp). */

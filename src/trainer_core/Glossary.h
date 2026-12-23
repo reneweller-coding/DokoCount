@@ -33,7 +33,11 @@ enum class HouseRuleE
     NONE,   ///< none
     TEN,    ///< the second Herz-Zehn beats the first
     SWINES, ///< Schweine
-    NINES   ///< the deck without nines
+    NINES,  ///< the deck without nines
+    CAUGHT, ///< Karlchen fangen
+    HYPER,  ///< Hyperschweine
+    DUTY,   ///< Pflichtsoli in a free list
+    POVERTY ///< Armut
 };
 
 /** One card of the glossary. */

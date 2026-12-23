@@ -696,7 +696,7 @@ void App::startProbe()
     m_session          = SessionT();
     m_session.m_kind   = KindE::PROBE;
     m_session.m_lesson = "probe";
-    m_session.m_queue  = trainer::makeProbe( m_progress.m_rules, m_seed++ );
+    m_session.m_queue  = trainer::makeProbe( trainer::lessonRules( m_progress.m_rules ), m_seed++ );
     m_session.m_total  = static_cast<int>( m_session.m_queue.size() );
     m_screen           = ScreenE::SESSION;
     startTask();
@@ -721,7 +721,7 @@ void App::startDrill( const std::string &kind )
     m_session.m_kind   = KindE::DRILL;
     m_session.m_lesson = "drill";
     m_session.m_drill  = kind;
-    m_session.m_queue  = trainer::drillTasks( kind, m_progress.m_rules, m_seed++ );
+    m_session.m_queue  = trainer::drillTasks( kind, trainer::lessonRules( m_progress.m_rules ), m_seed++ );
     m_session.m_total  = static_cast<int>( m_session.m_queue.size() );
     m_screen           = ScreenE::SESSION;
     startTask();
@@ -846,7 +846,7 @@ void App::startTask()
         s.m_queue.erase( s.m_queue.begin() );
     }
     else if ( s.m_kind == KindE::DAILY )
-        s.m_task = trainer::makeDailyGame( m_progress.m_rules, today() );
+        s.m_task = trainer::makeDailyGame( trainer::lessonRules( m_progress.m_rules ), today() );
     else if ( s.m_kind == KindE::PUZZLE )
         s.m_task = trainer::puzzleTask( *s.m_puzzle );
     else

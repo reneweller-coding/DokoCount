@@ -105,10 +105,14 @@ bool beats( Card later, Card best, GameTypeE type, const RulesT &rules )
     const int bestGroup  = followGroup( best, type );
     if ( laterGroup != bestGroup )
         return laterGroup == TrumpGroup; // a trump takes a plain card; a discard never wins
-    // House rule Schweine: once in force, the Karo-Asse are above the Herz-Zehn (in games with Karo trumps).
+    // House rules Schweine and Hyperschweine: once in force, the Karo-Asse are above the Herz-Zehn and the
+    // Karo-Könige above them (in games with Karo trumps).
     if ( rules.m_swinesLive && ( type == GameTypeE::NORMAL || type == GameTypeE::SOLO_DIAMONDS ) && !( later == best ) )
     {
-        const Card fox = { SuitE::DIAMONDS, RankE::ACE };
+        const Card fox  = { SuitE::DIAMONDS, RankE::ACE };
+        const Card king = { SuitE::DIAMONDS, RankE::KING };
+        if ( rules.m_hyperLive && ( later == king || best == king ) )
+            return later == king;
         if ( later == fox )
             return true;
         if ( best == fox )

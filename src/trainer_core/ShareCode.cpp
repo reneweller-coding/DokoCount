@@ -107,7 +107,10 @@ std::optional<SharedGameT> readSigns( const std::string &signs )
     g.m_rules.m_specialPoints       = rules >> 2 & 1;
     g.m_rules.m_swines              = rules >> 3 & 1;
     g.m_rules.m_swinesCovert        = rules >> 4 & 1;
-    if ( rules >> 5 )
+    g.m_rules.m_karlchenCaught      = rules >> 5 & 1;
+    g.m_rules.m_hyper               = rules >> 6 & 1;
+    g.m_rules.m_poverty             = rules >> 7 & 1;
+    if ( rules >> 8 )
         return {}; // a rule this version does not know
     g.m_level = static_cast<int>( b.get( 3 ) );
     for ( int &c : g.m_cast )
@@ -151,7 +154,8 @@ std::string shareCode( const SharedGameT &game )
     BitsT               b;
     b.put( Version, 4 );
     b.put( ( r.m_nines ? 1u : 0u ) | ( r.m_secondTenBeatsFirst ? 2u : 0u ) | ( r.m_specialPoints ? 4u : 0u ) |
-               ( r.m_swines ? 8u : 0u ) | ( r.m_swinesCovert ? 16u : 0u ),
+               ( r.m_swines ? 8u : 0u ) | ( r.m_swinesCovert ? 16u : 0u ) | ( r.m_karlchenCaught ? 32u : 0u ) |
+               ( r.m_hyper ? 64u : 0u ) | ( r.m_poverty ? 128u : 0u ), // a Pflichtsolo is not shared, nor its rule
            12 );
     b.put( static_cast<std::uint64_t>( game.m_level ), 3 );
     for ( const int c : game.m_cast )

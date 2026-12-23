@@ -902,17 +902,12 @@ float App::statsPage( RectT page, bool wide )
                bool first = true;
                for ( const auto &[ key, g ] : rows )
                {
-                   if ( key.size() < 13 || key[ 12 ] != 'L' )
-                       continue;
-                   // The key is "n0 d1 s2 p1 L3" (trainer::rulesKey).
                    doko::RulesT rules;
-                   rules.m_nines               = key[ 1 ] == '1';
-                   rules.m_secondTenBeatsFirst = key[ 4 ] == '1';
-                   rules.m_swines              = key[ 7 ] != '0';
-                   rules.m_swinesCovert        = key[ 7 ] == '2';
-                   rules.m_specialPoints       = key[ 10 ] == '1';
-                   const std::string level     = key.substr( 13 );
-                   const std::string title     = rulesLine( rules ) + " · " + m_ui.text( "level." + level );
+                   int          played = 0;
+                   if ( !trainer::readRulesKey( key, rules, played ) )
+                       continue;
+                   const std::string title =
+                       rulesLine( rules ) + " · " + m_ui.text( "level." + std::to_string( played ) );
                    const int         n         = std::max( 1, g.m_games );
                    char              perGame[ 16 ];
                    std::snprintf( perGame, sizeof( perGame ), "%+.2f", static_cast<double>( g.m_score ) / n );

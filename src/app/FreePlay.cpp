@@ -223,6 +223,25 @@ void App::dealFreeGame()
     const std::uint64_t seed =
         static_cast<std::uint64_t>( std::time( nullptr ) ) * 31 + static_cast<std::uint64_t>( f.m_round.m_games ) + m_seed++;
     f.m_round.deal( m_progress.m_rules, m_options.automatic() ? f.m_round.m_games * 7919 + 13 : seed );
+    if ( m_options.m_autoplay && m_options.m_screen.rfind( "freearmut", 0 ) == 0 )
+        // Screenshots: a deal in which the player is asked to take an Armut, or (freearmutown…) has one.
+        for ( std::uint64_t s = 1; s < 2000; ++s )
+        {
+            doko::Round look = f.m_round;
+            look.m_dealAgain = true;
+            look.deal( m_progress.m_rules, s );
+            const bool own = m_options.m_screen.rfind( "freearmutown", 0 ) == 0;
+            if ( own != look.mayPoverty( 0 ) )
+                continue;
+            doko::Round tried = look;
+            tried.begin( own ? doko::ReserveE::POVERTY : doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL, s * 7 + 1 );
+            if ( tried.m_setup.m_kind == doko::ReserveE::POVERTY &&
+                 tried.m_stage == ( own ? doko::StageE::PLAYING : doko::StageE::ASKED ) )
+            {
+                f.m_round = look;
+                break;
+            }
+        }
     f.m_step       = 0;
     f.m_last.reset();
     f.m_tip.reset();
@@ -237,6 +256,8 @@ void App::dealFreeGame()
         m_ui.soundDeal();
     if ( m_options.m_autoplay && m_options.m_screen == "freedeal" )
         m_autoAt = m_now + 3.0; // the picture of the reservation: the autoplay waits a while after the deal
+    else if ( m_options.m_screen == "freearmutownhold" )
+        m_autoAt = m_now + 1000.0; // the reservation with an own Armut stays
     else if ( m_options.m_autoplay && !fast() )
         m_autoAt = m_now + 4.5; // a video: the deal, then a look at the hand
     saveRound();
@@ -246,6 +267,40 @@ void App::beginFreeGame( doko::ReserveE reserve, doko::GameTypeE type )
 {
     FreeT &f = m_free;
     f.m_round.begin( reserve, type, f.m_round.m_seed * 7 + 1 );
+    enterFreeGame();
+}
+
+void App::enterFreeGame()
+{
+    FreeT &f = m_free;
+    m_autoAt = m_now + pause( 0.05, 2.5 );
+    if ( f.m_round.m_stage == doko::StageE::ASKED || f.m_round.m_stage == doko::StageE::RETURNING )
+    {
+        // An Armut waits for the player's answer, or for the cards the player returns.
+        f.m_giving.assign( f.m_round.takenHand().size(), false );
+        return;
+    }
+    if ( f.m_round.m_stage == doko::StageE::NOBODY )
+    {
+        const bool shared = f.m_round.m_other.m_set;
+        if ( shared )
+            f.m_round.m_stage = doko::StageE::RESERVE; // a shared game has only this deal: another reservation
+        else
+            dealFreeGame();
+        m_toast      = m_ui.text( shared ? "free.poverty.nobody_shared" : "free.poverty.nobody" );
+        m_toastUntil = m_now + 3.5;
+        return;
+    }
+    const doko::PovertyT &x = f.m_round.m_setup.m_poverty;
+    if ( x.m_poor == 0 && !x.m_back.empty() )
+    {
+        // The player's own Armut: who takes it and what comes back.
+        std::string cards;
+        for ( const doko::Card &c : x.m_back )
+            cards += ( cards.empty() ? "" : ", " ) + cardName( c );
+        m_toast      = m_ui.text( "free.poverty.got", { seatName( x.m_taker ), cards } );
+        m_toastUntil = m_now + 5.0;
+    }
     f.m_step       = 1;
     f.m_botAt      = m_now + 0.6;
     f.m_asked      = 0;
@@ -269,7 +324,11 @@ std::string App::rulesLine( const doko::RulesT &rules ) const
     return m_ui.text( rules.m_nines ? "stats.nines" : "stats.no_nines" ) + " · " +
            m_ui.text( rules.m_secondTenBeatsFirst ? "stats.second_ten" : "stats.first_ten" ) + " · " +
            m_ui.text( "stats.swines" + std::to_string( swines ) ) + " · " +
-           m_ui.text( rules.m_specialPoints ? "stats.special" : "stats.no_special" );
+           m_ui.text( rules.m_specialPoints ? "stats.special" : "stats.no_special" ) +
+           ( rules.m_karlchenCaught ? " · " + m_ui.text( "set.row.karlchen" ) : "" ) +
+           ( rules.m_swines && rules.m_hyper ? " · " + m_ui.text( "set.row.hyper" ) : "" ) +
+           ( rules.m_duty ? " · " + m_ui.text( "set.row.duty" ) : "" ) +
+           ( rules.m_poverty ? " · " + m_ui.text( "set.row.poverty" ) : "" );
 }
 
 bool App::freeHead( RectT back, RectT title, const std::string &heading, bool big, const std::string &line,
@@ -361,7 +420,9 @@ void App::freeReserve()
 {
     FreeT               &f       = m_free;
     doko::Round         &r       = f.m_round;
-    const auto          &hand    = r.m_hands[ 0 ];
+    const bool           calm    = r.m_stage == doko::StageE::RESERVE; // no Armut under way
+    const bool           giving  = r.m_stage == doko::StageE::RETURNING;
+    const auto           hand    = giving ? r.takenHand() : r.m_hands[ 0 ];
     const doko::Card     queen   = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
     const bool           wedding = std::count( hand.begin(), hand.end(), queen ) == 2;
     const int            shown   = r.presented();
@@ -390,7 +451,7 @@ void App::freeReserve()
             levels.push_back( m_ui.text( "level." + std::to_string( i ) ) );
         const int level = choiceRow( { l.m_settings.m_x, l.m_settings.m_y, l.m_settings.m_w, rowH },
                                      m_ui.text( "play.level" ), levels, r.m_level,
-                                     ( !r.m_tournament || fresh ) && !r.m_practice );
+                                     ( !r.m_tournament || fresh ) && !r.m_practice && calm );
         if ( level != r.m_level )
         {
             r.m_level                            = level;
@@ -401,7 +462,7 @@ void App::freeReserve()
         const int mode = choiceRow( { l.m_settings.m_x, l.m_settings.m_y + rowH, l.m_settings.m_w, rowH },
                                     m_ui.text( "play.mode" ),
                                     { m_ui.text( "play.mode.free" ), m_ui.text( "play.mode.tournament" ) },
-                                    r.m_tournament ? 1 : 0, !r.m_practice );
+                                    r.m_tournament ? 1 : 0, !r.m_practice && calm );
         if ( mode != ( r.m_tournament ? 1 : 0 ) )
         {
             // A new list either way.
@@ -430,7 +491,7 @@ void App::freeReserve()
         std::string tag;
         if ( r.m_games > 0 && !r.m_practice )
             tag = m_ui.text( "free.list_points", { std::to_string( r.m_totals[ p ] ) } );
-        const bool duty = r.m_tournament && r.owesSolo( p );
+        const bool duty = r.owesSolo( p );
         if ( wide )
         {
             // A row: the medallion left, beside it the name, „gibt“, the style, the list and the duty.
@@ -476,7 +537,7 @@ void App::freeReserve()
         label += " · " + m_ui.text( "free.you_deal" );
     if ( r.m_games > 0 && !r.m_practice )
         label += " · " + m_ui.text( "free.list_points", { std::to_string( r.m_totals[ 0 ] ) } );
-    if ( r.m_tournament && r.owesSolo( 0 ) )
+    if ( r.owesSolo( 0 ) )
         label += " · " + m_ui.text( "free.duty_tag" );
     const float handSize = wide ? 20.0f : 24.0f;
     m_ui.draw( label, l.m_handLabel.m_x + l.m_handLabel.m_w * 0.5f, l.m_handLabel.m_y,
@@ -489,8 +550,20 @@ void App::freeReserve()
         freeHints( l.m_hint, false );
         return;
     }
-    const doko::Game normal( r.m_rules, r.m_hands, 0 );
-    freeHand( hand, fan, {}, {}, normal, nullptr );
+    auto hands = r.m_hands;
+    hands[ 0 ] = hand;
+    const doko::Game normal( r.m_rules, hands, 0 );
+    if ( giving )
+    {
+        // Armut: the cards to return are tapped; they stand up in the hand.
+        f.m_giving.resize( hand.size(), false );
+        const int hit    = freeHand( hand, fan, {}, f.m_giving, normal, nullptr, true );
+        const int chosen = static_cast<int>( std::count( f.m_giving.begin(), f.m_giving.end(), true ) );
+        if ( hit >= 0 && ( f.m_giving[ hit ] || chosen < static_cast<int>( r.m_setup.m_poverty.m_given.size() ) ) )
+            f.m_giving[ hit ] = !f.m_giving[ hit ];
+    }
+    else
+        freeHand( hand, fan, {}, {}, normal, nullptr );
 
     // The counting question's setting.
     {
@@ -508,14 +581,19 @@ void App::freeReserve()
         }
     }
     freeHints( l.m_hint, false );
+    if ( !calm )
+    {
+        freePoverty( l.m_choice, wide );
+        return;
+    }
 
-    // The reservation: gesund (the main action), a wedding, or a solo.
+    // The reservation: gesund (the main action), a wedding, an Armut, or a solo.
     const RectT  box   = l.m_choice;
     const float  pad   = 20.0f, inner = box.m_w - 2.0f * pad, x = box.m_x + pad;
     const float  text  = wide ? 18.0f : 21.0f;
     const float  mainH = wide ? 56.0f : 64.0f, soloH = wide ? 48.0f : 52.0f;
     float        y     = m_ui.panel( rectOf( box ), m_ui.text( "free.reserve" ) ) + 4.0f;
-    if ( r.m_tournament && shown < 0 )
+    if ( r.dutyOn() && shown < 0 )
     {
         std::string open;
         for ( int p = 0; p < doko::PlayerCount; ++p )
@@ -540,32 +618,40 @@ void App::freeReserve()
         y += m_ui.drawWrapped( m_ui.text( "free.shown_you" ), x, y, inner, text + 2.0f, theme::GoldText ) + 10.0f;
     else
     {
-        // In portrait a silent wedding sits beside the main action; in landscape below it.
-        const float mainW = wedding && !wide ? ( inner - 12.0f ) * 0.5f : inner;
+        // In portrait a silent wedding or an Armut sits beside the main action; in landscape below it.
+        const bool  poor  = r.mayPoverty( 0 );
+        const bool  autom = m_options.m_autoplay && m_now > m_autoAt;
+        const bool  say   = autom && m_options.m_screen.rfind( "freearmutown", 0 ) == 0; // the autoplay's Armut
+        const int   more  = ( wedding ? 1 : 0 ) + ( poor ? 1 : 0 );
+        const float mainW = !wide ? ( inner - more * 12.0f ) / ( 1.0f + more ) : inner;
         m_ui.preferFocus();
         if ( m_ui.pill( { x, y, mainW, mainH }, m_ui.text( wedding ? "free.wedding_announce" : "free.healthy" ),
                         PillE::PRIMARY, IconE::CHECK ) ||
-             ( m_options.m_autoplay && m_now > m_autoAt ) )
+             ( autom && !say ) )
         {
             m_autoAt = m_now + pause( 0.05, 0.5 );
             beginFreeGame( doko::ReserveE::HEALTHY, doko::GameTypeE::NORMAL );
             return;
         }
-        if ( wedding )
+        const float sideW = wide ? ( inner - ( more - 1 ) * 12.0f ) / std::max( 1, more ) : mainW;
+        for ( int i = 0; i < more; ++i )
         {
-            const Rectangle silent = wide ? Rectangle{ x, y + mainH + 12.0f, inner, soloH }
-                                          : Rectangle{ x + mainW + 12.0f, y, mainW, mainH };
-            if ( m_ui.pill( silent, m_ui.text( "free.wedding_silent" ), PillE::SECONDARY ) )
+            const bool      silent = wedding && i == 0;
+            const Rectangle at     = wide ? Rectangle{ x + i * ( sideW + 12.0f ), y + mainH + 12.0f, sideW, soloH }
+                                          : Rectangle{ x + ( i + 1 ) * ( mainW + 12.0f ), y, mainW, mainH };
+            if ( m_ui.pill( at, m_ui.text( silent ? "free.wedding_silent" : "free.poverty.announce" ),
+                            PillE::SECONDARY ) ||
+                 ( !silent && say ) )
             {
-                beginFreeGame( doko::ReserveE::SILENT, doko::GameTypeE::NORMAL );
+                beginFreeGame( silent ? doko::ReserveE::SILENT : doko::ReserveE::POVERTY, doko::GameTypeE::NORMAL );
                 return;
             }
-            if ( wide )
-                y += soloH + 12.0f;
         }
+        if ( wide && more > 0 )
+            y += soloH + 12.0f;
         y += mainH + 16.0f;
     }
-    const char *soloLine = !r.m_tournament ? "free.solo" : r.owesSolo( 0 ) ? "free.solo_duty" : "free.solo_lust";
+    const char *soloLine = !r.dutyOn() ? "free.solo" : r.owesSolo( 0 ) ? "free.solo_duty" : "free.solo_lust";
     m_ui.draw( m_ui.text( soloLine ), x, y, m_ui.fitted( m_ui.text( soloLine ), text, inner ), theme::Soft );
     y += text + 12.0f;
     const float colW = ( inner - 12.0f ) * 0.5f;
@@ -577,6 +663,74 @@ void App::freeReserve()
             beginFreeGame( doko::ReserveE::SOLO, Solos[ i ] );
             return;
         }
+}
+
+void App::freePoverty( RectT box, bool wide )
+{
+    FreeT                &f     = m_free;
+    doko::Round          &r     = f.m_round;
+    const doko::PovertyT &x     = r.m_setup.m_poverty;
+    const std::string     who   = seatName( x.m_poor ), count = std::to_string( x.m_given.size() );
+    const bool            one   = x.m_given.size() == 1;
+    const bool            autom = m_options.m_autoplay && m_now > m_autoAt && m_options.m_screen != "freearmutask" &&
+                       m_options.m_screen != "freearmutgive";
+    const float           pad   = 20.0f, inner = box.m_w - 2.0f * pad, left = box.m_x + pad;
+    const float           text  = wide ? 20.0f : 23.0f, mainH = wide ? 56.0f : 64.0f, sideH = wide ? 48.0f : 56.0f;
+    float                 y     = m_ui.panel( rectOf( box ), m_ui.text( "free.poverty.title", { who } ) ) + 4.0f;
+    if ( r.m_stage == doko::StageE::ASKED )
+    {
+        y += m_ui.drawWrapped( m_ui.text( one ? "free.poverty.ask1" : "free.poverty.ask", { who, count } ), left, y,
+                               inner, text, theme::Cream ) +
+             18.0f;
+        m_ui.preferFocus();
+        const bool take = m_ui.pill( { left, y, inner, mainH }, m_ui.text( "free.poverty.take" ), PillE::PRIMARY,
+                                     IconE::CHECK ) ||
+                          autom || ( m_options.m_autoplay && m_options.m_screen == "freearmutgive" );
+        const bool leave = m_ui.pill( { left, y + mainH + 12.0f, inner, sideH }, m_ui.text( "free.poverty.leave" ),
+                                      PillE::SECONDARY );
+        if ( take || leave )
+        {
+            r.answerPoverty( take );
+            enterFreeGame();
+        }
+        return;
+    }
+    // The cards to return: how many are chosen, how many of them are trumps (all will hear that), a suggestion.
+    const std::vector<doko::Card> hand = r.takenHand();
+    std::vector<doko::Card>       back;
+    int                           trumps = 0;
+    for ( size_t i = 0; i < hand.size() && i < f.m_giving.size(); ++i )
+        if ( f.m_giving[ i ] )
+        {
+            back.push_back( hand[ i ] );
+            trumps += doko::isTrump( hand[ i ], doko::GameTypeE::NORMAL ) ? 1 : 0;
+        }
+    y += m_ui.drawWrapped( m_ui.text( one ? "free.poverty.give1" : "free.poverty.give", { who, count } ), left, y, inner,
+                           text, theme::Cream ) +
+         12.0f;
+    y += m_ui.drawWrapped( m_ui.text( "free.poverty.chosen",
+                                      { std::to_string( back.size() ), count, std::to_string( trumps ) } ),
+                           left, y, inner, text, theme::GoldText ) +
+         18.0f;
+    const bool done = back.size() == x.m_given.size();
+    const bool give = m_ui.pill( { left, y, inner, mainH }, m_ui.text( "free.poverty.back" ), PillE::PRIMARY,
+                                 IconE::CHECK, done );
+    if ( m_ui.pill( { left, y + mainH + 12.0f, inner, sideH }, m_ui.text( "free.poverty.suggest" ), PillE::SECONDARY,
+                    IconE::BULB ) ||
+         ( autom && !done ) || ( m_options.m_autoplay && m_options.m_screen == "freearmutgive" && !done ) )
+    {
+        f.m_giving.assign( hand.size(), false );
+        for ( const doko::Card &c : doko::povertyReturn( hand, static_cast<int>( x.m_given.size() ) ) )
+            for ( size_t i = 0; i < hand.size(); ++i )
+                if ( hand[ i ] == c && !f.m_giving[ i ] )
+                {
+                    f.m_giving[ i ] = true;
+                    break;
+                }
+        return;
+    }
+    if ( done && ( give || autom ) && r.returnCards( back ) )
+        enterFreeGame();
 }
 
 void App::freeBotMove()
@@ -645,6 +799,7 @@ void App::freeSay()
         say.m_seed   = r.m_seed;
         say.m_calls  = calls;
         say.m_swines = g.swinesLive();
+        say.m_hyper  = g.hyperLive();
         if ( g.trickIndex() == 0 && g.current().m_played == 0 && calls == 0 && !r.m_practice )
         {
             if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
@@ -652,8 +807,15 @@ void App::freeSay()
                         "solo" );
             else if ( g.contract() == doko::ContractE::WEDDING )
                 bubble( g.declarer(), m_ui.text( "say.wedding" ), "wedding" );
+            else if ( g.contract() == doko::ContractE::POVERTY )
+            {
+                bubble( g.poverty().m_poor, m_ui.text( "say.poverty" ), "poverty" );
+                bubble( g.poverty().m_taker, m_ui.text( "say.take", { trumpsBack( g ) } ), "take" );
+            }
             if ( g.swinesLive() )
                 bubble( g.swinesSeat(), m_ui.text( "say.swines" ), "pigs" );
+            if ( g.hyperLive() )
+                bubble( g.hyperSeat(), m_ui.text( "say.hyper" ), "hyper" );
         }
         return;
     }
@@ -675,6 +837,18 @@ void App::freeSay()
     if ( g.swinesLive() && !say.m_swines )
         bubble( g.swinesSeat(), m_ui.text( "say.swines" ), "pigs" );
     say.m_swines = g.swinesLive();
+    if ( g.hyperLive() && !say.m_hyper )
+        bubble( g.hyperSeat(), m_ui.text( "say.hyper" ), "hyper" );
+    say.m_hyper = g.hyperLive();
+}
+
+std::string App::trumpsBack( const doko::Game &g ) const
+{
+    int trumps = 0;
+    for ( const doko::Card &c : g.poverty().m_back )
+        trumps += doko::isTrump( c, g.type() ) ? 1 : 0;
+    return trumps == 0 ? m_ui.text( "free.poverty.no_trump" )
+                       : m_ui.text( trumps == 1 ? "free.poverty.one_trump" : "free.poverty.trumps", { std::to_string( trumps ) } );
 }
 
 void App::freeSounds()
@@ -738,6 +912,8 @@ void App::freeTable()
     }
     if ( g.swinesLive() )
         chips.push_back( { m_ui.text( "free.swines" ), ChipE::GOLDEN } );
+    if ( g.hyperLive() )
+        chips.push_back( { m_ui.text( "say.hyper" ), ChipE::GOLDEN } );
     chips.push_back( { freeKind(), ChipE::NEUTRAL } );
     chipRows( m_ui, l.m_chips, chips, wide, wide ? 34.0f : 38.0f );
 
@@ -938,7 +1114,8 @@ void App::freeTable()
     if ( showingLast )
         return;
     // The autoplay of "freeaids" (for photos of the bubbles and the Spickzettel) waits while a bubble is shown.
-    if ( m_options.m_autoplay && m_options.m_screen == "freeaids" && !f.m_say.m_bubbles.empty() )
+    if ( m_options.m_autoplay && ( m_options.m_screen == "freeaids" || m_options.m_screen == "freearmutowntable" ) &&
+         !f.m_say.m_bubbles.empty() )
         return;
     const bool autoNow = m_options.m_autoplay && m_now > m_autoAt;
     if ( mine && !autoNow )
@@ -1174,6 +1351,9 @@ std::string App::freeKind() const
     if ( r.m_setup.m_kind == doko::ReserveE::SOLO )
         return m_ui.text( r.m_setup.m_duty ? "free.duty_of" : "ui.solo", { seatName( r.m_setup.m_soloist ) } ) + ": " +
                m_ui.text( soloKey( r.m_setup.m_type ) );
+    if ( g.contract() == doko::ContractE::POVERTY )
+        return m_ui.text( "free.poverty.kind", { seatName( g.poverty().m_poor ), seatName( g.poverty().m_taker ) } ) +
+               ", " + trumpsBack( g );
     if ( g.contract() == doko::ContractE::WEDDING )
         return m_ui.text( "free.wedding" );
     if ( g.contract() == doko::ContractE::SILENT_WEDDING )
@@ -1202,6 +1382,19 @@ std::string App::freeText() const
         for ( size_t i = 0; i < g.dealt( p ).size(); ++i )
             out << ( i ? ", " : "" ) << cardName( g.dealt( p )[ i ] );
         out << "\n";
+    }
+    if ( const doko::PovertyT &x = g.poverty(); x.m_poor >= 0 && !x.m_given.empty() )
+    {
+        auto list = [&]( const std::vector<doko::Card> &cards )
+        {
+            std::string s;
+            for ( const doko::Card &c : cards )
+                s += ( s.empty() ? "" : ", " ) + cardName( c );
+            return s;
+        };
+        out << "\n" << m_ui.text( "text.poverty", { seat( x.m_poor ), list( x.m_given ), seat( x.m_taker ),
+                                                    list( x.m_back ) } )
+            << "\n";
     }
     if ( !g.callEvents().empty() )
     {
@@ -1403,7 +1596,7 @@ void App::freeResult()
             note    = m_ui.text( "free.round_over", { std::to_string( place ), std::to_string( r.m_totals[ 0 ] ) } );
             noteInk = theme::GoldText;
         }
-        else if ( r.m_tournament )
+        else if ( r.dutyOn() )
             note = m_ui.text( "free.duty_mark" );
         const float noteSize = wide ? 17.0f : 19.0f, inner = box.m_w - 44.0f;
         const float noteH    = note.empty() ? 0.0f : m_ui.measureWrapped( note, inner, noteSize ) + 12.0f;
@@ -1417,7 +1610,7 @@ void App::freeResult()
             const std::string gain   = ( points > 0 ? "+" : "" ) + std::to_string( points );
             const Color       tone   = points > 0 ? theme::Mint : points < 0 ? theme::Amber : theme::Soft;
             const std::string total  = list ? m_ui.text( "free.list_points", { std::to_string( r.m_totals[ p ] ) } ) +
-                                                 ( r.m_tournament && r.m_soloDone[ p ] ? " (P)" : "" )
+                                                 ( r.dutyOn() && r.m_soloDone[ p ] ? " (P)" : "" )
                                             : std::string();
             if ( wide )
             {

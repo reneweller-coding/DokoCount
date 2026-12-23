@@ -93,23 +93,6 @@ std::string reasonFor( const doko::Game &before, const doko::Game &after, int se
     return {};
 }
 
-/** @brief The game of a finished one as it was dealt, before any card.
- *  @param[in] game the finished game
- *  @return the game at its start
- */
-doko::Game startOf( const doko::Game &game )
-{
-    const std::array<std::vector<doko::Card>, doko::PlayerCount> hands = { game.dealt( 0 ), game.dealt( 1 ),
-                                                                           game.dealt( 2 ), game.dealt( 3 ) };
-    const int leader = game.tricks().empty() ? 0 : game.tricks()[ 0 ].m_leader;
-    const doko::Card queen = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
-    const bool bride = game.declarer() >= 0 &&
-                       std::count( hands[ game.declarer() ].begin(), hands[ game.declarer() ].end(), queen ) == 2;
-    return game.contract() == doko::ContractE::SOLO && !bride
-               ? doko::Game::solo( game.rules(), hands, leader, game.declarer(), game.type() )
-               : doko::Game( game.rules(), hands, leader, game.contract() == doko::ContractE::SILENT_WEDDING );
-}
-
 /** @brief Makes the announcements of a finished game that were made at the replay's moment.
  *  @param[in] game the finished game
  *  @param[in,out] replay the game played again
@@ -184,7 +167,7 @@ std::string profileCategory( const std::string &key )
 
 doko::Game gameAt( const doko::Game &game, int cards )
 {
-    doko::Game replay = startOf( game );
+    doko::Game replay = game.fromStart();
     size_t     event  = 0;
     int        played = 0;
     for ( const doko::TrickT &t : game.tricks() )
@@ -203,7 +186,7 @@ GameReviewT reviewGame( const doko::Game &game, int seat, int samples, std::uint
 {
     GameReviewT review;
     // Replay the game card by card from the deal; judge each of the player's choices.
-    doko::Game    replay = startOf( game );
+    doko::Game    replay = game.fromStart();
     size_t        event  = 0;
     std::uint64_t moment = seed;
     for ( const doko::TrickT &t : game.tricks() )

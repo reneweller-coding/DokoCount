@@ -47,11 +47,12 @@ const std::vector<GlossaryEntryT> &glossary()
     static const std::vector<GlossaryEntryT> all = {
         { "trumpf", G::CARDS, H::SWINES },  { "fehl", G::CARDS, H::NINES },       { "dulle", G::CARDS, H::TEN },
         { "augen", G::CARDS, H::NINES },    { "volle", G::CARDS, H::NONE },       { "lusche", G::CARDS, H::NONE },
-        { "schweine", G::CARDS, H::SWINES }, { "bedienen", G::PLAY, H::NONE },    { "stich", G::PLAY, H::TEN },
+        { "schweine", G::CARDS, H::SWINES }, { "hyperschweine", G::CARDS, H::HYPER },
+        { "bedienen", G::PLAY, H::NONE },    { "stich", G::PLAY, H::TEN },
         { "schmieren", G::PLAY, H::NONE },  { "rekontra", G::PARTIES, H::NONE },  { "ansage", G::PARTIES, H::NINES },
         { "vorbehalt", G::GAMES, H::NONE }, { "hochzeit", G::GAMES, H::NONE },    { "solo", G::GAMES, H::NONE },
-        { "pflichtsolo", G::GAMES, H::NONE }, { "spielwert", G::SCORE, H::NONE }, { "doppelkopf", G::SCORE, H::NONE },
-        { "fuchs", G::SCORE, H::SWINES },   { "karlchen", G::SCORE, H::NONE },
+        { "pflichtsolo", G::GAMES, H::DUTY }, { "armut", G::GAMES, H::POVERTY }, { "spielwert", G::SCORE, H::NONE }, { "doppelkopf", G::SCORE, H::NONE },
+        { "fuchs", G::SCORE, H::SWINES },   { "karlchen", G::SCORE, H::CAUGHT },
     };
     return all;
 }

@@ -331,16 +331,8 @@ doko::Game botGame( const RulesT &rules, doko::Rng &rng, bool normal, double sol
 
 doko::Game replayPrefix( const doko::Game &game, int tricks )
 {
-    const std::array<std::vector<Card>, doko::PlayerCount> hands = { game.dealt( 0 ), game.dealt( 1 ), game.dealt( 2 ),
-                                                                     game.dealt( 3 ) };
-    const int  leader = game.tricks().empty() ? game.current().m_leader : game.tricks()[ 0 ].m_leader;
-    const Card queen  = { doko::SuitE::CLUBS, doko::RankE::QUEEN };
-    // A solo stays a solo; a wedding (both Kreuz-Damen in one hand) is dealt again as one and settles the same way.
-    const bool bride = game.declarer() >= 0 &&
-                       std::count( hands[ game.declarer() ].begin(), hands[ game.declarer() ].end(), queen ) == 2;
-    doko::Game copy = game.contract() == doko::ContractE::SOLO && !bride
-                          ? doko::Game::solo( game.rules(), hands, leader, game.declarer(), game.type() )
-                          : doko::Game( game.rules(), hands, leader, game.contract() == doko::ContractE::SILENT_WEDDING );
+    // A solo stays a solo; a wedding is dealt again as one and settles the same way.
+    doko::Game copy  = game.fromStart();
     size_t event = 0;
     for ( int t = 0; t < tricks && t < static_cast<int>( game.tricks().size() ); ++t )
     {

@@ -27,6 +27,7 @@ struct CribTrumpT
     int        m_out   = 0;     ///< copies in the other players' hands
     int        m_own   = 0;     ///< copies in the own hand
     bool       m_swine = false; ///< the Karo-Asse as Schweine: the highest trumps
+    bool       m_hyper = false; ///< the Karo-Könige as Hyperschweine: above the Schweine
 };
 
 /** The Spickzettel of one player at one moment of a game. */
@@ -42,7 +43,7 @@ struct CribT
     std::array<int, doko::SuitCount> m_suitOwn    = {}; ///< of them in the own hand
     std::array<int, doko::SuitCount> m_suitOut    = {}; ///< of them in the other players' hands
     /** Per player and group (the suits 0 to 3, doko::TrumpGroup for the trumps): the player did not follow a lead of
-     *  that group and so has none of it left. */
+     *  that group and so has none of it left (in an Armut also: the poor player's trumps are all played). */
     std::array<std::array<bool, doko::SuitCount + 1>, doko::PlayerCount> m_void = {};
 };
 

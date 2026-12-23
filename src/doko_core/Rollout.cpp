@@ -107,7 +107,40 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
     for ( const auto &cards : played )
         for ( const Card &c : cards )
             take( c );
-    const auto      shown    = voids( state );
+    auto            shown    = voids( state );
+    // An Armut: its two players know the cards that went between them; the others know how many of the returned
+    // cards are trumps, and those are all the trumps the poor player has.
+    std::array<std::vector<Card>, PlayerCount> sure;
+    int                                        poorTrumps = 0;
+    const int                                  poor       = state.poverty().m_poor; // -1 in other games
+    if ( poor >= 0 )
+    {
+        const PovertyT &x     = state.poverty();
+        auto            minus = []( std::vector<Card> from, const std::vector<Card> &cards )
+        {
+            for ( const Card &c : cards )
+                if ( const auto it = std::find( from.begin(), from.end(), c ); it != from.end() )
+                    from.erase( it );
+            return from;
+        };
+        if ( seat == x.m_taker )
+            sure[ poor ] = minus( x.m_back, played[ poor ] );
+        else if ( seat == poor )
+            sure[ x.m_taker ] = minus( minus( x.m_given, x.m_back ), played[ x.m_taker ] );
+        for ( const auto &cards : sure )
+            for ( const Card &c : cards )
+                take( c );
+        if ( seat != poor )
+        {
+            for ( const Card &c : x.m_back )
+                poorTrumps += isTrump( c, state.type() ) ? 1 : 0;
+            for ( const Card &c : played[ poor ] )
+                poorTrumps -= isTrump( c, state.type() ) ? 1 : 0;
+            if ( seat == x.m_taker )
+                poorTrumps = 0; // dealt above
+            shown[ poor ][ TrumpGroup ] = true;
+        }
+    }
     const auto      unlikely = softRules ? conclusions( state ) : std::vector<UnlikelyT>();
     const PartyView view( state, seat );
     std::array<std::optional<PartyE>, PlayerCount> known;
@@ -120,8 +153,18 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
         rng.shuffle( pool );
         std::array<int, PlayerCount> room = {};
         for ( int p = 0; p < PlayerCount; ++p )
-            room[ p ] = p == seat ? 0 : static_cast<int>( state.hand( p ).size() );
-        std::array<std::vector<Card>, PlayerCount> fresh;
+            room[ p ] = p == seat ? 0 : static_cast<int>( state.hand( p ).size() - sure[ p ].size() );
+        std::array<std::vector<Card>, PlayerCount> fresh = sure;
+        for ( int i = 0; i < poorTrumps; ++i )
+        {
+            const auto it =
+                std::find_if( pool.begin(), pool.end(), [&]( Card c ) { return isTrump( c, state.type() ); } );
+            if ( it == pool.end() )
+                break;
+            fresh[ poor ].push_back( *it );
+            pool.erase( it );
+            --room[ poor ];
+        }
         bool                                       ok = true;
         // The most constrained cards first would be better; random order with retries is enough here.
         for ( const Card &c : pool )
@@ -169,16 +212,19 @@ bool deal( const Game &state, int seat, Rng &rng, std::array<std::vector<Card>, 
                 keep *= u.m_weight;
         if ( keep < 1.0 && !rng.chance( keep ) && attempt < 50 )
             continue;
-        // Schweine in force: the other Karo-Ass is with their holder.
-        if ( state.swinesLive() && state.swinesSeat() >= 0 && state.swinesSeat() != seat )
+        // Schweine in force: the other Karo-Ass is with their holder; likewise the Karo-Könige as Hyperschweine.
+        auto withHolder = [&]( bool live, int holder, Card card )
         {
-            const Card fox = { SuitE::DIAMONDS, RankE::ACE };
-            for ( int p = 0; p < PlayerCount && ok; ++p )
-                if ( p != state.swinesSeat() && std::find( fresh[ p ].begin(), fresh[ p ].end(), fox ) != fresh[ p ].end() )
-                    ok = false;
-            if ( !ok )
-                continue;
-        }
+            if ( !live || holder < 0 || holder == seat )
+                return true;
+            for ( int p = 0; p < PlayerCount; ++p )
+                if ( p != holder && std::find( fresh[ p ].begin(), fresh[ p ].end(), card ) != fresh[ p ].end() )
+                    return false;
+            return true;
+        };
+        if ( !withHolder( state.swinesLive(), state.swinesSeat(), { SuitE::DIAMONDS, RankE::ACE } ) ||
+             !withHolder( state.hyperLive(), state.hyperSeat(), { SuitE::DIAMONDS, RankE::KING } ) )
+            continue;
         for ( int p = 0; p < PlayerCount; ++p )
         {
             hands[ p ] = played[ p ];
@@ -232,6 +278,8 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &
     const int leader = state.tricks().empty() ? state.current().m_leader : state.tricks()[ 0 ].m_leader;
     Game      game   = state.contract() == ContractE::SOLO
                            ? Game::solo( state.rules(), hands, leader, state.declarer(), state.type() )
+                       : state.contract() == ContractE::POVERTY
+                           ? Game::armut( state.rules(), hands, leader, state.poverty() )
                            : Game( state.rules(), hands, leader, state.contract() == ContractE::SILENT_WEDDING );
     size_t    event  = 0;
     bool      ok     = true;
@@ -269,9 +317,63 @@ std::optional<Game> sampleWorld( const Game &state, int seat, Rng &rng, double &
         game.call( e.m_player, e.m_level );
     }
     // A sample that turned the game into another kind (a wedding the real game is not) does not fit.
-    if ( !ok || game.contract() != state.contract() )
+    if ( !ok || game.contract() != state.contract() || game.hyperLive() != state.hyperLive() )
         return std::nullopt;
     return game;
+}
+
+double rolloutPoverty( const RulesT &rules, const std::vector<Card> &hand, int taker, int poor, int given, int leader,
+                       int games, std::uint64_t seed )
+{
+    std::vector<Card> trumps, plain;
+    std::vector<Card> rest = makeDeck( rules.m_nines );
+    for ( const Card &c : hand )
+        rest.erase( std::find( rest.begin(), rest.end(), c ) );
+    for ( const Card &c : rest )
+        ( isTrump( c, GameTypeE::NORMAL ) ? trumps : plain ).push_back( c );
+    const int size = rules.handSize();
+    if ( games <= 0 || static_cast<int>( trumps.size() ) < given || static_cast<int>( plain.size() ) < size - given )
+        return 0.0;
+    Rng    rng( seed );
+    double sum = 0.0;
+    for ( int g = 0; g < games; ++g )
+    {
+        rng.shuffle( trumps );
+        rng.shuffle( plain );
+        PovertyT x;
+        x.m_poor  = poor;
+        x.m_taker = taker;
+        x.m_given.assign( trumps.begin(), trumps.begin() + given );
+        std::array<std::vector<Card>, PlayerCount> hands;
+        hands[ poor ].assign( plain.begin(), plain.begin() + ( size - given ) );
+        std::vector<Card> others( trumps.begin() + given, trumps.end() );
+        others.insert( others.end(), plain.begin() + ( size - given ), plain.end() );
+        rng.shuffle( others );
+        size_t at = 0;
+        for ( int p = 0; p < PlayerCount; ++p )
+            if ( p != poor && p != taker )
+            {
+                hands[ p ].assign( others.begin() + at, others.begin() + at + size );
+                at += size;
+            }
+        hands[ taker ] = hand;
+        hands[ taker ].insert( hands[ taker ].end(), x.m_given.begin(), x.m_given.end() );
+        x.m_back = povertyReturn( hands[ taker ], given );
+        for ( const Card &c : x.m_back )
+        {
+            hands[ taker ].erase( std::find( hands[ taker ].begin(), hands[ taker ].end(), c ) );
+            hands[ poor ].push_back( c );
+        }
+        Game            game = Game::armut( rules, hands, leader, x );
+        const BotStyleT style;
+        while ( !game.isOver() )
+        {
+            botCalls( game, style, rng );
+            game.play( botCard( game, style, rng ) );
+        }
+        sum += game.score().m_playerScores[ taker ];
+    }
+    return sum / games;
 }
 
 RolloutT rolloutSolo( const RulesT &rules, const std::vector<Card> &hand, int seat, int leader, GameTypeE type, int games,
@@ -331,7 +433,7 @@ RolloutT rollout( const Game &state, int seat, int games, std::uint64_t seed )
     for ( int g = 0; g < games; ++g )
     {
         std::optional<Game> world = sampleWorld( state, seat, rng );
-        if ( !world || world->contract() != ContractE::NORMAL )
+        if ( !world || ( world->contract() != ContractE::NORMAL && world->contract() != ContractE::POVERTY ) )
             continue;
         const Game &game = *world;
         const std::uint64_t branchSeed = rng.next();
@@ -379,7 +481,7 @@ std::vector<double> rolloutCalls( const Game &state, int seat, const std::vector
     for ( int g = 0; g < games; ++g )
     {
         std::optional<Game> world = sampleWorld( state, seat, rng );
-        if ( !world || world->contract() != ContractE::NORMAL )
+        if ( !world || ( world->contract() != ContractE::NORMAL && world->contract() != ContractE::POVERTY ) )
             continue;
         ++found;
         // The same bots' choices in each branch (same seed), only the announcement differs.

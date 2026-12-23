@@ -27,7 +27,12 @@ struct RulesT
     bool m_specialPoints       = true;  ///< Fuchs, Doppelkopf, Karlchen, gegen die Alten (TSR 7.2.3)
     bool m_swines              = true;  ///< house rule: both Karo-Asse in one hand are Schweine, the highest trumps
     bool m_swinesCovert        = true;  ///< the Schweine may stay hidden until the first is played (else: before trick 1)
+    bool m_karlchenCaught      = false; ///< house rule: a Kreuz-Bube lost to the other party in the last trick is a point
+    bool m_hyper               = false; ///< house rule: both Karo-Könige in one hand beat the Schweine (needs m_swines)
+    bool m_duty                = false; ///< house rule: a Pflichtsolo for each player every 24 games of a free list
+    bool m_poverty             = false; ///< house rule Armut: a hand with few trumps may hand them over (PovertyTrumps)
     bool m_swinesLive          = false; ///< set by the game, not a setting: the Schweine are in force now
+    bool m_hyperLive           = false; ///< set by the game, not a setting: the Hyperschweine are in force now
 
     /** @brief The tournament rules of the TSR (without nines, as this program plays): first Herz-Zehn wins, no
      *         Schweine.
@@ -64,6 +69,8 @@ enum class GameTypeE : std::uint8_t
     SOLO_JACKS,    ///< Bubensolo
     SOLO_ACES      ///< Fleischloser, no trumps
 };
+
+constexpr int PovertyTrumps = 3; ///< house rule Armut: at most this many trumps, the Karo-Asse among them
 
 constexpr int TrumpGroup = 4; ///< the group of the trumps in followGroup(); the suits are 0 to 3
 
