@@ -10,5 +10,6 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPIL
 cmake --build "$BUILD" -j 8
 mkdir -p "$SRC/bin/linux"
 cp "$BUILD/DokoCount" "$SRC/bin/linux/"
-"$BUILD/doko_tests" > "$BUILD/tests.txt" 2>&1 && tail -2 "$BUILD/tests.txt"
+# The unit tests in their independent parts at once (doccheck runs on Windows, where Doxygen is).
+( cd "$BUILD" && ctest -R '^unit' --parallel 8 --output-on-failure )
 echo "built: $SRC/bin/linux/DokoCount"

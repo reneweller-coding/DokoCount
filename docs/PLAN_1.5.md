@@ -1,0 +1,37 @@
+# DokoCount 1.5: näher am echten Tisch
+
+Stand 23.12.2026. Renes Auftrag: alle Vorschläge vom 23.12. umsetzen („Bitte setze alles um“). Es gelten
+`CLAUDE.md`, `docs/PLAN.md` und für Aussehen und Bedienung `docs/PLAN_1.4.md`. Zahlen sind Startwerte. Direkt
+umgesetzt, ohne Subagenten.
+
+| Phase | Inhalt | Fertig, wenn |
+|---|---|---|
+| T | **Technik:** schneller Testlauf für den Alltag, der volle vor Veröffentlichungen; automatische Prüfung auf GitHub (Windows, Linux, Android); Symbol der Steam-Verknüpfung | Alltagstest unter 40 s; GitHub zeigt grün |
+| A1 | **Am lauten Tisch** (Lektion im Lehrgang Augen): Mitzählen, während die Figuren dazwischenreden | Lektion mit Stufen und Prüfung, Autoplay besteht sie |
+| A2 | **Rätsel des Tages:** gebautes Endspiel, offene Karten, genau eine beste Karte (exakter Löser), Ergebnis als Text teilbar | jeden Tag dasselbe Rätsel für alle; Lösung eindeutig geprüft |
+| A3 | **Warum hat … das gespielt?** Fremde Karten in der Auswertung antippen, Begründung aus den Grundsätzen | für jede Karte der Figuren ein ehrlicher Satz |
+| A4 | **Rückblick:** vor vier Wochen / heute, Zählquote und Wertung | auf der Statistikseite |
+| B1 | **Partie teilen:** Code mit Blatt, Figuren und Regeln; wer ihn eingibt, spielt dasselbe Blatt und vergleicht | Code eines Spiels ergibt auf jedem Gerät dasselbe Spiel |
+| B2 | **Vier-Farben-Blatt** (Karo orange, Kreuz grün) als Einstellung | alle Karten in beiden Fassungen lesbar |
+| B3 | **Mehrere Profile** auf einem Gerät | anlegen, wechseln, umbenennen, löschen mit Nachfrage |
+| C | **Mehr Hausregeln**, einzeln, Vorgabe aus: Karlchen fangen, Hyperschweine, Pflichtsolo in der freien Runde, Armut | Bots spielen sie regelgerecht; Tests je Regel |
+| D | **Signale und Konventionen** (Lehrgang Spiel), wählbar | Lektion nur, wenn die Konvention eingeschaltet ist |
+| E | Version 1.5.0: Handbuch, Versionshinweise, Pakete, Deck | wie P7 in 1.4 |
+
+## Festlegungen, die Rene prüfen soll
+
+Diese Regeln stehen nicht in den Turnierspielregeln (TSR); jede Runde hält sie anders. Gewählt ist jeweils eine
+verbreitete Fassung, ausgeschaltet als Vorgabe:
+
+- **Karlchen fangen:** Verliert eine Partei ihren Kreuz-Buben im letzten Stich an die andere, bekommt diese einen
+  Sonderpunkt.
+- **Hyperschweine:** Beide Karo-Könige in einer Hand stechen über die Schweine, sobald diese im Spiel sind.
+- **Pflichtsolo in der freien Runde:** wie im Turnier, jeder einmal in 24 Spielen.
+- **Armut:** Wer höchstens drei Trümpfe hat (Karo-Asse zählen mit), darf sie abgeben. Wer sie nimmt, gibt ebenso
+  viele Karten zurück und sagt, wie viele davon Trumpf sind; beide spielen zusammen gegen die anderen. Nimmt sie
+  niemand, wird neu gegeben.
+- **Konventionen:** nur, was der DDV als übliche Spielweise beschreibt, dazu die Farb-Anspiele des Essener Systems in
+  einer eigenen Lektion; beides einschaltbar.
+
+## Stand der Umsetzung
+

@@ -66,7 +66,7 @@ try {
         }
     }
     elseif ($Test) {
-        & ctest --preset $buildPreset
+        & ctest --preset $buildPreset --parallel $Jobs
         if ($LASTEXITCODE -ne 0) { throw "tests failed" }
     }
 } finally {

@@ -123,7 +123,12 @@ if( DOKO_BUILD_TESTS )
             target_link_libraries( doko_tests PRIVATE doko_core )
         endif()
         doko_warnings( doko_tests )
-        add_test( NAME unit COMMAND doko_tests )
+        # All tests, in independent parts that ctest runs at once: the two slowest cases come in eight parts, marked
+        # [slow1] to [slow8] in their names; "unit" is everything else, so each case runs exactly once.
+        add_test( NAME unit COMMAND doko_tests "-tce=*[slow?]*" )
+        foreach( part RANGE 1 8 )
+            add_test( NAME unit_slow${part} COMMAND doko_tests "-tc=*[slow${part}]*" )
+        endforeach()
     endif()
 
     # Command-line tools: one program per file in tools/*.cpp.

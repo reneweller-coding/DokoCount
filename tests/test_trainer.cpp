@@ -56,15 +56,25 @@ std::vector<int> wrongAnswers( const TaskT &task )
 
 } // namespace
 
-/** @brief Test: every lesson makes tasks whose answers fit their steps, the same from the same seed. */
-TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same from the same seed" )
+namespace
+{
+
+constexpr int SlowParts = 8; ///< the slow tests run in this many parts at once (CMakeLists.txt runs each as a test)
+
+/** @brief Every lesson makes tasks whose answers fit their steps, the same from the same seed.
+ *  @param[in] part the lessons whose place modulo SlowParts is this
+ */
+void checkLessonTasks( int part )
 {
     for ( const bool nines : { false, true } )
     {
         doko::RulesT rules;
         rules.m_nines = nines;
+        int place = 0;
         for ( const LessonT &lesson : lessons() )
         {
+            if ( place++ % SlowParts != part )
+                continue;
             // The rollouts and the strong bot's counts take a while: fewer seeds there.
             const bool          slow  = lesson.m_type == TaskTypeE::HAND_JUDGE || lesson.m_type == TaskTypeE::CARD_PLAY;
             // S7 is the slowest by far and has its own test: one seed here.
@@ -116,6 +126,56 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps, the same fro
                 }
         }
     }
+}
+
+} // namespace
+
+/** @brief Test: every lesson makes tasks whose answers fit their steps, the same from the same seed, part 1. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow1]" )
+{
+    checkLessonTasks( 0 );
+}
+
+/** @brief Test: the same, part 2. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow2]" )
+{
+    checkLessonTasks( 1 );
+}
+
+/** @brief Test: the same, part 3. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow3]" )
+{
+    checkLessonTasks( 2 );
+}
+
+/** @brief Test: the same, part 4. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow4]" )
+{
+    checkLessonTasks( 3 );
+}
+
+/** @brief Test: the same, part 5. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow5]" )
+{
+    checkLessonTasks( 4 );
+}
+
+/** @brief Test: the same, part 6. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow6]" )
+{
+    checkLessonTasks( 5 );
+}
+
+/** @brief Test: the same, part 7. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow7]" )
+{
+    checkLessonTasks( 6 );
+}
+
+/** @brief Test: the same, part 8. */
+TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow8]" )
+{
+    checkLessonTasks( 7 );
 }
 
 /** @brief Test: the deck questions of K1 know the numbers of the deck in use. */
@@ -338,8 +398,13 @@ TEST_CASE( "simulated learners: nobody stuck, success near the band, mistakes so
     CHECK( sorted > 0.85 * made );
 }
 
-/** @brief Test: a good simulated learner masters every lesson on its own, and play tasks get their answers. */
-TEST_CASE( "a good simulated learner masters every lesson on its own, and play tasks get their answers" )
+namespace
+{
+
+/** @brief A good simulated learner masters every lesson on its own.
+ *  @param[in] part the lessons whose place in the course modulo SlowParts is this
+ */
+void checkMastery( int part )
 {
     LearnerProfileT good;
     good.m_value   = 0.95;
@@ -349,13 +414,70 @@ TEST_CASE( "a good simulated learner masters every lesson on its own, and play t
     good.m_deck    = 0.93;
     good.m_learn   = 0.05;
     good.m_speed   = 0.5;
+    int place = 0;
     for ( const std::string &id : courseOrder() )
     {
+        if ( place++ % SlowParts != part )
+            continue;
         const SimReportT r = simulateCourse( good, 5, doko::RulesT(), 30, 20, { id } );
         INFO( id );
         CHECK( r.m_masteredDay.at( id ) >= 0 );
     }
-    // A played game: the other party's points are read from the game.
+}
+
+} // namespace
+
+/** @brief Test: a good simulated learner masters every lesson on its own, part 1. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow1]" )
+{
+    checkMastery( 0 );
+}
+
+/** @brief Test: the same, part 2. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow2]" )
+{
+    checkMastery( 1 );
+}
+
+/** @brief Test: the same, part 3. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow3]" )
+{
+    checkMastery( 2 );
+}
+
+/** @brief Test: the same, part 4. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow4]" )
+{
+    checkMastery( 3 );
+}
+
+/** @brief Test: the same, part 5. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow5]" )
+{
+    checkMastery( 4 );
+}
+
+/** @brief Test: the same, part 6. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow6]" )
+{
+    checkMastery( 5 );
+}
+
+/** @brief Test: the same, part 7. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow7]" )
+{
+    checkMastery( 6 );
+}
+
+/** @brief Test: the same, part 8. */
+TEST_CASE( "a good simulated learner masters every lesson on its own [slow8]" )
+{
+    checkMastery( 7 );
+}
+
+/** @brief Test: a played game: the other party's points are read from the game. */
+TEST_CASE( "play tasks get their answers from the game" )
+{
     TaskT task = makeTask( *findLesson( "A7" ), 3, false, doko::RulesT(), 9 );
     REQUIRE( task.m_play );
     const doko::Game game = playWithBot( task );
