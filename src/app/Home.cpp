@@ -621,13 +621,17 @@ float App::learnPage( RectT page, bool wide )
         std::string m_title; ///< its title (landscape)
         std::string m_sub;   ///< the line below (landscape)
         std::string m_word;  ///< its word (portrait)
-        int         m_what;  ///< what it starts: 0 daily, 1 repetition, 2 Meine Fehler, 3 Zählprobe, 4 training
+        int         m_what;  ///< what it starts: 0 daily, 1 repetition, 2 Meine Fehler, 3 Zählprobe, 4 training,
+                             ///< 5 the puzzle of the day
     };
     const trainer::TodoT t = trainer::todo( m_course, m_progress, today() );
     std::vector<SmallT>  small;
     if ( t.m_daily && next.m_kind != trainer::NextE::DAILY )
         small.push_back( { IconE::CALENDAR_STAR, m_ui.text( "daily.title" ), m_ui.text( "home.daily.open" ),
                            m_ui.text( "home.daily.short" ), 0 } );
+    if ( t.m_puzzle )
+        small.push_back( { IconE::BULB, m_ui.text( "puzzle.title" ), m_ui.text( "home.puzzle.open" ),
+                           m_ui.text( "home.puzzle.short" ), 5 } );
     if ( t.m_repeat > 0 && next.m_kind != trainer::NextE::REPEAT )
         small.push_back( { IconE::REPEAT, m_ui.text( "home.repeat.card" ),
                            m_ui.text( t.m_repeat == 1 ? "home.next.repeat1" : "home.next.repeat",
@@ -677,6 +681,7 @@ float App::learnPage( RectT page, bool wide )
                 case 1: startRepeat(); break;
                 case 2: startMistakes(); break;
                 case 3: startProbe(); break;
+                case 5: startPuzzle(); break;
                 default: startDrill( t.m_drill ); break;
                 }
         }
@@ -1002,6 +1007,10 @@ float App::playPage( RectT page, bool wide )
                m_ui.text( dailyDone ? "play.daily.done" : "play.daily.open" ),
                m_ui.text( dailyDone ? "play.daily.again" : "home.free.play" ), true ) )
         startDaily();
+    const bool solved = m_progress.m_puzzleDone == today();
+    if ( side( IconE::BULB, m_ui.text( "puzzle.title" ), m_ui.text( solved ? "play.puzzle.done" : "play.puzzle.open" ),
+               m_ui.text( solved ? "play.daily.again" : "play.puzzle.go" ), true ) )
+        startPuzzle();
     if ( side( IconE::TARGET_ARROW, m_ui.text( "home.mine.title" ),
                mine > 0 ? m_ui.text( mine == 1 ? "home.mine.sub1" : "home.mine.sub", { std::to_string( mine ) } )
                         : m_ui.text( "play.mine.none" ),

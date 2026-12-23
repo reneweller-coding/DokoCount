@@ -9,6 +9,7 @@
 #include "app/Layout.h"
 #include "app/Ui.h"
 
+#include "trainer_core/Puzzle.h"
 #include "trainer_core/Analysis.h"
 #include "trainer_core/Course.h"
 #include "trainer_core/Explain.h"
@@ -20,6 +21,7 @@
 #include "doko_core/Game.h"
 #include "doko_core/Round.h"
 
+#include <future>
 #include <array>
 #include <map>
 #include <memory>
@@ -130,7 +132,8 @@ enum class KindE
     DAILY,  ///< the game of the day
     REPEAT, ///< the repetition of due items
     DRILL,  ///< the training of one kind of mistake
-    MISTAKES ///< „Meine Fehler“: positions from the player's own games
+    MISTAKES, ///< „Meine Fehler“: positions from the player's own games
+    PUZZLE    ///< the puzzle of the day: the last tricks played out against the best play
 };
 
 /** The state of a memory technique's widget during a task. */
@@ -192,8 +195,11 @@ struct SessionT
     int                      m_scrolledAt = -1;           ///< and the question (reset on a change)
     std::string              m_guide;                     ///< E5: the sentence on the last trick (empty: none)
     int                      m_guideTrick = -1;           ///< E5: the trick it is about
+    double                   m_began      = 0.0;          ///< when the session began
     int                      m_talkSaid   = -1;           ///< A11: the step whose talk has sounded
     int                      m_talkReply  = -1;           ///< A11: the step whose question has been answered
+    std::optional<trainer::PuzzleT> m_puzzle;             ///< PUZZLE: how far it is solved
+    bool                     m_puzzleMissed = false;      ///< PUZZLE: the decision at hand was answered wrong before
 };
 
 /** One piece of the text column of a lesson's answer panel (Lesson.cpp). */
@@ -818,6 +824,20 @@ private:
     void startProbe();
     /** @brief Starts the game of the day. */
     void startDaily();
+
+    /** @brief Starts the puzzle of the day (prepared in the background since the app's start). */
+    void startPuzzle();
+
+    /** @brief Prepares today's puzzle on a thread of its own, unless it is there already. */
+    void preparePuzzle();
+
+    /** @brief The card chosen in the puzzle: a right one is played and answered, a wrong one leaves the position. */
+    void finishPuzzleMove();
+
+    /** @brief The puzzle's result as a line to share.
+     *  @return "DokoCount, Rätsel vom …"
+     */
+    std::string puzzleShare() const;
     /** @brief Starts the next task of the session. */
     void startTask();
     /** @brief Moves on after a step was shown or a question answered. */
@@ -1108,6 +1128,8 @@ private:
     Texture2D           m_titleArt = {};   ///< the title picture, loaded while the title screen is shown
     Texture2D           m_titleLogo = {};  ///< the logo over it
     SessionT            m_session;         ///< the session running
+    std::future<trainer::PuzzleT> m_puzzleJob;     ///< today's puzzle while it is being made (its thread is detached)
+    int                           m_puzzleDay = -1; ///< the day it is made for
     std::uint64_t       m_seed   = 1;      ///< the next task's seed
     double              m_now    = 0.0;    ///< the time of this frame
     float               m_logScroll = 0.0f; ///< how far the evening log's entries are scrolled

@@ -208,6 +208,7 @@ std::string App::sessionLine() const
     {
     case KindE::PROBE: return m_ui.text( "session.probe.line" );
     case KindE::DAILY: return m_ui.text( "session.daily.line" );
+    case KindE::PUZZLE: return m_ui.text( "session.puzzle.line" );
     case KindE::REPEAT: return m_ui.text( "session.repeat.line" );
     case KindE::MISTAKES: return m_ui.text( "session.mine.line" );
     case KindE::DRILL: return m_ui.text( "home.drill.sub", { m_ui.text( "drill." + s.m_drill ) } );
@@ -255,7 +256,7 @@ bool App::lessonHead( const LessonLayoutT &l, bool band )
                              : i == s.m_done ? BandE::CURRENT
                                              : BandE::OPEN );
     m_ui.progressBand( rectOf( l.m_band ), parts );
-    const std::string count = m_ui.text( "lesson.task", { std::to_string( std::min( s.m_done + 1, s.m_total ) ),
+    const std::string count = m_ui.text( s.m_kind == KindE::PUZZLE ? "puzzle.move" : "lesson.task", { std::to_string( std::min( s.m_done + 1, s.m_total ) ),
                                                           std::to_string( s.m_total ) } );
     const float       countSize = wide ? 17.0f : 20.0f;
     const float       right     = l.m_count.m_x + l.m_count.m_w;
@@ -731,8 +732,10 @@ int App::drawStage( const LessonLayoutT &l )
             }
             else if ( pick && q )
             {
-                const bool right = q->m_grade == trainer::GradeE::SET ? ( ( q->m_answer >> i ) & 1 ) != 0
-                                                                       : q->m_answer == i;
+                // The puzzle keeps its solution to itself after a wrong card.
+                const bool right = ( s.m_kind != KindE::PUZZLE || s.m_lastRight ) &&
+                                   ( q->m_grade == trainer::GradeE::SET ? ( ( q->m_answer >> i ) & 1 ) != 0
+                                                                        : q->m_answer == i );
                 if ( right )
                 {
                     rim   = theme::Mint;
@@ -1240,7 +1243,7 @@ std::string App::watchText() const
     case trainer::TaskTypeE::PLACEMENT:
         return m_ui.text( t.m_steps[ s.m_step ].m_kind == trainer::StepKindE::TRICK ? "ui.placement_count"
                                                                                      : "lesson.watch.count" );
-    default: return m_ui.text( "lesson.watch.any" );
+    default: return m_ui.text( s.m_kind == KindE::PUZZLE ? "puzzle.watch" : "lesson.watch.any" );
     }
 }
 
@@ -1286,8 +1289,8 @@ bool App::panelShow( RectT panel, bool turn )
         }
         return false;
     }
-    // The Einstieg's tricks (E4) are only looked at, not counted.
-    const bool look = t.m_type == trainer::TaskTypeE::BASICS;
+    // The Einstieg's tricks (E4) and the puzzle's are only looked at, not counted.
+    const bool look = t.m_type == trainer::TaskTypeE::BASICS || s.m_kind == KindE::PUZZLE;
     if ( turn )
     {
         pieces.push_back( headingPiece( m_ui.text( look ? "lesson.heading.look" : "lesson.heading.watch" ),
@@ -1550,12 +1553,16 @@ bool App::panelFeedback( RectT panel, bool &recount )
     }
     else
     {
-        const bool fits = m_ui.chipWidth( truth, IconE::ARROW_BACK_UP, k.m_chip ) <= in.m_w;
+        const bool secret = s.m_kind == KindE::PUZZLE; // it may be tried again
+        const bool fits   = !secret && m_ui.chipWidth( truth, IconE::ARROW_BACK_UP, k.m_chip ) <= in.m_w;
         pieces.push_back( chipPiece( fits ? truth : m_ui.text( "lesson.not_quite" ), k.m_chip, ChipE::AMBER,
                                      IconE::ARROW_BACK_UP ) );
-        if ( !fits )
+        if ( !fits && !secret )
             pieces.push_back( textPiece( truth, k.m_body, theme::AmberText, FontE::SEMIBOLD ) );
-        pieces.push_back( textPiece( m_ui.text( "lesson.yours", { answerText( q, given ) } ), k.m_small,
+        // Where several cards are right the answer is the number of the one chosen, the solution a mask.
+        const bool one  = q.m_grade == trainer::GradeE::SET && q.m_kind == trainer::AnswerE::CHOICE;
+        const int  mine = one ? ( given >= 0 && given < 31 ? 1 << given : 0 ) : given;
+        pieces.push_back( textPiece( m_ui.text( "lesson.yours", { answerText( q, mine ) } ), k.m_small,
                           theme::Soft ) );
     }
     if ( !s.m_explain.empty() )
@@ -1610,7 +1617,9 @@ bool App::panelFeedback( RectT panel, bool &recount )
         go = { foot.m_x + w + gap, foot.m_y, w, foot.m_h };
     }
     m_ui.preferFocus();
-    return m_ui.pill( rectOf( go ), m_ui.text( "ui.continue" ), PillE::PRIMARY, IconE::PLAYER_PLAY );
+    const bool again = s.m_kind == KindE::PUZZLE && !right; // the puzzle: the same position once more
+    return m_ui.pill( rectOf( go ), m_ui.text( again ? "puzzle.retry" : "ui.continue" ), PillE::PRIMARY,
+                      again ? IconE::REFRESH : IconE::PLAYER_PLAY );
 }
 
 void App::playFrame( const LessonLayoutT &l, bool autoNow )
@@ -2031,6 +2040,11 @@ void App::result()
                    ( trainer::isRight( qs[ i ], s.m_dailyAnswers[ i ] ) ? " (richtig)" : " (daneben)" );
         };
         share = m_ui.text( "daily.share", { date, tag( 0 ), tag( 1 ) } );
+    }
+    else if ( s.m_kind == KindE::PUZZLE && s.m_puzzle )
+        share = puzzleShare();
+    if ( !share.empty() )
+    {
         pieces.push_back( headingPiece( m_ui.text( "result.score" ), k.m_heading ) );
         pieces.push_back( textPiece( share, k.m_body + 2.0f, theme::Cream, FontE::MEDIUM, k.m_small ) );
         const RectT foot = takeBottom( in, k.m_pill, 12.0f );

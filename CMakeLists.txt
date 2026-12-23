@@ -126,7 +126,10 @@ if( DOKO_BUILD_TESTS )
         doko_warnings( doko_tests )
         # All tests, in independent parts that ctest runs at once: the two slowest cases come in eight parts, marked
         # [slow1] to [slow8] in their names; "unit" is everything else, so each case runs exactly once.
-        add_test( NAME unit COMMAND doko_tests "-tce=*[slow?]*" )
+        # The two longest of the others run beside them; the filters leave no test out.
+        set( DOKO_LONG_TESTS "*the tasks of S4*,*the levels and the rating*" )
+        add_test( NAME unit COMMAND doko_tests "-tce=*[slow?]*,${DOKO_LONG_TESTS}" )
+        add_test( NAME unit_long COMMAND doko_tests "-tc=${DOKO_LONG_TESTS}" )
         foreach( part RANGE 1 8 )
             add_test( NAME unit_slow${part} COMMAND doko_tests "-tc=*[slow${part}]*" )
         endforeach()

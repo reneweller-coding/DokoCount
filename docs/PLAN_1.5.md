@@ -35,3 +35,13 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
 
 ## Stand der Umsetzung
 
+- **T (23.12.):** Tests in elf parallelen Teilen, gut 30 s statt 80 s, keiner ausgelassen; GitHub prüft Windows, Linux
+  und die Android-Bibliothek. Das Symbol der Steam-Verknüpfung wartet darauf, dass Steam auf dem Deck beendet ist.
+- **A1 (23.12.):** Lektion A11 mit fünf Stufen: harmlose Sätze, Sätze mit Zahlen, Fragen am Tisch. Beim Durchblättern
+  hält eine offene Frage den nächsten Stich an. Die Stimmen dazu entstehen lokal.
+- **A2 (23.12.):** Rätsel des Tages unter „Lernen“ (kleine Kachel, sobald eine Lektion aus Einstieg oder Augen
+  gemeistert ist) und „Spielen“. Montag bis Mittwoch die letzten drei Stiche, sonst vier; am Wochenende drei
+  Entscheidungen statt zwei. Genau eine erste Karte gewinnt das Spiel, alle anderen verlieren es. Danach wird
+  ausgespielt, die anderen antworten perfekt. Ein Fehlversuch kostet nichts, er wird nur gezählt. Gerechnet wird immer
+  mit den voreingestellten Regeln, damit alle dasselbe Rätsel haben.
+- **Fehler aus 1.4 behoben:** Bei Fragen mit mehreren richtigen Karten nannte „Deine Antwort“ eine falsche Karte.

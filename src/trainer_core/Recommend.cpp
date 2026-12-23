@@ -150,6 +150,9 @@ TodoT todo( const Course &course, const ProgressT &progress, int today )
 {
     TodoT t;
     t.m_daily    = progress.m_dailyDone != today;
+    // The puzzle is for players who know the game: some lesson of the Einstieg or of the Augen mastered.
+    t.m_puzzle   = progress.m_puzzleDone != today && ( courseCount( course, 'A' ).m_mastered > 0 ||
+                                                     courseCount( course, 'E' ).m_mastered > 0 );
     t.m_repeat   = std::min( dueTasks( course, progress, today ), RepeatMost );
     t.m_mistakes = static_cast<int>( dueMistakes( progress.m_mistakes, today ).size() );
     t.m_probe    = probeDue( course, progress, today );

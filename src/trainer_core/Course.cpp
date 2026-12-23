@@ -296,6 +296,8 @@ std::string saveProgress( const ProgressT &progress )
     j[ "calibration" ] = progress.m_calibration;
     j[ "dailyDone" ]   = progress.m_dailyDone;
     j[ "dailyLog" ]    = progress.m_dailyLog;
+    j[ "puzzleDone" ]  = progress.m_puzzleDone;
+    j[ "puzzleLog" ]   = progress.m_puzzleLog;
     for ( const auto &[ key, g ] : progress.m_gameStats )
         j[ "gameStats" ][ key ] = { g.m_games, g.m_won,   g.m_score, g.m_augen, g.m_re,    g.m_solos,
                                     g.m_soloWon, g.m_calls, g.m_undos, g.m_tips, g.m_asked, g.m_askedRight,
@@ -394,6 +396,8 @@ bool loadProgress( const std::string &text, ProgressT &progress )
         progress.m_calibration = j.value( "calibration", std::vector<std::array<int, 2>>() );
         progress.m_dailyDone   = j.value( "dailyDone", -1 );
         progress.m_dailyLog    = j.value( "dailyLog", std::vector<std::array<int, 3>>() );
+        progress.m_puzzleDone  = j.value( "puzzleDone", -1 );
+        progress.m_puzzleLog   = j.value( "puzzleLog", std::vector<std::array<int, 3>>() );
         if ( j.contains( "gameStats" ) )
             for ( const auto &[ key, v ] : j[ "gameStats" ].items() )
             {

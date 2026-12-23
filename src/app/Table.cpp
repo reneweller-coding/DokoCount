@@ -58,7 +58,7 @@ std::string App::cardName( doko::Card card ) const
 std::string App::argText( const std::string &arg ) const
 {
     if ( arg.rfind( "party.", 0 ) == 0 || arg.rfind( "seat.", 0 ) == 0 || arg.rfind( "suit.", 0 ) == 0 ||
-         arg.rfind( "run.", 0 ) == 0 || arg.rfind( "e.", 0 ) == 0 )
+         arg.rfind( "run.", 0 ) == 0 || arg.rfind( "e.", 0 ) == 0 || arg.rfind( "puzzle.", 0 ) == 0 )
         return m_ui.text( arg );
     if ( arg.rfind( "card.", 0 ) == 0 )
         if ( const std::optional<doko::Card> c = doko::parseCard( arg.substr( 5 ) ) )

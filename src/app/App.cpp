@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <thread>
 
 #if defined( __ANDROID__ )
 #include <android_native_app_glue.h>
@@ -179,6 +180,8 @@ App::App( Ui &ui, const OptionsT &options )
         startProbe();
     else if ( m_options.m_lesson == "daily" )
         startDaily();
+    else if ( m_options.m_lesson == "puzzle" )
+        startPuzzle();
     else if ( m_options.m_lesson == "mine" || m_options.m_screen.rfind( "mine", 0 ) == 0 ) // minehand, mineask ...
         startMistakes();
     else if ( m_options.m_lesson == "repeat" )
@@ -188,6 +191,8 @@ App::App( Ui &ui, const OptionsT &options )
     else if ( !m_options.m_lesson.empty() && trainer::findLesson( m_options.m_lesson ) )
         startSession( m_options.m_lesson );
     m_shownScreen = m_screen; // the first screen comes without a fade
+    if ( !m_options.automatic() && m_progress.m_puzzleDone != today() )
+        preparePuzzle();
 }
 
 int App::today()
@@ -681,6 +686,91 @@ void App::startDaily()
     startTask();
 }
 
+void App::preparePuzzle()
+{
+    const int day = today();
+    if ( m_puzzleDay == day )
+        return;
+    m_puzzleDay = day;
+    // A detached thread: making it takes a second on a phone, and quitting must not wait for it.
+    std::packaged_task<trainer::PuzzleT()> task( [day]() { return trainer::makePuzzle( day ); } );
+    m_puzzleJob = task.get_future();
+    std::thread( std::move( task ) ).detach();
+}
+
+void App::startPuzzle()
+{
+    m_session          = SessionT();
+    m_session.m_kind   = KindE::PUZZLE;
+    m_session.m_lesson = "puzzle";
+    preparePuzzle();
+    m_session.m_puzzle = m_puzzleJob.valid() ? m_puzzleJob.get() : trainer::makePuzzle( today() );
+    m_puzzleDay        = -1; // taken; a second start makes it again
+    m_session.m_began  = m_now;
+    m_session.m_total  = trainer::puzzleDepth( m_session.m_puzzle->m_start );
+    m_screen           = ScreenE::SESSION;
+    startTask();
+}
+
+void App::finishPuzzleMove()
+{
+    SessionT               &s    = m_session;
+    trainer::PuzzleT       &p    = *s.m_puzzle;
+    const std::vector<std::string> &choices = s.m_task.m_questions.front().m_choices;
+    const int               at   = std::clamp( s.m_answers.empty() ? 0 : s.m_answers.back(), 0,
+                                               static_cast<int>( choices.size() ) - 1 );
+    if ( !trainer::puzzlePlay( p, *doko::parseCard( choices[ at ] ) ) )
+    {
+        // The same position again, without the tricks before it.
+        s.m_puzzleMissed = true;
+        p.m_shown        = static_cast<int>( p.m_now.tricks().size() );
+        startTask();
+        return;
+    }
+    s.m_results.push_back( s.m_puzzleMissed ? 0 : 1 );
+    s.m_right += s.m_puzzleMissed ? 0 : 1;
+    s.m_puzzleMissed = false;
+    ++s.m_done;
+    if ( !p.m_now.isOver() )
+    {
+        s.m_total = s.m_done + std::max( 1, trainer::puzzleDepth( p.m_now ) );
+        startTask();
+        return;
+    }
+    s.m_total = s.m_done;
+    const doko::PartyE own   = p.m_now.partyOf( 0 );
+    auto               sign  = []( int v ) { return ( v > 0 ? "+" : v < 0 ? "−" : "" ) + std::to_string( std::abs( v ) ); };
+    s.m_messages.push_back( m_ui.text( "puzzle.end", { m_ui.text( "party." + std::to_string( static_cast<int>( own ) ) ),
+                                                      std::to_string( p.m_now.pointsOf( own ) ),
+                                                      sign( trainer::puzzlePoints( p.m_best ) ),
+                                                      sign( trainer::puzzlePoints( p.m_missed ) ) } ) );
+    if ( m_progress.m_puzzleDone != today() )
+    {
+        m_progress.m_puzzleDone = today();
+        m_progress.m_puzzleLog.push_back( { today(), p.m_misses, static_cast<int>( m_now - s.m_began ) } );
+    }
+    const int clean = static_cast<int>( std::count_if( m_progress.m_puzzleLog.begin(), m_progress.m_puzzleLog.end(),
+                                                       []( const std::array<int, 3> &l ) { return l[ 1 ] == 0; } ) );
+    s.m_messages.push_back( m_ui.text( "puzzle.log", { std::to_string( m_progress.m_puzzleLog.size() ),
+                                                      std::to_string( clean ) } ) );
+    if ( m_progress.m_days.empty() || m_progress.m_days.back() != today() )
+        m_progress.m_days.push_back( today() );
+    m_screen      = ScreenE::RESULT;
+    m_celebrateAt = p.m_misses == 0 ? m_now : -1.0;
+    m_autoAt      = m_now + pause( 0.05, 6.0 );
+    save();
+}
+
+std::string App::puzzleShare() const
+{
+    char              date[ 32 ];
+    const std::time_t day = static_cast<std::time_t>( m_session.m_puzzle->m_day ) * 86400 + 43200;
+    std::strftime( date, sizeof( date ), "%d.%m.%Y", std::localtime( &day ) );
+    const int misses = m_session.m_puzzle->m_misses;
+    return m_ui.text( misses == 0 ? "puzzle.share0" : misses == 1 ? "puzzle.share1" : "puzzle.share",
+                      { date, std::to_string( misses ) } );
+}
+
 void App::startTask()
 {
     SessionT &s = m_session;
@@ -692,6 +782,8 @@ void App::startTask()
     }
     else if ( s.m_kind == KindE::DAILY )
         s.m_task = trainer::makeDailyGame( m_progress.m_rules, today() );
+    else if ( s.m_kind == KindE::PUZZLE )
+        s.m_task = trainer::puzzleTask( *s.m_puzzle );
     else
         s.m_task = m_course.next( s.m_lesson, m_seed++ );
     s.m_step     = 0;
@@ -798,6 +890,8 @@ void App::answer( int value )
                 if ( s.m_task.m_steps[ i ].m_counted && doko::points( s.m_task.m_steps[ i ].m_cards ) >= 40 )
                     s.m_doppelkopf = true;
     }
+    if ( s.m_kind == KindE::PUZZLE && !s.m_lastRight )
+        s.m_explain = m_ui.text( "puzzle.wrong" );
     if ( !q.m_explain.empty() )
     {
         std::vector<std::string> args;
@@ -824,6 +918,11 @@ void App::finishTask()
 {
     SessionT &s       = m_session;
     double    seconds = m_now - s.m_taskStart;
+    if ( s.m_kind == KindE::PUZZLE )
+    {
+        finishPuzzleMove();
+        return;
+    }
     if ( s.m_game && s.m_game->isOver() )
     {
         trainer::tricksAsSteps( s.m_task, *s.m_game );
@@ -999,6 +1098,7 @@ std::string App::sessionTitle() const
     const SessionT &s = m_session;
     return s.m_kind == KindE::PROBE      ? m_ui.text( "probe.title" )
            : s.m_kind == KindE::DAILY    ? m_ui.text( "daily.title" )
+           : s.m_kind == KindE::PUZZLE   ? m_ui.text( "puzzle.title" )
            : s.m_kind == KindE::REPEAT   ? m_ui.text( "home.repeat.title" )
            : s.m_kind == KindE::MISTAKES ? m_ui.text( "home.mine.title" )
            : s.m_kind == KindE::DRILL    ? m_ui.text( "home.drill", { m_ui.text( "drill." + s.m_drill ) } )

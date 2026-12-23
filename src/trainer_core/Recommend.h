@@ -89,6 +89,7 @@ int dueTasks( const Course &course, const ProgressT &progress, int today );
 struct TodoT
 {
     bool        m_daily    = false; ///< the game of the day is still open today
+    bool        m_puzzle   = false; ///< the puzzle of the day is still open today
     int         m_repeat   = 0;     ///< repetition tasks due (at most RepeatMost)
     int         m_mistakes = 0;     ///< positions of „Meine Fehler“ due
     bool        m_probe    = false; ///< the Zählprobe is due (probeDue())
