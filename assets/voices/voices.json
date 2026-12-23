@@ -88,6 +88,94 @@
     "take": 3,
     "seed": 475192294,
     "heard": "Na, das war nichts."
+   },
+   "poverty": {
+    "file": "greta_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.6,
+    "take": 3,
+    "seed": 475192294,
+    "heard": "Armut!"
+   },
+   "take": {
+    "file": "greta_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.85,
+    "take": 1,
+    "seed": 475190276,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "greta_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 1.06,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Hyperschweine!"
+   },
+   "p1": {
+    "file": "greta_de_p1.ogg",
+    "text": "Also, die neue Frisur vom Wirt – habt ihr die gesehen?",
+    "seconds": 3.34,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Also, die neue Frisur vom Wirt, habt ihr die gesehen?"
+   },
+   "p2": {
+    "file": "greta_de_p2.ogg",
+    "text": "Ich hab heute Kuchen mitgebracht, der steht hinten.",
+    "seconds": 2.42,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Ich habe heute Kuchen mitgebracht, der steht hinten."
+   },
+   "p3": {
+    "file": "greta_de_p3.ogg",
+    "text": "Mir ist so nach Tanzen, ehrlich!",
+    "seconds": 1.91,
+    "take": 1,
+    "seed": 475190276,
+    "heard": "Mir ist so nach Tanzen, ehrlich."
+   },
+   "n1": {
+    "file": "greta_de_n1.ogg",
+    "text": "Mein Sohn wird morgen schon zwölf!",
+    "seconds": 1.89,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Mein Sohn wird morgen schon zwölf."
+   },
+   "n2": {
+    "file": "greta_de_n2.ogg",
+    "text": "Der Bus kam zwanzig Minuten zu spät.",
+    "seconds": 2.3,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Der Bus kam 20 Minuten zu spät."
+   },
+   "n3": {
+    "file": "greta_de_n3.ogg",
+    "text": "Ich hab nur neun Euro dabei, reicht das?",
+    "seconds": 2.12,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Ich hab nur 9 Euro dabei, reicht das?"
+   },
+   "q1": {
+    "file": "greta_de_q1.ogg",
+    "text": "Soll ich das Fenster aufmachen?",
+    "seconds": 1.34,
+    "take": 2,
+    "seed": 475191285,
+    "heard": "Soll ich das Fenster aufmachen?"
+   },
+   "q2": {
+    "file": "greta_de_q2.ogg",
+    "text": "Kommst du Samstag auch zum Grillen?",
+    "seconds": 1.62,
+    "take": 1,
+    "seed": 475190276,
+    "heard": "Kommst du Samstag auch zum Grillen?"
    }
   }
  },
@@ -180,6 +268,94 @@
     "take": 2,
     "seed": 2107273020,
     "heard": "Hm, schade."
+   },
+   "poverty": {
+    "file": "anton_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.51,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Armut"
+   },
+   "take": {
+    "file": "anton_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.69,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "anton_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 1.0,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "anton_de_p1.ogg",
+    "text": "Früher haben wir hier noch bei Kerzenlicht gespielt.",
+    "seconds": 2.29,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Früher haben wir hier noch bei Kerzenlicht gespielt."
+   },
+   "p2": {
+    "file": "anton_de_p2.ogg",
+    "text": "Mein Knie sagt, es gibt bald Regen.",
+    "seconds": 1.94,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "Mein Knie sagt, es gibt bald Regen."
+   },
+   "p3": {
+    "file": "anton_de_p3.ogg",
+    "text": "So einen Tisch baut heute keiner mehr.",
+    "seconds": 1.86,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "So einen Tisch baut heute keiner mehr."
+   },
+   "n1": {
+    "file": "anton_de_n1.ogg",
+    "text": "Damals waren wir siebzehn am Stammtisch.",
+    "seconds": 2.08,
+    "take": 2,
+    "seed": 2107273020,
+    "heard": "Damals waren wir 17 am Stammtisch."
+   },
+   "n2": {
+    "file": "anton_de_n2.ogg",
+    "text": "Um elf muss ich aber wirklich nach Hause.",
+    "seconds": 1.98,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Um elf muss ich aber wirklich nach Hause."
+   },
+   "n3": {
+    "file": "anton_de_n3.ogg",
+    "text": "Ich habe drei Tage am Zaun gearbeitet.",
+    "seconds": 2.05,
+    "take": 1,
+    "seed": 2107272011,
+    "heard": "Ich habe drei Tage am Zaun gearbeitet."
+   },
+   "q1": {
+    "file": "anton_de_q1.ogg",
+    "text": "Hast du meine Brille gesehen?",
+    "seconds": 1.27,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Hast du meine Brille gesehen?"
+   },
+   "q2": {
+    "file": "anton_de_q2.ogg",
+    "text": "Trinkst du noch einen Tee mit?",
+    "seconds": 1.19,
+    "take": 3,
+    "seed": 2107274029,
+    "heard": "Trinkst du noch einen Tee mit?"
    }
   }
  },
@@ -272,6 +448,94 @@
     "take": 3,
     "seed": 1101452532,
     "heard": "Zu wenig Trumpf!"
+   },
+   "poverty": {
+    "file": "ilse_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.58,
+    "take": 1,
+    "seed": 1101450514,
+    "heard": "Amut!"
+   },
+   "take": {
+    "file": "ilse_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.7,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "ilse_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.84,
+    "take": 1,
+    "seed": 1101450514,
+    "heard": "Hyperschweine!"
+   },
+   "p1": {
+    "file": "ilse_de_p1.ogg",
+    "text": "Zack, zack, wir sind ja nicht zum Vergnügen hier!",
+    "seconds": 1.88,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Zack, zack, wir sind ja nicht zum Vergnügen hier."
+   },
+   "p2": {
+    "file": "ilse_de_p2.ogg",
+    "text": "Die Heizung ist wieder viel zu warm.",
+    "seconds": 1.55,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Die Heizung ist wieder viel zu warm."
+   },
+   "p3": {
+    "file": "ilse_de_p3.ogg",
+    "text": "Mein Hund frisst neuerdings Gurken. Gurken!",
+    "seconds": 2.14,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Mein Hund frisst neuerdings Gurken. Gurken!"
+   },
+   "n1": {
+    "file": "ilse_de_n1.ogg",
+    "text": "Ich bin heute schon vierzehn Kilometer gelaufen.",
+    "seconds": 1.95,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Ich bin heute schon 14 Kilometer gelaufen."
+   },
+   "n2": {
+    "file": "ilse_de_n2.ogg",
+    "text": "Dreißig Kartoffeln hab ich geschält, dreißig!",
+    "seconds": 2.28,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "30 Kartoffeln hab ich geschält, 30!"
+   },
+   "n3": {
+    "file": "ilse_de_n3.ogg",
+    "text": "Um zehn kommt noch die Nachbarin.",
+    "seconds": 1.31,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Um 10 kommt noch die Nachbarin."
+   },
+   "q1": {
+    "file": "ilse_de_q1.ogg",
+    "text": "Wem gehört das Auto in der Einfahrt?",
+    "seconds": 1.52,
+    "take": 3,
+    "seed": 1101452532,
+    "heard": "Wem gehört das Auto in der Einfahrt?"
+   },
+   "q2": {
+    "file": "ilse_de_q2.ogg",
+    "text": "Noch jemand Brezeln?",
+    "seconds": 1.07,
+    "take": 2,
+    "seed": 1101451523,
+    "heard": "Noch jemand brezeln?"
    }
   }
  },
@@ -364,6 +628,94 @@
     "take": 1,
     "seed": 501956404,
     "heard": "Na sowas."
+   },
+   "poverty": {
+    "file": "bruno_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.6,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Armut."
+   },
+   "take": {
+    "file": "bruno_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.78,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "bruno_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.85,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "bruno_de_p1.ogg",
+    "text": "Habt ihr den gehört? Kommt ein Fuchs in die Kneipe …",
+    "seconds": 3.04,
+    "take": 3,
+    "seed": 501958422,
+    "heard": "Habt ihr den gehört? Kommt ein Fuchs in die Kneipe."
+   },
+   "p2": {
+    "file": "bruno_de_p2.ogg",
+    "text": "Ha, was für ein Abend!",
+    "seconds": 1.5,
+    "take": 3,
+    "seed": 501958422,
+    "heard": "Ha, was für ein Abend!"
+   },
+   "p3": {
+    "file": "bruno_de_p3.ogg",
+    "text": "Das Bier ist heute besonders gut.",
+    "seconds": 1.89,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Das Bier ist heute besonders gut."
+   },
+   "n1": {
+    "file": "bruno_de_n1.ogg",
+    "text": "Ich nehm noch zwei Bier und einundzwanzig Nüsse!",
+    "seconds": 2.52,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Ich nehme noch 2 Bier und 21 Nüsse."
+   },
+   "n2": {
+    "file": "bruno_de_n2.ogg",
+    "text": "Fünfzehn Soli hab ich letzte Woche gespielt!",
+    "seconds": 2.47,
+    "take": 2,
+    "seed": 501957413,
+    "heard": "15 Soli habe ich letzte Woche gespielt."
+   },
+   "n3": {
+    "file": "bruno_de_n3.ogg",
+    "text": "Mein Boot ist acht Meter lang, acht!",
+    "seconds": 2.21,
+    "take": 3,
+    "seed": 501958422,
+    "heard": "Mein Boot ist acht Meter lang. Acht!"
+   },
+   "q1": {
+    "file": "bruno_de_q1.ogg",
+    "text": "Soll ich euch einen Witz erzählen?",
+    "seconds": 1.51,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Soll ich euch einen Witz erzählen?"
+   },
+   "q2": {
+    "file": "bruno_de_q2.ogg",
+    "text": "Wer zahlt die nächste Runde?",
+    "seconds": 1.43,
+    "take": 1,
+    "seed": 501956404,
+    "heard": "Wer zahlt die nächste Runde?"
    }
   }
  },
@@ -456,6 +808,94 @@
     "take": 2,
     "seed": 23243014,
     "heard": "Das üben wir noch."
+   },
+   "poverty": {
+    "file": "frieda_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.61,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "Armut"
+   },
+   "take": {
+    "file": "frieda_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.67,
+    "take": 2,
+    "seed": 23243014,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "frieda_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.79,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "frieda_de_p1.ogg",
+    "text": "In der Schule haben wir heute Vulkane gebaut.",
+    "seconds": 2.08,
+    "take": 2,
+    "seed": 23243014,
+    "heard": "In der Schule haben wir heute Vulkane gebaut."
+   },
+   "p2": {
+    "file": "frieda_de_p2.ogg",
+    "text": "Ordnung ist das halbe Leben, sage ich immer.",
+    "seconds": 2.21,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Ordnung ist das halbe Leben, sage ich immer."
+   },
+   "p3": {
+    "file": "frieda_de_p3.ogg",
+    "text": "Ich lese gerade ein wunderbares Buch über Bienen.",
+    "seconds": 2.29,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Ich lese gerade ein wunderbares Buch über Bienen."
+   },
+   "n1": {
+    "file": "frieda_de_n1.ogg",
+    "text": "Dreiundzwanzig Hefte muss ich noch korrigieren.",
+    "seconds": 2.15,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "23 Hefte muss ich noch korrigieren."
+   },
+   "n2": {
+    "file": "frieda_de_n2.ogg",
+    "text": "Sechs mal vier, das sitzt bei allen!",
+    "seconds": 1.98,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Sechs mal vier, das sitzt bei allen."
+   },
+   "n3": {
+    "file": "frieda_de_n3.ogg",
+    "text": "Auf Seite elf wird es richtig spannend.",
+    "seconds": 1.86,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Auf Seite 11 wird es richtig spannend."
+   },
+   "q1": {
+    "file": "frieda_de_q1.ogg",
+    "text": "Magst du lieber Tee oder Kaffee?",
+    "seconds": 1.76,
+    "take": 1,
+    "seed": 23242005,
+    "heard": "Magst du lieber Tee oder Kaffee?"
+   },
+   "q2": {
+    "file": "frieda_de_q2.ogg",
+    "text": "Hast du einen Stift für mich?",
+    "seconds": 1.16,
+    "take": 3,
+    "seed": 23244023,
+    "heard": "Hast du einen Stift für mich?"
    }
   }
  },
@@ -548,6 +988,94 @@
     "take": 1,
     "seed": 869872855,
     "heard": "Tja, Pech gehabt."
+   },
+   "poverty": {
+    "file": "konrad_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.47,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Armut"
+   },
+   "take": {
+    "file": "konrad_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.69,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "konrad_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.76,
+    "take": 3,
+    "seed": 869874873,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "konrad_de_p1.ogg",
+    "text": "Hm. Zieht hier.",
+    "seconds": 1.22,
+    "take": 3,
+    "seed": 869874873,
+    "heard": "Hm, zieht hier."
+   },
+   "p2": {
+    "file": "konrad_de_p2.ogg",
+    "text": "Redet nicht so viel.",
+    "seconds": 1.0,
+    "take": 2,
+    "seed": 869873864,
+    "heard": "Redet nicht so viel."
+   },
+   "p3": {
+    "file": "konrad_de_p3.ogg",
+    "text": "Früher war mehr Trumpf.",
+    "seconds": 1.05,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Früher war mehr Trumpf."
+   },
+   "n1": {
+    "file": "konrad_de_n1.ogg",
+    "text": "Vierzig Jahre im selben Betrieb. Vierzig.",
+    "seconds": 2.31,
+    "take": 3,
+    "seed": 869874873,
+    "heard": "40 Jahre im selben Betrieb. 40."
+   },
+   "n2": {
+    "file": "konrad_de_n2.ogg",
+    "text": "Der Angelschein kostet jetzt achtzehn Euro.",
+    "seconds": 2.06,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Der Angelschein kostet jetzt 18 Euro."
+   },
+   "n3": {
+    "file": "konrad_de_n3.ogg",
+    "text": "Fünf Uhr früh. Jeden Tag.",
+    "seconds": 1.86,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "5 Uhr früh. Jeden Tag."
+   },
+   "q1": {
+    "file": "konrad_de_q1.ogg",
+    "text": "Ist noch Suppe da?",
+    "seconds": 0.96,
+    "take": 3,
+    "seed": 869874873,
+    "heard": "Ist noch Suppe da?"
+   },
+   "q2": {
+    "file": "konrad_de_q2.ogg",
+    "text": "Machst du mal das Licht heller?",
+    "seconds": 1.13,
+    "take": 1,
+    "seed": 869872855,
+    "heard": "Machst du mal das Licht heller?"
    }
   }
  },
@@ -640,6 +1168,94 @@
     "take": 3,
     "seed": 1339010762,
     "heard": "Na, nächstes Mal."
+   },
+   "poverty": {
+    "file": "wilma_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.59,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Armut"
+   },
+   "take": {
+    "file": "wilma_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.8,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Ich nehme mit."
+   },
+   "hyper": {
+    "file": "wilma_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.89,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "wilma_de_p1.ogg",
+    "text": "Haha, stellt euch vor, ich hab mich ausgesperrt!",
+    "seconds": 2.62,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Haha, stellt euch vor, ich habe mich ausgesperrt."
+   },
+   "p2": {
+    "file": "wilma_de_p2.ogg",
+    "text": "Ich fahr morgen einfach ans Meer.",
+    "seconds": 1.57,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Ich fahr morgen einfach ans Meer."
+   },
+   "p3": {
+    "file": "wilma_de_p3.ogg",
+    "text": "Wer nichts wagt, kriegt auch keinen Nachtisch!",
+    "seconds": 2.43,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Wer nichts wagt, kriegt auch keinen Nachtisch."
+   },
+   "n1": {
+    "file": "wilma_de_n1.ogg",
+    "text": "Ich hab beim Bingo fünfundzwanzig Euro gewonnen!",
+    "seconds": 2.48,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Ich habe beim Bingo 25 Euro gewonnen."
+   },
+   "n2": {
+    "file": "wilma_de_n2.ogg",
+    "text": "Dreizehn ist übrigens meine Glückszahl.",
+    "seconds": 2.18,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "13 ist übrigens meine Glückszahl."
+   },
+   "n3": {
+    "file": "wilma_de_n3.ogg",
+    "text": "Sieben Koffer für ein Wochenende, na und?",
+    "seconds": 2.48,
+    "take": 1,
+    "seed": 1339008744,
+    "heard": "Sieben Koffer für ein Wochenende, na und?"
+   },
+   "q1": {
+    "file": "wilma_de_q1.ogg",
+    "text": "Wetten, dass es heute noch schneit?",
+    "seconds": 1.64,
+    "take": 3,
+    "seed": 1339010762,
+    "heard": "Wetten, dass es heute noch schneit?"
+   },
+   "q2": {
+    "file": "wilma_de_q2.ogg",
+    "text": "Gehst du mit mir zum Karaoke?",
+    "seconds": 1.44,
+    "take": 2,
+    "seed": 1339009753,
+    "heard": "Gehst du mit mir zum Karaoke?"
    }
   }
  },
@@ -732,6 +1348,94 @@
     "take": 3,
     "seed": 167126412,
     "heard": "Oh, tut mir leid."
+   },
+   "poverty": {
+    "file": "henning_de_poverty.ogg",
+    "text": "Armut!",
+    "seconds": 0.49,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Armut"
+   },
+   "take": {
+    "file": "henning_de_take.ogg",
+    "text": "Ich nehme mit.",
+    "seconds": 0.61,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Ich nehme mit,"
+   },
+   "hyper": {
+    "file": "henning_de_hyper.ogg",
+    "text": "Hyperschweine!",
+    "seconds": 0.84,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Hyperschweine"
+   },
+   "p1": {
+    "file": "henning_de_p1.ogg",
+    "text": "Äh, ich hab übrigens Kekse dabei.",
+    "seconds": 2.2,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Äh, ich hab übrigens Kekse dabei."
+   },
+   "p2": {
+    "file": "henning_de_p2.ogg",
+    "text": "Ich glaube, die Uhr da ist stehen geblieben.",
+    "seconds": 2.01,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Ich glaube, die Uhr da ist stehen geblieben."
+   },
+   "p3": {
+    "file": "henning_de_p3.ogg",
+    "text": "Entschuldigung, das war mein Fuß.",
+    "seconds": 1.93,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Entschuldigung, das war mein Fuß."
+   },
+   "n1": {
+    "file": "henning_de_n1.ogg",
+    "text": "Ich hab neunzehn Pflanzen auf dem Balkon.",
+    "seconds": 2.08,
+    "take": 3,
+    "seed": 167126412,
+    "heard": "Ich hab neunzehn Pflanzen auf dem Balkon."
+   },
+   "n2": {
+    "file": "henning_de_n2.ogg",
+    "text": "Mein Zug fährt um zweiundzwanzig Uhr zehn.",
+    "seconds": 2.25,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Mein Zug fährt um 22 Uhr 10."
+   },
+   "n3": {
+    "file": "henning_de_n3.ogg",
+    "text": "Es waren nur vier Leute im Kino.",
+    "seconds": 1.53,
+    "take": 2,
+    "seed": 167125403,
+    "heard": "Es waren nur vier Leute im Kino."
+   },
+   "q1": {
+    "file": "henning_de_q1.ogg",
+    "text": "Stört es, wenn ich leise summe?",
+    "seconds": 1.47,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Stört es, wenn ich leise summe?"
+   },
+   "q2": {
+    "file": "henning_de_q2.ogg",
+    "text": "Ist der Platz da noch frei?",
+    "seconds": 1.31,
+    "take": 1,
+    "seed": 167124394,
+    "heard": "Ist der Platz da noch frei?"
    }
   }
  }

@@ -105,6 +105,15 @@ Zeilen (ids englisch, nur für die Dateinamen):
 | pigs | Schweine! |
 | cheer | Bemerkung, wenn die eigene Partei gewinnt |
 | grumble | Bemerkung, wenn sie verliert |
+| poverty | Armut! (Hausregel, seit 1.5) |
+| take | Ich nehme mit. (die Armut) |
+| hyper | Hyperschweine! |
+| p1 bis p3 | Lektion A11 „Am lauten Tisch“: harmloser Satz |
+| n1 bis n3 | A11: Satz mit einer Zahl |
+| q1, q2 | A11: Frage an den Tisch |
+
+Die Sätze für A11 stehen je Figur in `tools/voices/talk.json`; `--talk` spricht sie und die drei Ausrufe der
+Hausregeln.
 
 | Figur | Art | Stimme (Beschreibung für VoiceDesign) | cheer | grumble |
 |---|---|---|---|---|
@@ -147,6 +156,13 @@ in allen Kandidaten bei 240–370 Hz (zu hoch, eher eine Frau oder ein Schreien)
 ruhigem Referenzsatz 83 Hz. ilse lag bei 304 Hz, kaum von greta zu unterscheiden; neu bei 256 Hz. Grundtöne der
 behaltenen Stimmen: bruno 83, konrad 96, anton 105, henning 140, frieda 233, ilse 256, wilma 266, greta 294 Hz.
 Angehört hat sie noch niemand.
+
+**Zeilen aus 1.5 (23.12.2026):** weitere 88 Dateien (8 Figuren × 8 Sätze für A11 und 3 Ausrufe), zusammen 1,18 MB;
+0,47 bis 3,34 s lang, Spitze höchstens −0,3 dBFS, im Mittel so laut wie die alten. Alle 264 Aufnahmen hat die
+Spracherkennung verstanden (Ähnlichkeit mindestens 0,8), nachgesprochen wurde nichts. Von den gewählten weicht nur
+ilse „Armut!“ (gehört „Amut!“) vom Text ab, sonst unterscheiden sich nur Schreibweisen wie „17“ und „hab“/„habe“.
+Damit sind es 176 Dateien, 1,9 MB. Spricht noch jemand, wenn der nächste Satz käme (schnelles Weiterblättern), bleibt
+der zweite stumm und nur seine Sprechblase steht da. Auch diese Zeilen hat noch niemand angehört.
 
 ### Neu machen
 
