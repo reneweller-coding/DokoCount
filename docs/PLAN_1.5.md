@@ -30,8 +30,8 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
 - **Armut:** Wer höchstens drei Trümpfe hat (Karo-Asse zählen mit), darf sie abgeben. Wer sie nimmt, gibt ebenso
   viele Karten zurück und sagt, wie viele davon Trumpf sind; beide spielen zusammen gegen die anderen. Nimmt sie
   niemand, wird neu gegeben.
-- **Konventionen:** nur, was der DDV als übliche Spielweise beschreibt, dazu die Farb-Anspiele des Essener Systems in
-  einer eigenen Lektion; beides einschaltbar.
+- **Konventionen:** nur, was der DDV als übliche Spielweise beschreibt; das Nachspiel in Kreuz und Pik in einer eigenen
+  Lektion; beides einschaltbar.
 
 ## Stand der Umsetzung
 
@@ -63,3 +63,16 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
   Punkte bringt. In 260 Probespielen kam sie 34-mal vor, 30-mal nahm sie jemand, im Schnitt mit 3,4 Punkten Gewinn
   (gegen die einfachen Bots; ob das am echten Tisch so günstig ist, ist offen).
 - **Fehler aus 1.4 behoben:** Ein Solo mit beiden Kreuz-Damen auf der Hand setzte die Auswertung als Hochzeit neu auf.
+- **D (23.12.):** Unter „Mehr“ der Kasten „Konventionen“. „Zeichen der Figuren“ (keine, nach Stufe, alle): bei „nach
+  Stufe“ alles wie bisher, die einfachen Figuren geben Zeichen, die starken spielen, was ihre Rechnung sagt.
+  „Nachspiel“ (Vorgabe aus) lässt die Figuren Kreuz oder Pik ein zweites Mal ausspielen, wenn der erste Lauf dafür
+  spricht, und zeigt die neue Lektion P9 „Noch einmal Kreuz oder Pik“ mit zwei Stufen und Prüfung.
+  **Abweichungen vom Plan:** Die Lektion steht im Lehrgang „Partner“ hinter P6 bis P8, nicht unter „Spiel“, und P6 bis
+  P8 bleiben immer sichtbar, weil sie schon veröffentlicht sind. Quelle ist das Skript des DDV (V. 10/09/17), Abschnitt
+  11; der Originaltext des Essener Systems lag nicht vor, darum trägt die Lektion seinen Namen nicht.
+  Die Grenzen des Skripts (bis 19 Augen Kontra, ab 29 Re) gelten für 48 Karten. Ohne Neunen zählt die App die
+  gefallenen Zehnen. Gemessen in 60000 Spielen der einfachen Bots, frei in der Farbe nach dem ersten Lauf: mit Neunen
+  bis 19 Augen Kontra 44 %, Re 30 %, ab 29 Augen Kontra 24 %, Re 54 %; ohne Neunen bei keiner Zehn (mit zweitem Ass)
+  Kontra 85 %, Re 53 %, bei beiden Zehnen Kontra 48 %, Re 69 %; bei einer Zehn kein klarer Unterschied. Das Nachspiel
+  kommt in 16 % der Spiele mit Neunen vor, in 5 % ohne, und kostet nichts Messbares; Zeichen kosten eine einfache
+  Figur 0,03 Punkte je Spiel, eine mittlere 0,07 (±0,10).

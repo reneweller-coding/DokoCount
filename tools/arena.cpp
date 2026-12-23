@@ -9,7 +9,8 @@
  *  announcements: the simple bot's), L1/r0 or L3/r0 (the simple bot without counting the suit runs), L1/t0.2 (it
  *  leads an ace from a run chance of 20 %), L3/b-0.15 (announcement margins 0.15 lower), L3/o0.5 (in the studied
  *  seat a solo worth 0.5 more than a normal game), L3/k0.3 (reading the announcements), L0/y0 (the beginner's
- *  slips are any card).
+ *  slips are any card), L1/z0 (no conventions), L3/z2 (the signs of the conventions always), L1/f1 (Kreuz and Pik led
+ *  again after their first run).
  *
  *  Duplicate play: every deal is played once with four B, and four more times with A in one seat and B in the
  *  others. A's gain is his seat's score minus B's score in the same seat of the same deal; the good and bad hands
@@ -54,6 +55,7 @@ struct PlayerT
     double         m_callBias = 0.0;  ///< added to the margins of the strong announcements
     double         m_soloMargin = -1.0; ///< in the studied seat: play a solo worth this much more, -1: never
     StrongOptionsT m_options;       ///< the strong bot's settings
+    HabitsT        m_habits;        ///< how it keeps to the conventions
 };
 
 /** @brief Reads a player like "L3/m0.5/e4".
@@ -94,7 +96,13 @@ PlayerT parse( const std::string &text )
             p.m_typical = value != 0.0;
         else if ( key == 'k' )
             p.m_options.m_callMiss = value;
+        else if ( key == 'z' )
+            p.m_habits.m_signs = static_cast<SignsE>( static_cast<int>( value ) );
+        else if ( key == 'f' )
+            p.m_habits.m_followUp = value != 0.0;
     }
+    p.m_options.m_model.m_conventions = p.m_habits.m_signs != SignsE::NONE;
+    p.m_options.m_model.m_followUp    = p.m_habits.m_followUp;
     return p;
 }
 
@@ -115,7 +123,10 @@ void move( Game &game, const PlayerT &p, std::uint64_t moment )
             Rng rng( moment );
             botCalls( game, BotStyleT(), rng );
         }
-        game.play( strongCard( game, samples, moment, p.m_options ) );
+        BotStyleT asked     = p.m_options.m_model;
+        asked.m_conventions = p.m_habits.m_signs == SignsE::ALWAYS;
+        const std::optional<Card> sign = conventionCard( game, asked );
+        game.play( sign ? *sign : strongCard( game, samples, moment, p.m_options ) );
         return;
     }
     if ( p.m_level == 1 )

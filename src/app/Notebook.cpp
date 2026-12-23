@@ -231,7 +231,7 @@ float App::kladdePage( RectT page, bool wide )
         for ( int c = 0; c < CourseRows; ++c )
         {
             for ( const trainer::LessonT &l : trainer::lessons() )
-                if ( l.m_course == Courses[ c ] )
+                if ( l.m_course == Courses[ c ] && m_course.shown( l ) )
                     lists[ c ].push_back( &l );
             const float tilesH = courseTiles( static_cast<int>( lists[ c ].size() ), 0.0f, 0.0f, tilesW, wide ).m_h;
             rowsH += wide ? tilesH + 10.0f : 38.0f + tilesH + 8.0f;

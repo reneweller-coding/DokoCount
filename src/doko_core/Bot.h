@@ -57,6 +57,7 @@ struct BotStyleT
 {
     double m_callChance  = 1.0;  ///< how often a bot with a strong hand announces (0: never)
     bool   m_conventions = true; ///< plays the DDV's usual conventions (Dame or Dulle vorspielen, Schmier-Regeln)
+    bool   m_followUp    = false; ///< leads Kreuz or Pik again when its first run says so (followUpSign())
     bool   m_countRuns   = true; ///< leads the plain ace with the best runChance(), if at least m_aceChance
     double m_aceChance   = 0.0;  ///< the least runChance() for leading an ace (m_countRuns); measured: always lead it
     int    m_callEase    = 0;    ///< announces with this many trumps fewer than strongHand() asks (a character)
@@ -75,6 +76,27 @@ struct BotStyleT
  *  @return 0 to 1
  */
 double runChance( const Game &game, int seat, SuitE suit );
+
+/** @brief Which party should lead Kreuz or Pik again after its first run, by the DDV's conventions (V. 10/09/17,
+ *         section 11). Kontra gives its tens at once, so tens still out are with Re, and the Kontra partner is
+ *         probably void: Kontra leads again. With both tens in the trick it is the other way round: the Re partner is
+ *         void. With nines the DDV's sums count (19 Augen and less, 29 and more); without nines every full run has 29
+ *         or more, so the tens themselves are counted. Measured over 60000 bot games (23.12.2026): a player other
+ *         than the winner is void for Kontra in 44 % after 19 and less (Re 30 %), for Re in 54 % after 29 and more
+ *         (Kontra 24 %); without nines 85 against 53 % and 69 against 48 %.
+ *  @param[in] trick the first run of the suit, complete
+ *  @param[in] rules the deck
+ *  @return the party, or nothing: no clear sign (trumped, another suit given, one ten only, or a second ace that was
+ *          not played by the last player: after it the others hold their tens back)
+ */
+std::optional<PartyE> followUpSign( const TrickT &trick, const RulesT &rules );
+
+/** @brief The card the DDV's conventions ask for now, for a figure that otherwise plays by itself (a strong level).
+ *  @param[in] game the game; the figure is toPlay()
+ *  @param[in] style which conventions it keeps (m_conventions, m_followUp)
+ *  @return the card, or nothing when no convention applies
+ */
+std::optional<Card> conventionCard( const Game &game, const BotStyleT &style );
 
 /** @brief The card a bot plays now.
  *  @param[in] game the game; the bot is the player to play

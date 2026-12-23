@@ -63,15 +63,33 @@ constexpr int CharacterCount = 8;
  */
 const CharacterT &character( int index );
 
+/** Whether the figures give the signs of the DDV's conventions (leading a Dame or a Dulle, Schmier-Regeln). */
+enum class SignsE : std::uint8_t
+{
+    NONE,  ///< never
+    LEVEL, ///< as the level does: the simple bot gives them, the strong ones play what their samples say
+    ALWAYS ///< every figure but the beginner
+};
+constexpr int SignsCount = 3; ///< how many of them there are
+
+/** How the figures keep to the conventions: a way of playing, not a rule of the game. */
+struct HabitsT
+{
+    SignsE m_signs    = SignsE::LEVEL; ///< the signs
+    bool   m_followUp = false;         ///< Kreuz and Pik led again after their first run (followUpSign())
+};
+
 /** @brief The card a bot of a level plays now.
  *  @param[in] game the game; the bot is the player to play
  *  @param[in] level the level
  *  @param[in] seed the random choices come from it
  *  @param[in] samples at most this many samples (the device's time budget); 0 for the level's own number
  *  @param[in] who the bot's character, -1 for none
+ *  @param[in] habits how it keeps to the conventions
  *  @return a legal card
  */
-Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0, int who = -1 );
+Card levelCard( const Game &game, int level, std::uint64_t seed, int samples = 0, int who = -1,
+                const HabitsT &habits = HabitsT() );
 
 /** @brief The beginner's card (level 0): the simple bot without conventions, and one card in four a slip.
  *  @param[in] game the game; the player is toPlay()
@@ -227,8 +245,9 @@ public:
     /** @brief One step of the bot to play: its announcements, then its card.
      *  @param[in] seed the bot's choices come from it
      *  @param[in] samples at most this many samples for the strong bot (0: the level's own)
+     *  @param[in] habits how the figures keep to the conventions
      */
-    void botStep( std::uint64_t seed, int samples = 0 );
+    void botStep( std::uint64_t seed, int samples = 0, const HabitsT &habits = HabitsT() );
 
     /** @brief Writes the finished game onto the list: sums, games, Pflichtsoli, the next dealer. */
     void finish();

@@ -1,5 +1,5 @@
 /** @file LessonsParty.cpp
- *  @brief The course "Partner finden" P1 to P4 (PLAN 4b): what the play tells about the parties.
+ *  @brief The course "Partner finden" P1 to P4 and the conventions P6 to P9 (PLAN 4b): what the play tells about the parties.
  *  @author DokoCount
  */
 #include "trainer_core/Generators.h"
@@ -137,11 +137,74 @@ bool smearSignal( TaskT &task, doko::Rng &rng )
     return false;
 }
 
+/** @brief P9: the first run of Kreuz or Pik, and which party leads the suit again (section 11, doko::followUpSign()).
+ *  @param[in,out] task the task
+ *  @param[in,out] rng random numbers
+ *  @param[in] want the answer looked for: 0 Re, 1 Kontra, 2 no clear sign; -1 any
+ *  @param[in] unclear tricks without a clear sign belong to the stage: three choices
+ *  @return false when the game had no such trick
+ */
+bool followSignal( TaskT &task, doko::Rng &rng, int want, bool unclear )
+{
+    const doko::Game   full = botGame( task.m_rules, rng );
+    std::array<int, 4> runs = {};
+    for ( size_t i = 0; i < full.tricks().size() && i < 6; ++i )
+    {
+        const doko::TrickT &t   = full.tricks()[ i ];
+        const Card          led = t.m_cards[ 0 ];
+        if ( doko::isTrump( led, full.type() ) || runs[ static_cast<int>( led.m_suit ) ]++ > 0 ||
+             led.m_suit == doko::SuitE::HEARTS || led.m_rank != doko::RankE::ACE )
+            continue;
+        const auto count = [&]( doko::RankE rank )
+        { return static_cast<int>( std::count( t.m_cards.begin(), t.m_cards.end(), Card{ led.m_suit, rank } ) ); };
+        const bool served = std::all_of( t.m_cards.begin(), t.m_cards.end(),
+                                         [&]( Card c ) { return c.m_suit == led.m_suit && !doko::isTrump( c, full.type() ); } );
+        const int  tens   = count( doko::RankE::TEN );
+        const auto dealt  = full.dealt( 0 );
+        const bool mine   = std::count( dealt.begin(), dealt.end(), Card{ led.m_suit, doko::RankE::TEN } ) > 0;
+        // Not with a ten in the own hand (it says where the tens are), nor where the sum and the tens disagree.
+        if ( !served || mine || ( task.m_rules.m_nines && tens == 0 && t.points() >= 29 ) )
+            continue;
+        const std::optional<PartyE> sign   = doko::followUpSign( t, task.m_rules );
+        const int                   answer = !sign ? 2 : *sign == PartyE::RE ? 0 : 1;
+        if ( ( want >= 0 && answer != want ) || ( !unclear && answer == 2 ) )
+            continue;
+        setParties( task, full );
+        task.m_hand = dealt;
+        task.m_steps.push_back( handStep( dealt ) );
+        for ( size_t k = 0; k <= i; ++k )
+            task.m_steps.push_back( trickStep( full.tricks()[ k ] ) );
+        std::vector<std::string> choices = { "party.0", "party.1" };
+        if ( unclear )
+            choices.push_back( "follow.none" );
+        const std::string suit = "suit." + std::to_string( static_cast<int>( led.m_suit ) );
+        QuestionT q = choiceQuestion( static_cast<int>( task.m_steps.size() ) - 1, choices, answer, "q.follow" );
+        q.m_promptArgs  = { suit };
+        q.m_explain     = answer == 1   ? "conv.follow.kontra"
+                          : answer == 0 ? ( tens == 2 ? "conv.follow.re" : "conv.follow.re29" )
+                          : tens == 0   ? "conv.follow.ace"
+                                        : "conv.follow.one";
+        q.m_explainArgs = { suit };
+        task.m_questions.push_back( q );
+        return true;
+    }
+    return false;
+}
+
 } // namespace
 
 void makePartyTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {
-    if ( rung.m_variant >= 6 )
+    if ( rung.m_variant == 9 )
+    {
+        // The Nachspiel: the answer first, then games until one has such a trick; the rare ones may fail.
+        const bool unclear = rung.m_aids == 0;
+        const int  want    = rng.below( unclear ? 3 : 2 );
+        for ( int tries = 0; tries < 800; ++tries )
+            if ( followSignal( task, rng, tries < 400 ? want : -1, unclear ) )
+                return;
+    }
+    else if ( rung.m_variant >= 6 )
     {
         // The conventions: try games until one shows the sign asked for.
         const int kind = rung.m_variant == 8 ? 6 + rng.below( 2 ) : rung.m_variant;

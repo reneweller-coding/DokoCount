@@ -472,9 +472,12 @@ void App::lessonIntro( const LessonLayoutT &l, bool autoNow )
         const int mean = doko::DeckPoints / s.m_task.m_rules.trickCount();
         args           = { std::to_string( mean ), std::to_string( mean + 5 ), "5" };
     }
-    // Spielführung: the principle of the stage the session starts at, the Einstieg its rule; the techniques: the
-    // technique.
-    const bool        stage = s.m_lesson.rfind( "S", 0 ) == 0 || s.m_lesson.rfind( "E", 0 ) == 0;
+    else if ( s.m_lesson == "P9" ) // what counts depends on the deck
+        args = { m_ui.text( "intro.P9.deck" + std::to_string( std::min( s.m_task.m_rung, 1 ) ) +
+                            ( s.m_task.m_rules.m_nines ? "1" : "0" ) ) };
+    // Spielführung: the principle of the stage the session starts at, the Einstieg its rule, P9 its convention; the
+    // techniques: the technique.
+    const bool        stage = s.m_lesson.rfind( "S", 0 ) == 0 || s.m_lesson.rfind( "E", 0 ) == 0 || s.m_lesson == "P9";
     const std::string key   = stage ? "intro." + s.m_lesson + "." + std::to_string( s.m_task.m_rung )
                                     : "tech." + s.m_lesson + ".intro";
     const Rectangle   box   = rectOf( l.m_intro );

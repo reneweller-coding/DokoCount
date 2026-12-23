@@ -498,8 +498,8 @@ Auf Renes Wunsch nach 1.0.0 umgesetzt (ohne Englisch und Duell):
 - **Titel**, Gewohnheiten der erfundenen Mitspieler, **Tageskurve** des Spiels des Tages in der Kladde,
   **Export/Import** des Fortschritts, **Querformat** (Tisch links, Eingabe rechts), **Gamepad** (Steam Deck),
   **Linux-Bau** (`tools/build_linux.sh`, WSL).
-- Nicht gebaut: Englisch, Duell an einem Gerät (Renes Entscheid). Der Schalter für die Konventionen der Bots fehlt
-  (sie spielen sie immer).
+- Nicht gebaut: Englisch, Duell an einem Gerät (Renes Entscheid). Der Schalter für die Konventionen der Bots kam
+  mit 1.5 (`docs/PLAN_1.5.md`, Phase D).
 - **Vorgaben** (Renes Entscheid 21.11.2026): zweite Dulle sticht die erste und Schweine verdeckt ausspielbar sind
   Standard, neben „ohne Neunen“. Die Turnierregeln bleiben wählbar.
 - **Spielstatistik** (1.1.2, auf Renes Frage): Jedes freie Spiel zählt dauerhaft je Regeleinstellung und

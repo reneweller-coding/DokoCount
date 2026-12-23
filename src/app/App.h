@@ -622,6 +622,10 @@ private:
      *  @return the value
      */
     int chosen( const char *key, int fallback ) const;
+    /** @brief How the figures keep to the conventions (Mehr, Konventionen).
+     *  @return the setting
+     */
+    doko::HabitsT habits() const;
     /** @brief A session's screen: the head with the progress band, the stage (cards, tricks, the hand, the table) and
      *         the answer panel (Lesson.cpp). */
     void session();

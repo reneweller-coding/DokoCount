@@ -285,7 +285,13 @@ public:
     {
     }
 
-    /** @brief Whether a lesson may be played: the lessons it needs are mastered.
+    /** @brief Whether a lesson is on the course map: some are shown only when switched on (LessonT::m_switch).
+     *  @param[in] lesson the lesson
+     *  @return true when shown
+     */
+    bool shown( const LessonT &lesson ) const;
+
+    /** @brief Whether a lesson may be played: it is shown, and the lessons it needs are mastered.
      *  @param[in] id the lesson
      *  @return true when open
      */

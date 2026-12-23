@@ -181,6 +181,14 @@ int App::chosen( const char *key, int fallback ) const
     return it == m_progress.m_choices.end() ? fallback : std::atoi( it->second.c_str() );
 }
 
+doko::HabitsT App::habits() const
+{
+    doko::HabitsT h;
+    h.m_signs    = static_cast<doko::SignsE>( std::clamp( chosen( "signs", 1 ), 0, doko::SignsCount - 1 ) );
+    h.m_followUp = chosen( "follow", 0 ) == 1;
+    return h;
+}
+
 void App::goArea( AreaE area )
 {
     m_courseOpen = 0;
@@ -778,7 +786,7 @@ float App::coursePage( RectT page, bool wide )
     // A row per lesson: the ring of its stages, its name, its state, a line about it (or what opens it).
     std::vector<const trainer::LessonT *> list;
     for ( const trainer::LessonT &l : trainer::lessons() )
-        if ( l.m_course == course )
+        if ( l.m_course == course && m_course.shown( l ) )
             list.push_back( &l );
     const int   perRow = wide ? 2 : 1;
     const float gap = 14.0f, h = wide ? 104.0f : 128.0f;
@@ -1221,6 +1229,30 @@ float App::morePage( RectT page, bool wide )
             }
         }
         m_ui.drawWrapped( m_ui.text( "set.house.note" ), panelX + 20.0f, ry + 2.0f, panelW - 40.0f, sub, theme::Soft );
+    }
+
+    // The conventions: how the figures play, not a rule; the Nachspiel brings its lesson with it.
+    {
+        const float note = m_ui.measureWrapped( m_ui.text( "set.signs.note" ), noteW, sub );
+        panel( 0, m_ui.text( "set.group.signs" ), Ui::panelExtra( true ) + 2 * rowH + note + 8.0f );
+        const int signs = static_cast<int>( habits().m_signs );
+        int       v     = row( m_ui.text( "set.row.signs" ), m_ui.text( "set.sub.signs" + std::to_string( signs ) ),
+                               { m_ui.text( "set.opt.signs0" ), m_ui.text( "set.opt.signs1" ),
+                                 m_ui.text( "set.opt.signs2" ) },
+                               signs );
+        if ( v != signs )
+        {
+            m_progress.m_choices[ "signs" ] = std::to_string( v );
+            changed                         = true;
+        }
+        const int follow = habits().m_followUp ? 1 : 0;
+        v                = row( m_ui.text( "set.row.follow" ), m_ui.text( "set.sub.follow" ), offOn, follow );
+        if ( v != follow )
+        {
+            m_progress.m_choices[ "follow" ] = std::to_string( v );
+            changed                          = true;
+        }
+        m_ui.drawWrapped( m_ui.text( "set.signs.note" ), panelX + 20.0f, ry + 2.0f, panelW - 40.0f, sub, theme::Soft );
     }
 
     // Sound and music.

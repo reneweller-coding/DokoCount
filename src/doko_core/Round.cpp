@@ -116,19 +116,27 @@ Card beginnerCard( const Game &game, Rng &rng, bool typical )
     return high ? *high : full ? *full : legal.front();
 }
 
-Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, int who )
+Card levelCard( const Game &game, int level, std::uint64_t seed, int samples, int who, const HabitsT &habits )
 {
     const int own = levelSamples( level );
+    BotStyleT style;
+    style.m_conventions = habits.m_signs != SignsE::NONE;
+    style.m_followUp    = habits.m_followUp;
     if ( own > 0 )
     {
+        // The strong bot gives a sign only when told to; it reads the others' play as they give theirs.
+        BotStyleT asked     = style;
+        asked.m_conventions = habits.m_signs == SignsE::ALWAYS;
+        if ( const std::optional<Card> card = conventionCard( game, asked ) )
+            return *card;
         StrongOptionsT options;
-        options.m_miss = ReadMiss;
+        options.m_miss  = ReadMiss;
+        options.m_model = style;
         if ( who >= 0 && character( who ).m_pullTrumps )
             options.m_trumpLead = 3.0; // about 0.08 game points: a trump lead wins near ties
         return strongCard( game, samples > 0 ? std::min( samples, own ) : own, seed, options );
     }
-    Rng       rng( seed );
-    BotStyleT style;
+    Rng rng( seed );
     style.m_pullTrumps = who >= 0 && character( who ).m_pullTrumps;
     if ( level == 0 )
     {
@@ -427,7 +435,7 @@ bool Round::call( int player, CallE level )
     return true;
 }
 
-void Round::botStep( std::uint64_t seed, int samples )
+void Round::botStep( std::uint64_t seed, int samples, const HabitsT &habits )
 {
     if ( !m_game || m_game->isOver() )
         return;
@@ -443,7 +451,7 @@ void Round::botStep( std::uint64_t seed, int samples )
         m.m_level  = m_game->callEvents()[ i ].m_level;
         m_moves.push_back( m );
     }
-    play( levelCard( *m_game, m_level, seed, samples, who ) );
+    play( levelCard( *m_game, m_level, seed, samples, who, habits ) );
 }
 
 void Round::castFrom( std::uint64_t seed )

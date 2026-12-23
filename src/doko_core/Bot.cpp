@@ -18,6 +18,8 @@ constexpr Card DiamondAce = { SuitE::DIAMONDS, RankE::ACE };  ///< der Fuchs
 constexpr Card HeartTen   = { SuitE::HEARTS, RankE::TEN };    ///< die Dulle
 constexpr int  JackLevel  = 80;                               ///< strength() of the lowest jack in a colour game
 constexpr int  QueenLevel = 90;                               ///< strength() of the lowest queen in a colour game
+constexpr int  FollowUpTricks = 5;  ///< Kreuz or Pik is led again for the partner's sake in the first tricks only
+constexpr int  FollowUpHigh   = 29; ///< with nines: a first run with this many Augen says Re (DDV, section 11)
 
 /** @brief Calls a function for every card already on the table, finished tricks and the running one.
  *  @param[in] game the game
@@ -161,6 +163,72 @@ bool conventionLead( const Game &game, const std::vector<Card> &legal, Card &car
     return false;
 }
 
+/** @brief Kreuz or Pik led again because its first run says that the own partner is probably void (followUpSign()).
+ *         Only while the partner is unknown, and not by Kontra with a ten of the suit in hand: then the tens still out
+ *         are his own and say nothing about Re.
+ *  @param[in] game the game
+ *  @param[in] view what the leader knows
+ *  @param[in] legal the hand
+ *  @param[out] card the card to lead
+ *  @return true when a suit is worth it
+ */
+bool followUpLead( const Game &game, const PartyView &view, const std::vector<Card> &legal, Card &card )
+{
+    if ( game.contract() != ContractE::NORMAL || game.type() != GameTypeE::NORMAL || game.trickIndex() > FollowUpTricks )
+        return false;
+    const int seat = game.toPlay();
+    for ( int p = 0; p < PlayerCount; ++p )
+        if ( p != seat && view.isPartner( p ) )
+            return false;
+    const std::optional<PartyE> own = view.partyOf( seat );
+    for ( const SuitE suit : { SuitE::CLUBS, SuitE::SPADES } )
+    {
+        std::vector<Card> cards;
+        for ( const Card &c : legal )
+            if ( c.m_suit == suit && !isTrump( c, game.type() ) )
+                cards.push_back( c );
+        if ( cards.empty() || timesLed( game, suit ) != 1 )
+            continue;
+        const auto run = std::find_if( game.tricks().begin(), game.tricks().end(),
+                                       [&]( const TrickT &t )
+                                       { return t.m_cards[ 0 ].m_suit == suit && !isTrump( t.m_cards[ 0 ], game.type() ); } );
+        const std::optional<PartyE> sign = followUpSign( *run, game.rules() );
+        const bool ten = std::count( cards.begin(), cards.end(), Card{ suit, RankE::TEN } ) > 0;
+        if ( !sign || sign != own || ( *sign == PartyE::KONTRA && ten ) )
+            continue;
+        card = lowest( cards, game.type() );
+        return true;
+    }
+    return false;
+}
+
+/** @brief The Schmier-Regeln (DDV conventions, section 11): in the first run of a plain suit, with the partner unknown,
+ *         Kontra gives the high cards (tens and kings), Re the small ones (its usual play).
+ *  @param[in] game the game
+ *  @param[in] view what the player knows
+ *  @param[in] legal the cards he may play, none of which takes the trick
+ *  @param[in] bestPlayer who takes the trick so far
+ *  @param[out] card the card to give
+ *  @return true when the rule asks for a high card
+ */
+bool smearByRule( const Game &game, const PartyView &view, const std::vector<Card> &legal, int bestPlayer, Card &card )
+{
+    const GameTypeE type = game.type();
+    const Card      led  = game.current().m_cards[ 0 ];
+    if ( isTrump( led, type ) || timesLed( game, led.m_suit ) > 0 || view.isPartner( bestPlayer ) ||
+         view.isOpponent( bestPlayer ) || game.contract() != ContractE::NORMAL ||
+         view.partyOf( game.toPlay() ) != PartyE::KONTRA )
+        return false;
+    std::vector<Card> high;
+    for ( const Card &c : legal )
+        if ( !isTrump( c, type ) && c.m_suit == led.m_suit && ( c.m_rank == RankE::TEN || c.m_rank == RankE::KING ) )
+            high.push_back( c );
+    if ( high.empty() )
+        return false;
+    card = richest( high, type );
+    return true;
+}
+
 /** @brief The card to lead.
  *  @param[in] game the game
  *  @param[in] view what the leader knows
@@ -205,6 +273,9 @@ Card leadCard( const Game &game, const PartyView &view, const std::vector<Card> 
                  std::find( legal.begin(), legal.end(), ace ) != legal.end() )
                 return ace;
         }
+    // No ace to lead: Kreuz or Pik again, when its first run says so.
+    if ( style.m_followUp && followUpLead( game, view, legal, signal ) )
+        return signal;
     std::vector<Card> trumps;
     std::vector<Card> plain;
     for ( const Card &c : legal )
@@ -406,6 +477,63 @@ PartyView::PartyView( const Game &game, int seat )
     }
 }
 
+std::optional<PartyE> followUpSign( const TrickT &trick, const RulesT &rules )
+{
+    const SuitE suit = trick.m_cards[ 0 ].m_suit;
+    if ( trick.m_played < PlayerCount || ( suit != SuitE::CLUBS && suit != SuitE::SPADES ) )
+        return std::nullopt;
+    int  tens = 0, aces = 0;
+    bool aceLast = false; // a second ace came from the last player
+    for ( int i = 0; i < PlayerCount; ++i )
+    {
+        const Card c = trick.m_cards[ i ];
+        if ( c.m_suit != suit || isTrump( c, GameTypeE::NORMAL ) )
+            return std::nullopt;
+        tens += c.m_rank == RankE::TEN ? 1 : 0;
+        aces += c.m_rank == RankE::ACE ? 1 : 0;
+        aceLast = c.m_rank == RankE::ACE && i == PlayerCount - 1;
+    }
+    if ( tens == 2 || ( rules.m_nines && tens == 1 && trick.points() >= FollowUpHigh ) )
+        return PartyE::RE;
+    // With nines two aces and two kings make 30: the sum says Re, the missing tens Kontra, so nothing.
+    if ( tens == 0 && ( aces < 2 || aceLast ) && !( rules.m_nines && trick.points() >= FollowUpHigh ) )
+        return PartyE::KONTRA;
+    return std::nullopt;
+}
+
+std::optional<Card> conventionCard( const Game &game, const BotStyleT &style )
+{
+    const std::vector<Card> legal = game.legal();
+    if ( legal.size() < 2 || game.contract() != ContractE::NORMAL )
+        return std::nullopt;
+    const PartyView view( game, game.toPlay() );
+    const TrickT   &trick = game.current();
+    Card            card;
+    if ( trick.m_played == 0 )
+    {
+        if ( style.m_conventions && conventionLead( game, legal, card ) )
+            return card;
+        // An ace goes first (the Nachspiel is what is led after the own aces).
+        const bool ace = std::any_of( legal.begin(), legal.end(), [&]( Card c )
+                                      { return c.m_rank == RankE::ACE && !isTrump( c, game.type() ); } );
+        if ( style.m_followUp && !ace && followUpLead( game, view, legal, card ) )
+            return card;
+        return std::nullopt;
+    }
+    if ( !style.m_conventions )
+        return std::nullopt;
+    int best = 0;
+    for ( int i = 1; i < trick.m_played; ++i )
+        if ( beats( trick.m_cards[ i ], trick.m_cards[ best ], game.type(), game.rules() ) )
+            best = i;
+    for ( const Card &c : legal )
+        if ( beats( c, trick.m_cards[ best ], game.type(), game.rules() ) )
+            return std::nullopt; // he may want the trick
+    if ( smearByRule( game, view, legal, trick.playerAt( best ), card ) )
+        return card;
+    return std::nullopt;
+}
+
 Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
 {
     const std::vector<Card> legal = game.legal();
@@ -444,20 +572,9 @@ Card botCard( const Game &game, const BotStyleT &style, Rng &rng )
     }
     if ( winners.empty() )
     {
-        // The Schmier-Regeln (DDV conventions, section 11): in the first run of a plain suit, with the partner
-        // unknown, Kontra gives the high cards (tens and kings), Re the small ones.
-        const Card led = trick.m_cards[ 0 ];
-        if ( style.m_conventions && !isTrump( led, type ) && timesLed( game, led.m_suit ) == 0 &&
-             !view.isPartner( bestPlayer ) && !view.isOpponent( bestPlayer ) && game.contract() == ContractE::NORMAL &&
-             view.partyOf( game.toPlay() ) == PartyE::KONTRA )
-        {
-            std::vector<Card> high;
-            for ( const Card &c : legal )
-                if ( !isTrump( c, type ) && c.m_suit == led.m_suit && ( c.m_rank == RankE::TEN || c.m_rank == RankE::KING ) )
-                    high.push_back( c );
-            if ( !high.empty() )
-                return richest( high, type );
-        }
+        Card high;
+        if ( style.m_conventions && smearByRule( game, view, legal, bestPlayer, high ) )
+            return high;
         return lowest( legal, type );
     }
 

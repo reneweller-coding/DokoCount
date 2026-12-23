@@ -686,8 +686,8 @@ void App::startSession( const std::string &lesson )
     if ( l && lesson != "A0" )
         m_progress.m_choices[ "last.lesson" ] = lesson; // „Weiter lernen“ continues the lesson played last
     startTask();
-    // The technique, or the stage's principle (Spielführung) or rule (Einstieg), is explained first.
-    if ( l && ( l->m_course == 'T' || l->m_course == 'S' || l->m_course == 'E' ) )
+    // The technique, or the stage's principle (Spielführung), rule (Einstieg) or convention (P9), is explained first.
+    if ( l && ( l->m_course == 'T' || l->m_course == 'S' || l->m_course == 'E' || !l->m_switch.empty() ) )
         m_session.m_phase = PhaseE::INTRO;
 }
 
@@ -1151,7 +1151,7 @@ void App::checkBadges( int points )
     {
         bool all = true;
         for ( const trainer::LessonT &l : trainer::lessons() )
-            if ( l.m_course == course && l.m_id != "A0" )
+            if ( l.m_course == course && l.m_id != "A0" && m_course.shown( l ) )
                 all = all && m_course.mastered( l.m_id );
         if ( all )
             award( badge );

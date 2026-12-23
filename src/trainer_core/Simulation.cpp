@@ -28,6 +28,9 @@ SimReportT simulateCourse( const LearnerProfileT &profile, std::uint64_t seed, c
         report.m_masteredDay[ id ] = -1;
     ProgressT progress;
     progress.m_rules = rules;
+    for ( const LessonT &l : lessons() )
+        if ( !l.m_switch.empty() )
+            progress.m_choices[ l.m_switch ] = "1"; // the learner sees every lesson
     Course     course( progress );
     SimLearner learner( profile, seed );
     doko::Rng  rng( seed ^ 0x5DEECE66Dull );

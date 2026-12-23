@@ -2,7 +2,7 @@
  *  @brief The lessons of the five courses and the memory techniques, their difficulty ladders and stage tests,
  *         and the making of tasks.
  *
- *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K9), 4b (Partner P1 to P8, Blatt B1 to B8), 10 and 13
+ *  PLAN 4 (Augen, A0 to A10), 4a (Karten, K1 to K9), 4b (Partner P1 to P9, Blatt B1 to B8), 10 and 13
  *  (Spielführung S1 to S3), 4c (techniques T1 to T8) and docs/PLAN_1.4.md section 7 (Doppelkopf von null, E1 to E5).
  *  Each lesson has a ladder of rungs; one rung differs from the next in one knob only. Its test is played at one
  *  rung.
@@ -56,6 +56,7 @@ struct LessonT
     std::string              m_widget;             ///< techniques: the widget the tasks show
     std::string              m_base;               ///< techniques: the lesson whose tasks they use
     int                      m_window     = 0;     ///< the results the difficulty looks at (0: WindowSize; E5: 1 game)
+    std::string              m_switch     = {};    ///< shown only when this choice of the progress is "1" (P9: "follow")
 };
 
 /** @brief All lessons in the order of the course map.

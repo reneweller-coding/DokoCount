@@ -751,7 +751,8 @@ void App::freeBotMove()
     else if ( g.toPlay() == 0 )
         r.play( doko::strongCard( g, 10, moment ) ); // the autoplay
     else
-        r.botStep( moment, samples );
+        // A shared game: the figures play as they do for everybody, so that the results compare.
+        r.botStep( moment, samples, r.m_other.m_set ? doko::HabitsT() : habits() );
     const double ms = ( GetTime() - start ) * 1000.0;
     if ( own > 0 && g.toPlay() != 0 && !g.isOver() )
     {

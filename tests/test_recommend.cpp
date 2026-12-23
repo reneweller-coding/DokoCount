@@ -172,6 +172,7 @@ TEST_CASE( "courseCount: lessons, mastered and started per course" )
     CHECK( a.m_started );
     CHECK( courseCount( c, 'K' ).m_started == false );
     int all = 0;
+    p.m_choices[ "follow" ] = "1"; // with the lesson that must be switched on (P9)
     for ( const char letter : { 'E', 'A', 'K', 'P', 'B', 'S', 'T' } )
         all += courseCount( c, letter ).m_lessons;
     CHECK( courseCount( c, 'E' ).m_lessons == 5 );

@@ -31,10 +31,18 @@ double share( const std::vector<bool> &window )
 
 } // namespace
 
+bool Course::shown( const LessonT &lesson ) const
+{
+    if ( lesson.m_switch.empty() )
+        return true;
+    const auto it = m_progress.m_choices.find( lesson.m_switch );
+    return it != m_progress.m_choices.end() && it->second == "1";
+}
+
 bool Course::unlocked( const std::string &id ) const
 {
     const LessonT *lesson = findLesson( id );
-    if ( lesson == nullptr )
+    if ( lesson == nullptr || !shown( *lesson ) )
         return false;
     for ( const std::string &need : lesson->m_requires )
         if ( !mastered( need ) )

@@ -165,7 +165,7 @@ CourseCountT courseCount( const Course &course, char letter )
     CourseCountT c;
     for ( const LessonT &l : lessons() )
     {
-        if ( l.m_course != letter )
+        if ( l.m_course != letter || !course.shown( l ) )
             continue;
         ++c.m_lessons;
         const bool mastered = course.mastered( l.m_id );

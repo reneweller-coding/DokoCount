@@ -609,6 +609,19 @@ const std::vector<LessonT> &lessons()
         { "P6", T::PARTY_SIGNS, { { 3, 0, 1, 0, false, 6 }, { 3, 0, 0, 0, false, 6 } }, { 1, 10, 9, 0.0 }, { "P3" }, 'P', 8 },
         { "P7", T::PARTY_SIGNS, { { 4, 0, 1, 0, false, 7 }, { 4, 0, 0, 0, false, 7 } }, { 1, 10, 8, 0.0 }, { "P6" }, 'P', 8 },
         { "P8", T::PARTY_SIGNS, { { 4, 0, 0, 0, false, 8 } }, { 0, 12, 10, 0.0 }, { "P7" }, 'P', 10 },
+        // The Nachspiel in Kreuz and Pik (section 11): shown when switched on (Mehr, Konventionen).
+        { "P9",
+          T::PARTY_SIGNS,
+          { { 4, 0, 1, 0, false, 9 }, { 4, 0, 0, 0, false, 9 } },
+          { 1, 12, 10, 0.0 },
+          { "P7" },
+          'P',
+          8,
+          false,
+          "",
+          "",
+          0,
+          "follow" },
 
         // Blatt einschätzen.
         { "B1", T::HAND_JUDGE, { { 1, 0, 1, 0, false, 1 }, { 1, 0, 0, 0, false, 1 } }, { 1, 20, 19, 25.0 }, { "K1" }, 'B', 10 },
