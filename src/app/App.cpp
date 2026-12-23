@@ -363,13 +363,14 @@ bool App::frame()
         // A short message as a floating glass pill near the foot, above the hint line and the bar.
         const float w = m_ui.canvasWidth(), h = m_ui.canvasHeight();
         const bool  wide = m_ui.layer() == CanvasE::LANDSCAPE;
-        const float size = wide ? 20.0f : 24.0f, room = w - ( wide ? 160.0f : 64.0f );
+        // At the table in landscape the hand lies there: the message takes the place of the line above it, between the
+        // player's own speech bubble at the left and the tools.
+        const auto &game = m_free.m_round.m_game;
+        const bool  hand = wide && m_screen == ScreenE::FREE && game && !game->isOver();
+        const float size = wide ? 20.0f : 24.0f, room = hand ? 490.0f : w - ( wide ? 160.0f : 64.0f );
         const float text = m_ui.fitted( m_toast, size, room - 48.0f, FontE::MEDIUM );
         const float tw   = std::min( room, m_ui.width( m_toast, text, FontE::MEDIUM ) + 48.0f );
         const float th   = wide ? 52.0f : 64.0f;
-        // At the table in landscape the hand lies there: the message takes the place of the line above it.
-        const auto &game = m_free.m_round.m_game;
-        const bool  hand = wide && m_screen == ScreenE::FREE && game && !game->isOver();
         const float top  = hand ? tableLayout( m_ui.fit() ).m_turn.m_y - 12.0f
                                 : h - ( wide ? HintH + 24.0f : BarH + 24.0f ) - th;
         const Rectangle box = { ( w - tw ) * 0.5f, top, tw, th };
