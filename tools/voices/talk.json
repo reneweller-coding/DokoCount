@@ -1,0 +1,82 @@
+{
+ "greta": {
+  "p1": "Also, die neue Frisur vom Wirt – habt ihr die gesehen?",
+  "p2": "Ich hab heute Kuchen mitgebracht, der steht hinten.",
+  "p3": "Mir ist so nach Tanzen, ehrlich!",
+  "n1": "Mein Sohn wird morgen schon zwölf!",
+  "n2": "Der Bus kam zwanzig Minuten zu spät.",
+  "n3": "Ich hab nur neun Euro dabei, reicht das?",
+  "q1": "Soll ich das Fenster aufmachen?",
+  "q2": "Kommst du Samstag auch zum Grillen?"
+ },
+ "anton": {
+  "p1": "Früher haben wir hier noch bei Kerzenlicht gespielt.",
+  "p2": "Mein Knie sagt, es gibt bald Regen.",
+  "p3": "So einen Tisch baut heute keiner mehr.",
+  "n1": "Damals waren wir siebzehn am Stammtisch.",
+  "n2": "Um elf muss ich aber wirklich nach Hause.",
+  "n3": "Ich habe drei Tage am Zaun gearbeitet.",
+  "q1": "Hast du meine Brille gesehen?",
+  "q2": "Trinkst du noch einen Tee mit?"
+ },
+ "ilse": {
+  "p1": "Zack, zack, wir sind ja nicht zum Vergnügen hier!",
+  "p2": "Die Heizung ist wieder viel zu warm.",
+  "p3": "Mein Hund frisst neuerdings Gurken. Gurken!",
+  "n1": "Ich bin heute schon vierzehn Kilometer gelaufen.",
+  "n2": "Dreißig Kartoffeln hab ich geschält, dreißig!",
+  "n3": "Um zehn kommt noch die Nachbarin.",
+  "q1": "Wem gehört das Auto in der Einfahrt?",
+  "q2": "Noch jemand Brezeln?"
+ },
+ "bruno": {
+  "p1": "Habt ihr den gehört? Kommt ein Fuchs in die Kneipe …",
+  "p2": "Ha, was für ein Abend!",
+  "p3": "Das Bier ist heute besonders gut.",
+  "n1": "Ich nehm noch zwei Bier und einundzwanzig Nüsse!",
+  "n2": "Fünfzehn Soli hab ich letzte Woche gespielt!",
+  "n3": "Mein Boot ist acht Meter lang, acht!",
+  "q1": "Soll ich euch einen Witz erzählen?",
+  "q2": "Wer zahlt die nächste Runde?"
+ },
+ "frieda": {
+  "p1": "In der Schule haben wir heute Vulkane gebaut.",
+  "p2": "Ordnung ist das halbe Leben, sage ich immer.",
+  "p3": "Ich lese gerade ein wunderbares Buch über Bienen.",
+  "n1": "Dreiundzwanzig Hefte muss ich noch korrigieren.",
+  "n2": "Sechs mal vier, das sitzt bei allen!",
+  "n3": "Auf Seite elf wird es richtig spannend.",
+  "q1": "Magst du lieber Tee oder Kaffee?",
+  "q2": "Hast du einen Stift für mich?"
+ },
+ "konrad": {
+  "p1": "Hm. Zieht hier.",
+  "p2": "Redet nicht so viel.",
+  "p3": "Früher war mehr Trumpf.",
+  "n1": "Vierzig Jahre im selben Betrieb. Vierzig.",
+  "n2": "Der Angelschein kostet jetzt achtzehn Euro.",
+  "n3": "Fünf Uhr früh. Jeden Tag.",
+  "q1": "Ist noch Suppe da?",
+  "q2": "Machst du mal das Licht heller?"
+ },
+ "wilma": {
+  "p1": "Haha, stellt euch vor, ich hab mich ausgesperrt!",
+  "p2": "Ich fahr morgen einfach ans Meer.",
+  "p3": "Wer nichts wagt, kriegt auch keinen Nachtisch!",
+  "n1": "Ich hab beim Bingo fünfundzwanzig Euro gewonnen!",
+  "n2": "Dreizehn ist übrigens meine Glückszahl.",
+  "n3": "Sieben Koffer für ein Wochenende, na und?",
+  "q1": "Wetten, dass es heute noch schneit?",
+  "q2": "Gehst du mit mir zum Karaoke?"
+ },
+ "henning": {
+  "p1": "Äh, ich hab übrigens Kekse dabei.",
+  "p2": "Ich glaube, die Uhr da ist stehen geblieben.",
+  "p3": "Entschuldigung, das war mein Fuß.",
+  "n1": "Ich hab neunzehn Pflanzen auf dem Balkon.",
+  "n2": "Mein Zug fährt um zweiundzwanzig Uhr zehn.",
+  "n3": "Es waren nur vier Leute im Kino.",
+  "q1": "Stört es, wenn ich leise summe?",
+  "q2": "Ist der Platz da noch frei?"
+ }
+}

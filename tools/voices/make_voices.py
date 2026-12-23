@@ -140,7 +140,10 @@ CHARS = {
     },
 }
 REMARKS = ("cheer", "grumble")
-LIMIT = {"call": 1.3, "remark": 1.6}   # seconds after trimming; a longer take only when nothing shorter is understood
+# The talk of the lesson „Am lauten Tisch“ (A11), per player p1..p3 harmless, n1..n3 with numbers, q1, q2 questions; the
+# same words as talk.<player>.<line> in assets/text/de.txt.
+TALK = json.load(open(os.path.join(ROOT, "tools", "voices", "talk.json"), encoding="utf-8"))
+LIMIT = {"call": 1.3, "remark": 1.6, "talk": 4.5}   # seconds after trimming; a longer take only when nothing shorter is understood
 
 
 def lines(char, lang):
@@ -148,7 +151,14 @@ def lines(char, lang):
     out = dict(CALLS[lang])
     for r in REMARKS:
         out[r] = (CHARS[char][r][lang], CHARS[char][r][lang])
+    if lang == "de":
+        out.update({l: (t, t) for l, t in TALK[char].items()})
     return out
+
+
+def limit_of(char, line):
+    """The longest a line of this kind may last, in seconds."""
+    return LIMIT["remark" if line in REMARKS else "talk" if line in TALK[char] else "call"]
 
 
 def seed_of(char, lang, take):
@@ -232,7 +242,7 @@ def speak(chars, langs, takes, only_lines=None, force=False):
         said = [lines(char, lang)[l][1] for l in batch]
         torch.manual_seed(seed_of(char, lang, take))
         wavs, sr = model.generate_voice_clone(text=said, language=[LANGS[lang]] * len(said),
-                                              voice_clone_prompt=prompts[char] * len(said), max_new_tokens=60)
+                                              voice_clone_prompt=prompts[char] * len(said), max_new_tokens=80)
         for l, wav in zip(batch, wavs):
             sf.write(raw_path(lang, char, l, take), wav, sr)
         print("%d/%d  %s %s take %d" % (n + 1, len(todo), char, lang, take), flush=True)
@@ -268,6 +278,8 @@ def load_asr():
 
 def takes_of(lang, char, line):
     d = os.path.join(WORK, lang)
+    if not os.path.isdir(d):
+        return []
     pre = "%s_%s_" % (char, line)
     return sorted(int(f[len(pre):-4]) for f in os.listdir(d) if f.startswith(pre) and f[len(pre):-4].isdigit())
 
@@ -275,7 +287,7 @@ def takes_of(lang, char, line):
 def choose(lang, char, line, asr):
     """The best take: understood (similarity), then within the length limit, then the shorter. Returns (take, score,
     seconds) or None."""
-    limit_s = LIMIT["remark" if line in REMARKS else "call"]
+    limit_s = limit_of(char, line)
     best = None
     for take in takes_of(lang, char, line):
         key = "%s/%s_%s_%d" % (lang, char, line, take)
@@ -298,7 +310,7 @@ def misheard(chars, langs):
         for lang in langs:
             for line in lines(char, lang):
                 pick = choose(lang, char, line, asr)
-                limit_s = LIMIT["remark" if line in REMARKS else "call"]
+                limit_s = limit_of(char, line)
                 if pick is None or pick[1] < GOOD or pick[2] > limit_s:
                     out.setdefault((char, lang), set()).add(line)
     return out
@@ -307,7 +319,9 @@ def misheard(chars, langs):
 def encode(chars, langs):
     asr = load_asr()
     os.makedirs(OUT, exist_ok=True)
-    index = {}
+    # Lines without takes in work/voices keep their file and their entry (the takes are not in git).
+    old = os.path.join(OUT, "voices.json")
+    index = json.load(open(old, encoding="utf-8")) if os.path.exists(old) else {}
     total, weak = 0, []
     for char in chars:
         for lang in langs:
@@ -345,6 +359,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="speak the takes again")
     ap.add_argument("--retry", action="store_true", help="more takes for the lines asr.json found misheard")
     ap.add_argument("--encode-only", action="store_true")
+    ap.add_argument("--talk", action="store_true", help="only the talk of the lesson A11")
     a = ap.parse_args()
     chars = a.only or list(CHARS)
     below_normal()
@@ -354,11 +369,14 @@ def main():
     design(chars)
     if a.retry:
         bad = misheard(chars, a.lang)
+        if a.talk:
+            bad = {k: v & set(TALK[k[0]]) for k, v in bad.items() if v & set(TALK[k[0]])}
         print("retry: %d lines" % sum(len(v) for v in bad.values()))
         have = max([0] + [t for c in chars for l in a.lang for ln in lines(c, l) for t in takes_of(l, c, ln)])
         speak(chars, a.lang, range(have + 1, have + 1 + RETRY_TAKES), bad)
     else:
-        speak(chars, a.lang, range(1, TAKES + 1), None, a.force)
+        only = {(c, "de"): set(TALK[c]) for c in chars} if a.talk else None
+        speak(chars, a.lang, range(1, TAKES + 1), only, a.force)
 
 
 if __name__ == "__main__":

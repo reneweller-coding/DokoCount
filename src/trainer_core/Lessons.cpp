@@ -537,6 +537,15 @@ const std::vector<LessonT> &lessons()
           'A',
           4 },
         { "A10", T::WATCH_GAME, { { -1, 0, 0, 2, false, 101 } }, { 0, 24, 20, 0.0 }, { "A9" }, 'A', 24, true },
+        // Am lauten Tisch: counting while the others talk; the talk grows from harmless to numbers and questions.
+        { "A11",
+          T::WATCH_GAME,
+          { { 4, 0, 1, 0, false, 0, 0, 1 }, { 6, 0, 1, 0, false, 0, 0, 2 }, { 6, 0, 0, 0, false, 0, 0, 3 },
+            { -1, 0, 0, 0, false, 0, 0, 3 }, { -1, 0, 0, 1, false, 0, 0, 3 } },
+          { 3, 6, 5, 0.0 },
+          { "A5" },
+          'A',
+          4 },
 
         // The Karten course.
         { "K1", T::WHO_TAKES, { { 1, 0, 1 }, { 1, 0, 0 } }, { 1, 20, 19, 0.0 }, {}, 'K', 12 },
@@ -772,6 +781,8 @@ TaskT makeTask( const LessonT &lesson, int rung, bool test, const RulesT &rules,
     }
     if ( lesson.m_type == TaskTypeE::PLAY && lesson.m_id == "P5" )
         task.m_passShare = 0.7;
+    if ( r.m_talk > 0 )
+        detail::addTalk( task, r.m_talk, rng );
     return task;
 }
 

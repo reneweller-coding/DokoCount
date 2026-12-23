@@ -351,7 +351,7 @@ void App::session()
                                                          ( hold == "minedone" && s.m_phase == PhaseE::FEEDBACK ) ) ) ||
                       ( hold == "holdask" && s.m_phase == PhaseE::ASK ) ||
                       ( hold == "holdintro" && s.m_phase == PhaseE::INTRO ) ||
-                      ( hold == "holdshow" && s.m_phase == PhaseE::SHOW ) ||
+                      ( hold == "holdshow" && s.m_phase == PhaseE::SHOW ) || ( hold == "holdtalk" && talkPending() ) ||
                       ( ( hold == "holddone" || hold == "holdwrong" || hold == "holdrecount" || hold == "holdterm" ) &&
                         ( s.m_phase == PhaseE::FEEDBACK || s.m_phase == PhaseE::RECOUNT ) );
     const bool autoNow = m_options.m_autoplay && m_now > m_autoAt && !held;
@@ -385,6 +385,16 @@ void App::session()
                            ( m_now - s.m_shownAt ) * 1000.0 >= s.m_task.m_tempoMs;
         const bool act = panelShow( l.m_panel, turn );
         lessonHints( l, false, false );
+        // A11: a question from the table wants its reply first; a trick that runs by itself waits as well.
+        if ( talkPending() )
+        {
+            if ( autoNow )
+            {
+                s.m_talkReply = s.m_step;
+                m_autoAt      = m_now + pause( 0.03, 1.5 );
+            }
+            return;
+        }
         if ( turn && ( tapped == doko::PlayerCount || act || timed || autoNow ) )
         {
             m_ui.soundCard();
@@ -831,6 +841,9 @@ int App::drawStage( const LessonLayoutT &l )
     }
     case trainer::StepKindE::TRICK:
     {
+        // A11: the talk above the trick; its strip stays free when nobody speaks, so the cards do not jump.
+        if ( !t.m_talk.empty() )
+            drawTalk( takeTop( area, wide ? 92.0f : 104.0f, 6.0f ) );
         handAtFoot();
         // The pile of turned tricks (running totals), at the right of the foot.
         if ( s.m_pile > 0 && t.m_type == trainer::TaskTypeE::RUNNING_SUM )
@@ -1139,10 +1152,67 @@ std::string App::situationText() const
     return m_ui.text( step.m_text, args );
 }
 
+const trainer::TalkT *App::talkNow() const
+{
+    const SessionT &s = m_session;
+    for ( const trainer::TalkT &talk : s.m_task.m_talk )
+        if ( talk.m_step == s.m_step )
+            return &talk;
+    return nullptr;
+}
+
+bool App::talkPending() const
+{
+    const trainer::TalkT *talk = talkNow();
+    return m_session.m_phase == PhaseE::SHOW && talk && talk->m_asks && m_session.m_talkReply != m_session.m_step;
+}
+
+void App::drawTalk( RectT strip )
+{
+    SessionT             &s    = m_session;
+    const trainer::TalkT *talk = talkNow();
+    if ( !talk || s.m_phase != PhaseE::SHOW )
+        return;
+    const std::string who = doko::character( talk->m_who ).m_id;
+    if ( s.m_talkSaid != s.m_step )
+    {
+        s.m_talkSaid = s.m_step;
+        if ( !m_ui.audio().voice( who, talk->m_line ) )
+            m_ui.soundSay();
+    }
+    // The speaker's medallion on his side of the table, the words beside it in a paper bubble.
+    const bool        wide  = m_ui.layer() == CanvasE::LANDSCAPE;
+    const float       r     = strip.m_h * 0.36f;
+    const float       size  = wide ? 21.0f : 24.0f;
+    const std::string words = m_ui.text( "talk." + who + "." + talk->m_line );
+    const std::string name  = m_ui.text( "char." + who );
+    const float       room  = strip.m_w - 2.0f * r - 60.0f;
+    const float       textW = std::min( room, m_ui.width( words, size, FontE::MEDIUM ) );
+    const float       textH = m_ui.measureWrapped( words, textW + 2.0f, size, FontE::MEDIUM );
+    const float       boxW  = textW + 34.0f;
+    const float       boxH  = std::min( strip.m_h, textH + 22.0f );
+    const float       all   = 2.0f * r + 14.0f + boxW;
+    const float       free  = strip.m_w - all;
+    const float       left  = strip.m_x + ( talk->m_seat == 1 ? 0.0f : talk->m_seat == 2 ? free * 0.5f : free );
+    const bool        right = talk->m_seat == 3; // the speaker sits at the right end, his bubble left of him
+    const float       mx    = right ? left + all - r : left + r;
+    const float       cy    = strip.m_y + r + 2.0f;
+    drawCharacterMedal( { mx, cy }, talk->m_who, r );
+    m_ui.draw( name, mx, cy + r + 2.0f, wide ? 16.0f : 18.0f, theme::Soft, AlignE::CENTRE, FontE::MEDIUM );
+    const Rectangle box = { right ? left : left + 2.0f * r + 14.0f, cy - boxH * 0.5f, boxW, boxH };
+    m_ui.shadow( box, 16.0f );
+    DrawRectangleRounded( box, 0.42f, 10, theme::Paper );
+    DrawRectangleRoundedLinesEx( box, 0.42f, 10, 2.0f, theme::Gold );
+    m_ui.drawWrapped( words, box.x + boxW * 0.5f, box.y + ( boxH - textH ) * 0.5f, textW + 2.0f, size, theme::Ink,
+                      AlignE::CENTRE, FontE::MEDIUM );
+}
+
 std::string App::watchText() const
 {
     const SessionT       &s = m_session;
     const trainer::TaskT &t = s.m_task;
+    if ( !t.m_talk.empty() )
+        return m_ui.text( "lesson.watch.loud", { m_ui.text( "party." + std::to_string( t.m_counted ) ) } );
     bool story = false, both = false;
     for ( size_t i = 0; i < t.m_questions.size(); ++i )
     {
@@ -1187,6 +1257,35 @@ bool App::panelShow( RectT panel, bool turn )
     if ( wh > 0.0f )
         drawWidget( takeBottom( in, wh, 18.0f ) );
     std::vector<PieceT> pieces;
+    // A11: somebody asks something; two replies, both fine, then the trick can be turned.
+    if ( talkPending() )
+    {
+        const trainer::TalkT &talk = *talkNow();
+        const std::string     who  = doko::character( talk.m_who ).m_id;
+        const std::string     key  = "talk." + who + "." + talk.m_line;
+        std::string name = m_ui.text( "char." + who ); // plain letters, in capitals like every heading
+        for ( char &c : name )
+            c = static_cast<char>( std::toupper( static_cast<unsigned char>( c ) ) );
+        pieces.push_back( headingPiece( m_ui.text( "lesson.talk.asks", { name } ), k.m_heading ) );
+        pieces.push_back( textPiece( m_ui.text( key ), k.m_question, theme::TitleGold, FontE::TITLE, k.m_questionMin,
+                                     16.0f ) );
+        pieces.push_back( textPiece( m_ui.text( "lesson.talk.reply" ), k.m_body, theme::Soft, FontE::TEXT,
+                                     k.m_small ) );
+        const RectT first = takeBottom( in, k.m_pill, 12.0f );
+        drawColumn( in, pieces );
+        int typed = typedChoice( 2 );
+        m_ui.preferFocus();
+        if ( m_ui.pill( rectOf( first ), m_ui.text( key + ".a" ), PillE::SECONDARY ) )
+            typed = 0;
+        if ( m_ui.pill( rectOf( foot ), m_ui.text( key + ".b" ), PillE::SECONDARY ) )
+            typed = 1;
+        if ( typed >= 0 )
+        {
+            m_session.m_talkReply = m_session.m_step;
+            m_session.m_shownAt   = m_now; // a trick that runs by itself gets its full time again
+        }
+        return false;
+    }
     // The Einstieg's tricks (E4) are only looked at, not counted.
     const bool look = t.m_type == trainer::TaskTypeE::BASICS;
     if ( turn )
@@ -1198,6 +1297,9 @@ bool App::panelShow( RectT panel, bool turn )
         pieces.push_back( textPiece( m_ui.text( look ? "lesson.tap_next"
                                                      : t.m_tempoMs > 0 ? "lesson.runs" : "lesson.tap_flip" ),
                                      k.m_small, theme::Soft, FontE::TEXT, k.m_small - 2.0f, 18.0f ) );
+        if ( !t.m_talk.empty() && s.m_step == 0 )
+            pieces.push_back( textPiece( m_ui.text( "lesson.watch.loud_tip" ), k.m_small, theme::Soft, FontE::TEXT,
+                                         k.m_small - 2.0f, 18.0f ) );
         // Whose tricks count, once that is known: the seats as gold chips.
         const bool known = s.m_revealed && ( t.m_type == trainer::TaskTypeE::SIDE_SUM ||
                                              t.m_type == trainer::TaskTypeE::WATCH_GAME );

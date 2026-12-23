@@ -3,9 +3,12 @@
  *         the tournament evening; also the play tasks of K8 and P5 and the watch techniques.
  *  @author DokoCount
  */
+#include "doko_core/Round.h"
 #include "trainer_core/Generators.h"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace trainer::detail
 {
@@ -242,6 +245,45 @@ void makeWatch( TaskT &task, const RungT &rung, doko::Rng &rng )
 }
 
 } // namespace
+
+void addTalk( TaskT &task, int level, doko::Rng &rng )
+{
+    // Three different characters sit round the table; each line is said at most once in a task.
+    std::array<int, doko::PlayerCount> cast = {};
+    for ( int seat = 1; seat < doko::PlayerCount; ++seat )
+    {
+        do
+            cast[ seat ] = rng.below( doko::CharacterCount );
+        while ( std::find( cast.begin() + 1, cast.begin() + seat, cast[ seat ] ) != cast.begin() + seat );
+    }
+    std::vector<std::pair<int, std::string>> said;
+    int lastSeat = 0;
+    for ( int step = 0; step < static_cast<int>( task.m_steps.size() ); ++step )
+    {
+        // Now and then nobody says anything; the first two tricks always have talk, so each task has some.
+        if ( step >= 2 && rng.chance( 0.2 ) )
+            continue;
+        TalkT talk;
+        talk.m_step = step;
+        const double roll = rng.unit();
+        const char   kind = level >= 3 && roll < 0.4 ? 'q' : level >= 2 && roll < 0.85 ? 'n' : 'p';
+        const int    many = kind == 'q' ? 2 : 3;
+        for ( int tries = 0; tries < 20; ++tries )
+        {
+            talk.m_seat = 1 + rng.below( doko::PlayerCount - 1 );
+            talk.m_who  = cast[ talk.m_seat ];
+            talk.m_line = std::string( 1, kind ) + std::to_string( 1 + rng.below( many ) );
+            const std::pair<int, std::string> key{ talk.m_who, talk.m_line };
+            if ( talk.m_seat == lastSeat || std::find( said.begin(), said.end(), key ) != said.end() )
+                continue;
+            said.push_back( key );
+            talk.m_asks = kind == 'q';
+            lastSeat    = talk.m_seat;
+            task.m_talk.push_back( talk );
+            break;
+        }
+    }
+}
 
 void makeCountTask( TaskT &task, const RungT &rung, doko::Rng &rng )
 {

@@ -121,6 +121,16 @@ struct QuestionT
     std::vector<std::string> m_explainArgs;                 ///< values for that text
 };
 
+/** What somebody at the table says while the tricks run („Am lauten Tisch“, A11). */
+struct TalkT
+{
+    int         m_step = 0;     ///< said when this step is shown
+    int         m_seat = 1;     ///< the seat it comes from (1 to 3)
+    int         m_who  = 0;     ///< the character (doko::character() index)
+    std::string m_line;         ///< its line: "p1" (harmless), "n2" (with a number), "q1" (a question)
+    bool        m_asks = false; ///< it waits for a reply (two choices, both fine) before the trick is turned
+};
+
 /** One exercise. */
 struct TaskT
 {
@@ -148,6 +158,7 @@ struct TaskT
     std::string            m_reviewKey;                           ///< a repetition task: the item it repeats
     bool                   m_open        = false;                 ///< PLAY (E5): the other hands lie open
     bool                   m_guided      = false;                 ///< PLAY (E5): no announcements, each trick explained
+    std::vector<TalkT>     m_talk;                                ///< A11: the talk at the table, at most one a step
 };
 
 /** @brief Whether an answer is right as the question grades it.

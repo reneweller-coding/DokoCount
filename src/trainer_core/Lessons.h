@@ -29,6 +29,7 @@ struct RungT
     bool m_estimate   = false; ///< estimate in ranges; for some lessons: the wider variant
     int  m_variant    = 0;     ///< which kinds of question the lesson's maker uses
     int  m_tolerance  = 0;     ///< how far off a number may be (B8: the margin asked for, tenths of a game point)
+    int  m_talk       = 0;     ///< A11: the talk at the table: 0 none, 1 harmless, 2 with numbers, 3 with questions too
 };
 
 /** The stage test that finishes a lesson. */
@@ -43,7 +44,7 @@ struct MasteryT
 /** One lesson. */
 struct LessonT
 {
-    std::string              m_id;                 ///< "E1" to "E5", "A0" to "A10", "K1" to "K8", "P1" ..., "T1" ...
+    std::string              m_id;                 ///< "E1" to "E5", "A0" to "A11", "K1" to "K8", "P1" ..., "T1" ...
     TaskTypeE                m_type;               ///< its main kind of task
     std::vector<RungT>       m_rungs;              ///< the ladder, easiest first
     MasteryT                 m_mastery;            ///< its test

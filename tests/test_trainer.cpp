@@ -20,6 +20,7 @@
 
 #include <numeric>
 #include <optional>
+#include <set>
 
 using namespace trainer;
 
@@ -176,6 +177,42 @@ TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow7]" )
 TEST_CASE( "every lesson makes tasks whose answers fit their steps [slow8]" )
 {
     checkLessonTasks( 7 );
+}
+
+/** @brief Test: A11's talk fits its tricks: known lines from three different characters, none twice, questions only at
+ *         the higher stages, and the sum asked for is not touched by it. */
+TEST_CASE( "the talk of A11 fits its tricks" )
+{
+    const LessonT *a11 = findLesson( "A11" );
+    REQUIRE( a11 != nullptr );
+    for ( int rung = 0; rung < static_cast<int>( a11->m_rungs.size() ); ++rung )
+        for ( std::uint64_t seed = 1; seed <= 40; ++seed )
+        {
+            const TaskT task  = makeTask( *a11, rung, false, doko::RulesT(), seed );
+            const int   level = a11->m_rungs[ rung ].m_talk;
+            REQUIRE( task.m_talk.size() >= 2 );
+            std::array<int, 4>                    who = { -1, -1, -1, -1 };
+            std::set<std::pair<int, std::string>> said;
+            int                                   before = -1;
+            for ( const TalkT &talk : task.m_talk )
+            {
+                CHECK( talk.m_step > before );
+                before = talk.m_step;
+                REQUIRE( talk.m_step < static_cast<int>( task.m_steps.size() ) );
+                REQUIRE( ( talk.m_seat >= 1 && talk.m_seat <= 3 ) );
+                CHECK( ( who[ talk.m_seat ] == -1 || who[ talk.m_seat ] == talk.m_who ) );
+                who[ talk.m_seat ] = talk.m_who;
+                CHECK( said.insert( { talk.m_who, talk.m_line } ).second );
+                CHECK( talk.m_asks == ( talk.m_line[ 0 ] == 'q' ) );
+                CHECK( ( level >= 3 || !talk.m_asks ) );
+                CHECK( ( level >= 2 || talk.m_line[ 0 ] == 'p' ) );
+            }
+            CHECK( ( who[ 1 ] < 0 || ( who[ 1 ] != who[ 2 ] && who[ 1 ] != who[ 3 ] ) ) );
+            int sum = 0;
+            for ( const StepT &s : task.m_steps )
+                sum += s.m_counted ? doko::points( s.m_cards ) : 0;
+            CHECK( task.m_questions.back().m_answer == sum );
+        }
 }
 
 /** @brief Test: the deck questions of K1 know the numbers of the deck in use. */

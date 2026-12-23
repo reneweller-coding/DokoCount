@@ -192,6 +192,8 @@ struct SessionT
     int                      m_scrolledAt = -1;           ///< and the question (reset on a change)
     std::string              m_guide;                     ///< E5: the sentence on the last trick (empty: none)
     int                      m_guideTrick = -1;           ///< E5: the trick it is about
+    int                      m_talkSaid   = -1;           ///< A11: the step whose talk has sounded
+    int                      m_talkReply  = -1;           ///< A11: the step whose question has been answered
 };
 
 /** One piece of the text column of a lesson's answer panel (Lesson.cpp). */
@@ -969,6 +971,21 @@ private:
      *  @return the text
      */
     std::string watchText() const;
+
+    /** @brief A11, „Am lauten Tisch“: what is said while the current step is shown.
+     *  @return the talk, or nullptr when nobody speaks
+     */
+    const trainer::TalkT *talkNow() const;
+
+    /** @brief A11: whether somebody waits for a reply; the trick is not turned before.
+     *  @return true while the question is open
+     */
+    bool talkPending() const;
+
+    /** @brief A11: draws the speaker with his words in a bubble and lets the voice sound once.
+     *  @param[in] strip where on the stage, above the trick
+     */
+    void drawTalk( RectT strip );
     /** @brief One frame of a played game: bots, the player's card, announcements, questions at their tricks; the
      *         table on the stage, the game's state and the announcement in the panel.
      *  @param[in] l the layout

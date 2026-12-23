@@ -38,7 +38,11 @@ WORK = os.path.join(ROOT, "work", "voices")
 MODEL = "large-v3-turbo"
 # Short calls a recogniser writes in more than one way.
 SAME = {"reh": "re", "ree": "re", "kontra": "contra", "kontrah": "contra", "zolo": "solo"}
-NUMBERS = {"90": "neunzig", "60": "sechzig", "30": "dreissig"}
+NUMBERS = {"90": "neunzig", "60": "sechzig", "40": "vierzig", "30": "dreissig", "25": "fünfundzwanzig",
+           "23": "dreiundzwanzig", "22": "zweiundzwanzig", "21": "einundzwanzig", "20": "zwanzig", "19": "neunzehn",
+           "18": "achtzehn", "17": "siebzehn", "15": "fünfzehn", "14": "vierzehn", "13": "dreizehn", "12": "zwölf",
+           "11": "elf", "10": "zehn", "9": "neun", "8": "acht", "7": "sieben", "6": "sechs", "5": "fünf", "4": "vier",
+           "3": "drei", "2": "zwei"}
 
 
 def norm(text):
@@ -46,8 +50,7 @@ def norm(text):
     t = text.lower().replace("ß", "ss")
     t = "".join(c for c in unicodedata.normalize("NFKD", t.replace("ä", "\0").replace("ö", "\1").replace("ü", "\2"))
                 if not unicodedata.combining(c)).replace("\0", "ä").replace("\1", "ö").replace("\2", "ü")
-    for n, w in NUMBERS.items():
-        t = t.replace(n, " %s " % w)
+    t = re.sub(r"\d+", lambda m: " %s " % NUMBERS.get(m.group(), m.group()), t)
     t = re.sub(r"[^a-zäöü0-9 ]+", " ", t)
     return " ".join(SAME.get(w, w) for w in t.split())
 

@@ -9,7 +9,7 @@
  *  minehand|mineask|minedone|holdask|holdplay|holdcall (a played game held where the player may say Re or Kontra)|
  *  holdhome|bausteine (the building blocks of 1.4)|holdspielen|holdmehr|
  *  holdmanual|holdcredits|holdcourseA…T (a course's lessons)|holdscrollA…T, holdscrollM (scrolled to the end),
- *  holdintro|holdshow|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
+ *  holdintro|holdshow|holdtalk|holddone|holdwrong|holdrecount|holdresult (a session held at its intro, its first step shown, its
  *  first feedback, a wrong answer, „Nachzählen“, its result), holdterm (held at the first feedback, with the glossary's
  *  card of the explanation's first word opened), holdguide (the first game E5 held at the player's card once a trick
  *  has been explained), holdglossary („Begriffe und Regeln“ under „Mehr“), gl:dulle (a card of it opened, any card's

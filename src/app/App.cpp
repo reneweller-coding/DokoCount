@@ -702,6 +702,8 @@ void App::startTask()
     s.m_mask      = 0;
     s.m_pile      = 0;
     s.m_revealed  = s.m_task.m_partiesShown;
+    s.m_talkSaid  = -1;
+    s.m_talkReply = -1;
     s.m_taskStart = m_now;
     s.m_shownAt   = m_now;
     s.m_game.reset();

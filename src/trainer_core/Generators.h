@@ -115,6 +115,13 @@ std::uint64_t normalDeal( const doko::RulesT &rules, doko::Rng &rng );
  */
 void makeCountTask( TaskT &task, const RungT &rung, doko::Rng &rng );
 
+/** @brief A11, „Am lauten Tisch“: gives three characters at the table something to say while the tricks run.
+ *  @param[in,out] task the task with its steps; m_talk is filled, at most one line a step, none twice
+ *  @param[in] level 1 harmless talk, 2 with numbers, 3 with questions that want a reply too
+ *  @param[in,out] rng random numbers
+ */
+void addTalk( TaskT &task, int level, doko::Rng &rng );
+
 /** @brief K2 to K8: keeping track of cards.
  *  @param[in,out] task the task
  *  @param[in] rung the difficulty
