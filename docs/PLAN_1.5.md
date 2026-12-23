@@ -45,3 +45,13 @@ verbreitete Fassung, ausgeschaltet als Vorgabe:
   ausgespielt, die anderen antworten perfekt. Ein Fehlversuch kostet nichts, er wird nur gezählt. Gerechnet wird immer
   mit den voreingestellten Regeln, damit alle dasselbe Rätsel haben.
 - **Fehler aus 1.4 behoben:** Bei Fragen mit mehreren richtigen Karten nannte „Deine Antwort“ eine falsche Karte.
+- **A3 (23.12.):** In der Auswertung sind die Karten der anderen antippbar: „Warum diese Karte?“ sagt, ob sie musste,
+  ob es die beste war, gleich gut oder teurer, und nennt den Grundsatz. Die ganze Partie lässt sich Stich für Stich
+  durchblättern, auch nach einem fehlerfreien Spiel („Stiche ansehen“).
+- **A4 (23.12.):** „Rückblick“ auf der Statistikseite: die letzten zwei Wochen gegen die zwei Wochen vor vier Wochen.
+- **B1 (23.12.):** Zwanzig Zeichen (Blatt, Figuren, Stufe, Regeln, eigenes Ergebnis, Prüfzeichen gegen Tippfehler).
+  Eine geteilte Partie wird beiseite gespielt und zählt nicht zur Liste. Nicht teilbar ist ein Pflichtsolo. Unter
+  Android öffnet „Teilen“ das übliche Menü (übersetzt, auf dem Telefon noch nicht geprüft), sonst die Zwischenablage.
+- **B2 (23.12.):** „Vier Farben“ unter „Anzeige“: Kreuz grün, Karo orange, auch auf dem Spickzettel.
+- **B3 (23.12.):** „Profile“ unter „Mehr“, bis zu acht. Jedes hat eigene Dateien; das gemessene Tempo des Geräts gilt
+  für alle. Ein neues Profil beginnt mit Einführung und Einstufung.
